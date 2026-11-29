@@ -37,8 +37,9 @@
 .terrario__story {
     max-width: 420px;
     margin-top: var(--spacing-xs);
-    font-size: var(--font-sm-size);
-    line-height: 20px;
+    /* mismo tamaño que las preguntas de Preguntas frecuentes (faq__question) */
+    font-size: var(--font-base-size);
+    line-height: var(--font-base-line);
     /* más oscuro que el gris de ".lead": ahora arranca con "TR03" */
     color: var(--color-text);
 }
