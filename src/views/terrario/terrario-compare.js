@@ -48,10 +48,17 @@ export function bindPhotoCompare(root) {
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
-  let cur = 0.5;            // dónde está la línea (0 = izquierda, 1 = derecha)
+  // Dónde está la línea (0 = izquierda, 1 = derecha). Arranca en el extremo
+  // izquierdo (en vez del centro) para que el slide de muestra no tenga que
+  // "saltar" hasta allá antes de poder deslizarse de izquierda a derecha;
+  // con "reducir movimiento" no hay slide, así que arranca ya en el centro.
+  let cur = still ? 0.5 : 0;
   let target = null;        // adónde se desliza sola (null = a ningún lado)
   let raf = 0;
   let drag = null;
+  let onArrive = null;      // qué hacer al llegar a target (la encadena con otro glide)
+  let touched = false;      // la persona ya tocó la línea: no hace falta mostrarle más
+  let introTimer = 0;
 
   function draw() {
     const W = box.clientWidth;
@@ -61,7 +68,7 @@ export function bindPhotoCompare(root) {
     box.setAttribute("aria-valuenow", String(Math.round(cur * 100)));
   }
 
-  // Desliza la línea hasta target (al tocar, con las flechas o con un tirón)
+  // Desliza la línea hasta target (al tocar, con las flechas, con un tirón o sola)
   function loop() {
     if (raf) return;
     let prev = performance.now();
@@ -75,12 +82,61 @@ export function bindPhotoCompare(root) {
         target = null;
       }
       draw();
-      raf = done ? 0 : requestAnimationFrame(step);
+      if (!done) {
+        raf = requestAnimationFrame(step);
+        return;
+      }
+      raf = 0;
+      const next = onArrive;
+      onArrive = null;
+      next?.();
     };
     raf = requestAnimationFrame(step);
   }
 
-  const glide = (to) => { target = to; loop(); };
+  const glide = (to, after) => { onArrive = after ?? null; target = to; loop(); };
+
+  // El recorrido de muestra, en un solo tramo continuo (sin saltos):
+  // izquierda (0) → derecha del todo (1) → centro (0.5). INTRO_TURN marca
+  // en qué punto del recorrido (0–1) se llega al borde derecho; el resto
+  // del tiempo es la vuelta al centro.
+  const easeInOutQuad = (p) => (p < 0.5 ? 2 * p * p : 1 - ((-2 * p + 2) ** 2) / 2);
+  const INTRO_TURN = 0.68;
+  function introValueAt(p) {
+    if (p < INTRO_TURN) return easeInOutQuad(p / INTRO_TURN);
+    return 1 - 0.5 * easeInOutQuad((p - INTRO_TURN) / (1 - INTRO_TURN));
+  }
+
+  // Nadie tocó la línea todavía: al segundo de entrar, se desliza sola y
+  // lenta de punta a punta (izquierda → derecha) y vuelve al centro, para
+  // que se note que se puede arrastrar. Cualquier toque la cancela (o la
+  // interrumpe si ya está en curso).
+  function playIntro() {
+    if (still || touched) return;
+    introTimer = setTimeout(() => {
+      if (touched) return;
+      const ms = 2600;
+      const t0 = performance.now();
+      const step = (t) => {
+        if (touched) { raf = 0; return; }
+        const p = still ? 1 : Math.min(1, (t - t0) / ms);
+        cur = introValueAt(p);
+        draw();
+        if (p < 1) {
+          raf = requestAnimationFrame(step);
+          return;
+        }
+        raf = 0;
+      };
+      raf = requestAnimationFrame(step);
+    }, 1000);
+  }
+  function cancelIntro() {
+    touched = true;
+    clearTimeout(introTimer);
+    cancelAnimationFrame(raf);
+    raf = 0;
+  }
   // Bajo el dedo: la línea va justo donde está el dedo
   const place = (v) => {
     target = null;
@@ -95,6 +151,7 @@ export function bindPhotoCompare(root) {
   };
 
   box.addEventListener("pointerdown", (event) => {
+    cancelIntro();
     box.setPointerCapture?.(event.pointerId);
     const v = at(event.clientX);
     drag = { v: 0, t: performance.now(), last: v };
@@ -123,15 +180,25 @@ export function bindPhotoCompare(root) {
   box.addEventListener("keydown", (event) => {
     const step = { ArrowLeft: -0.1, ArrowRight: 0.1 }[event.key];
     if (!step) return;
+    cancelIntro();
     event.preventDefault();
     glide(clamp((target ?? cur) + step, 0, 1));
   });
 
-  // Se dibuja cuando la caja ya tiene tamaño (las vistas se arman fuera de la página)
-  const resize = new ResizeObserver(draw);
+  // Se dibuja cuando la caja ya tiene tamaño (las vistas se arman fuera de la
+  // página); apenas la tiene por primera vez, dispara el slide de muestra.
+  let sized = false;
+  const resize = new ResizeObserver(() => {
+    draw();
+    if (!sized && box.clientWidth > 0) {
+      sized = true;
+      playIntro();
+    }
+  });
   resize.observe(box);
 
   return () => {
+    clearTimeout(introTimer);
     cancelAnimationFrame(raf);
     resize.disconnect();
   };
