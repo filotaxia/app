@@ -39,13 +39,12 @@ export function sections(terrario) {
 }
 
 // --- Características: el slider ---
-// Si el terrario tiene su propia galería (admin, bloque Archivos), se
-// muestran esas fotos en vez de las tres tarjetas genéricas de siempre.
+// Si el terrario tiene su propia galería (admin, bloque Archivos), sus fotos
+// reemplazan a las de las tarjetas genéricas (una por una, en orden); el
+// título y el texto de cada tarjeta son siempre los de FEATURES.
 
 function features(terrario) {
-  const cards = terrario.gallery?.length
-    ? terrario.gallery.map((image) => ({ image, title: "", text: "", alt: `Foto de ${codeOf(terrario)}` }))
-    : FEATURES;
+  const cards = FEATURES.map((card, i) => terrario.gallery?.[i] ? { ...card, image: terrario.gallery[i] } : card);
   return `
     <section class="features reveal" aria-labelledby="features-title">
       ${heading("features-title", "Características")}
