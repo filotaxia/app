@@ -5,8 +5,9 @@
 // Ficha del terrario: ilustración, número, nombre e historia.
 // Se llega escaneando su QR (con la cámara del teléfono o desde Conectar):
 // el link /t/<código> (views/qr) marca que llegó escaneando y abre la ficha,
-// que entonces suma el terrario a la colección (no hace falta cuenta) y sigue
-// directo a su pieza, el reproductor (views/escuchar).
+// que entonces suma el terrario a la colección (no hace falta cuenta) y se
+// queda acá, para que la persona pueda informarse antes de ir a escuchar
+// la pieza (views/escuchar).
 // No son terrarios propios (es una instalación: cualquiera escanea
 // cualquiera, en el momento), así que no hay un "primero" que se queda para
 // siempre: CADA escaneo pasa a ser "Mi terrario" (store/my-terrario.js,
@@ -58,15 +59,13 @@ export async function render(root, { params, from }) {
   // "Última conexión". Abrirla desde otra pantalla no cuenta.
   const scanned = takeScanIntent(terrario.id);
 
-  // Escaneo: se conecta y el QR lleva directo a la pieza (el reproductor).
-  // replace(): la ficha no queda en el historial antes del reproductor.
+  // Escaneo: se conecta y se queda en la ficha, para que la persona pueda
+  // informarse antes de ir a escuchar la pieza.
   if (scanned) {
     await link(terrario.id);
     await markScanned(terrario.id);
     await setMyTerrario(terrario.id);
     toast(`${codeOf(terrario)} es tu terrario`);
-    location.replace(`#/escuchar/${terrario.id}`);
-    return;
   }
 
   const isMine = (await myTerrarioId()) === terrario.id;
