@@ -203,15 +203,19 @@
 /* El texto entre el encabezado y el antes/después, de la página Música de
    filotaxia.com (sin la sangría que tiene allá la primera frase) */
 .leafwave__text {
+    /* + el gap del cuadro (--gap-xl) = 48px bajo el encabezado, el mismo
+       espacio que hay en Colección entre el header y la grilla */
+    padding-top: var(--spacing-xl);
     font-size: var(--font-base-size);
     line-height: var(--font-base-line);
 }
 
+/* Más alto que ancho (4:5): la hoja y la onda tienen más aire arriba y abajo */
 .cmp {
     position: relative;
     width: 100%;
     max-width: 100%;
-    aspect-ratio: 1 / 1;
+    aspect-ratio: 4 / 5;
     overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--color-feature-text) 15%, transparent);
     touch-action: pan-y;
@@ -351,49 +355,42 @@
 }
 
 /* Las cuatro formas: una fila de botones separados, fondo gris oscuro; la elegida, llena */
-/* La forma de hoja: un selector "‹ Puntiaguda ›" de borde fino, de punta a
-   punta del cuadro. Las flechas pasan de forma; el nombre va centrado.
-   Cuadrado y sin fondo, como todo en la app. Va pegado al antes/después:
-   el margen negativo achica el gap del cuadro (--gap-xl) a --gap-sm */
-.cmp-stepper {
-    display: grid;
-    grid-template-columns: var(--size-tap) 1fr var(--size-tap);
-    align-items: stretch;   /* las flechas toman todo el alto: más fáciles de tocar */
-    width: 100%;
-    height: var(--spacing-4xl);
-    margin-top: calc(var(--gap-sm) - var(--gap-xl));
-    padding: 0 var(--spacing-2xs);
-    border: 1px solid color-mix(in srgb, var(--color-feature-text) 20%, transparent);
-    background: transparent;
-}
-
-.cmp-stepper__label {
+/* La forma de hoja: cuatro puntos centrados debajo del antes/después, sin
+   texto (el nombre ya está en el cuadro: "hoja Puntiaguda"). Como los dos
+   puntos de vista del Manifiesto (leaf-waves.css): 8px a la vista, 18 × 44
+   tocables. Encendido, el color del texto del cuadro; los demás, atenuados.
+   Van pegados al cuadro: el margen negativo achica el gap (--gap-xl) a
+   --gap-xs, porque el área tocable ya deja aire arriba del punto */
+.cmp-dots {
+    display: flex;
+    justify-content: center;
     align-self: center;
-    text-align: center;
-    font-size: var(--font-base-size);
-    line-height: var(--font-base-line);
+    margin-top: calc(var(--gap-xs) - var(--gap-xl));
 }
 
-.cmp-stepper__arrow {
+.cmp-dots__dot {
+    width: 18px;
+    height: var(--size-tap);
     display: grid;
     place-items: center;
-    width: var(--size-tap);
-    color: var(--color-feature-text);
+}
+
+.cmp-dots__dot::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;   /* círculo a propósito, como los puntos del Manifiesto */
+    background: color-mix(in srgb, var(--color-feature-text) 30%, transparent);
     transition: background-color var(--transition-fast);
 }
 
-.cmp-stepper__arrow svg {
-    width: 18px;
-    height: 18px;
+.cmp-dots__dot[aria-pressed="true"]::before {
+    background: var(--color-feature-text);
 }
 
-.cmp-stepper__arrow:active {
-    background: color-mix(in srgb, var(--color-feature-text) 12%, transparent);
-}
-
-.cmp-stepper__arrow:focus-visible {
+.cmp-dots__dot:focus-visible {
     outline: 2px solid var(--color-feature-text);
-    outline-offset: -2px;
+    outline-offset: -4px;
 }
 
 @media (hover: hover) {

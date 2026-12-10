@@ -10,8 +10,7 @@
 // el texto de la página Música de filotaxia.com ("Cada planta tiene una
 // forma única…"), el "antes / después" (la hoja a la izquierda de la línea,
 // su onda a la derecha; arrastrar la línea pasa de una a la otra) y, abajo,
-// un selector "‹ Puntiaguda ›" cuyas flechas pasan por las cuatro formas de
-// hoja — ver compare / bindCompare. Después, "1 proceso /
+// cuatro puntos, uno por forma de hoja — ver compare / bindCompare. Después, "1 proceso /
 // 3 etapas" (de vuelta acá, antes vivía en la Guía): frase grande, slider
 // de fotos con una línea que se llena y las tres etapas (ver bindSlider
 // más abajo). Debajo del proceso, el nombre de la planta que se está
@@ -31,7 +30,6 @@ import { particles, bindParticles } from "../../components/particles/particles.j
 import { PLANTAS, LEAVES, WAVE_NAMES, indexBySlug } from "../../content/plantas.js";
 import { PROCESS, PROCESS_INTRO, PROCESS_PHOTOS } from "../../content/ayuda.js";
 import { escapeHTML } from "../../utils/html.js";
-import { icon } from "../../utils/icons.js";
 import { settingsLink } from "../../components/settings-link/settings-link.js";
 
 let currentIndex = 0;
@@ -58,14 +56,10 @@ export function render(root, ctx) {
         ondas musicales para darle voz a cada planta.
       </p>
       ${compare(SHAPES[0])}
-      <div class="cmp-stepper" role="group" aria-label="Forma de hoja">
-        <button class="cmp-stepper__arrow" type="button" data-shape-step="-1" aria-label="Forma anterior">
-          ${icon("chevron-left")}
-        </button>
-        <p class="cmp-stepper__label" data-shape-label aria-live="polite">${escapeHTML(LEAVES[SHAPES[0]].label)}</p>
-        <button class="cmp-stepper__arrow" type="button" data-shape-step="1" aria-label="Forma siguiente">
-          ${icon("chevron-right")}
-        </button>
+      <div class="cmp-dots" role="group" aria-label="Forma de hoja">
+        ${SHAPES.map((key, i) => `
+          <button class="cmp-dots__dot" type="button" data-shape="${key}" aria-pressed="${i === 0}"
+            aria-label="Hoja ${escapeHTML(LEAVES[key].label.toLowerCase())}"></button>`).join("")}
       </div>
     </section>
 
@@ -154,9 +148,9 @@ export function render(root, ctx) {
 
 // Hoja → onda: un "antes / después" (portado de un componente React,
 // "Image compare"). A la izquierda de la línea, la hoja; a la derecha, su
-// onda: arrastrar la línea muestra una forma o la otra. Abajo, las flechas
-// ‹ › del selector pasan de hoja (las cuatro formas de content/plantas.js;
-// después de la última vuelve a la primera).
+// onda: arrastrar la línea muestra una forma o la otra. Abajo, cuatro
+// puntos eligen la hoja (las cuatro formas de content/plantas.js; el
+// encendido es la que se ve).
 //
 //   compare(key)       → el HTML, con la hoja `key` ("puntiaguda"…)
 //   bindCompare(root)  → la arranca; devuelve la función que la apaga
@@ -278,25 +272,22 @@ function bindCompare(root) {
     glide(clamp((target ?? cur) + step, 0, 1));
   };
 
-  // Cambiar de hoja con ‹ ›: la foto, la onda y los nombres; la línea queda
-  // donde está
-  const stepLabel = root.querySelector("[data-shape-label]");
-  let shapeIndex = 0;
+  // Cambiar de hoja con los puntos: la foto, la onda y los nombres; la línea
+  // queda donde está
+  const dots = [...root.querySelectorAll("[data-shape]")];
   const onPick = (event) => {
-    const button = event.target.closest("[data-shape-step]");
+    const button = event.target.closest("[data-shape]");
     if (!button) return;
-    const n = SHAPES.length;
-    shapeIndex = (shapeIndex + Number(button.dataset.shapeStep) + n) % n;
-    const key = SHAPES[shapeIndex];
+    const key = button.dataset.shape;
     const { label, wave } = LEAVES[key];
-    stepLabel.textContent = label;
+    dots.forEach((dot) => dot.setAttribute("aria-pressed", String(dot === button)));
     box.querySelector("[data-cmp-leaf]").src = `src/assets/images/hojas/${key}.webp`;
     box.querySelector("[data-cmp-wave]").className = `cmp__wave leaf-wave__icon leaf-wave__icon--${wave}`;
     tagBefore.lastChild.textContent = ` ${label}`;
     tagAfter.lastChild.textContent = ` ${WAVE_NAMES[wave]}`;
     box.setAttribute("aria-label", `Hoja ${label.toLowerCase()} u onda ${WAVE_NAMES[wave].toLowerCase()}`);
   };
-  const shapes = root.querySelector(".cmp-stepper");
+  const shapes = root.querySelector(".cmp-dots");
 
   box.addEventListener("pointerdown", onDown);
   box.addEventListener("pointermove", onMove);
