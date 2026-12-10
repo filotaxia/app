@@ -4,7 +4,8 @@
 
 // Conectar (#/filotaxia, una sección de la barra), de arriba hacia abajo:
 //
-//   Cómo funciona  el mismo slider "Características" de la ficha (foto +
+//   Cómo funciona  (sin título a la vista: arranca directo con las fotos)
+//                  el mismo slider "Características" de la ficha (foto +
 //                  título + texto, terrario.css), pero con los 3 pasos del
 //                  dibujo de abajo (HOW_IT_WORKS, content/ayuda.js): el
 //                  título de cada tarjeta es el de su paso en el dibujo
@@ -22,7 +23,6 @@
 
 import { SOUND_FAQ, CARE_FAQ, HOW_IT_WORKS } from "../../content/ayuda.js";
 import { connectLoop } from "../../components/connect-loop/connect-loop.js";
-import { heading } from "../terrario/terrario-secciones.js";
 import { escapeHTML } from "../../utils/html.js";
 
 export const title = "Conectar";
@@ -35,8 +35,7 @@ const HOW_TITLES = ["El QR de su base", "Conectalo con la cámara", "Escuchá su
 
 export function render(root) {
   root.innerHTML = `
-    <section class="features reveal" aria-labelledby="how-title">
-      ${heading("how-title", "Cómo funciona")}
+    <section class="features guide-how reveal" aria-label="Cómo funciona">
       <ul class="features__track">
         ${HOW_IT_WORKS.map(({ image, alt, text }, i) => `
           <li class="features__card">

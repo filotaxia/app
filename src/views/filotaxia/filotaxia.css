@@ -6,6 +6,14 @@
    conectar, components/connect-loop) y las preguntas frecuentes. El proceso
    ("1 proceso / 3 etapas") se movió a Formas (formas-ondas.css). */
 
+/* Cómo funciona (el slider de fotos, .features de terrario.css) es lo
+   primero de la página, sin título: en vez de los 40px de aire que lleva en
+   la ficha, 24px — con el aire de abajo del header suman 48px, lo mismo que
+   en Formas y Colección entre el encabezado y lo primero */
+.features.guide-how {
+    margin-top: var(--spacing-xl);
+}
+
 /* Separación entre secciones */
 .guide-faq {
     margin-top: var(--spacing-5xl);
