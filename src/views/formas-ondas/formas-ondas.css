@@ -2,14 +2,16 @@
    Views — Formas y ondas
    ============================================ */
 
-/* --- Encabezado: como el de Colección (coleccion.css, mismo aire para la
-   barra de estado), pero sin el interruptor --- */
+/* --- Encabezado: como el de Colección (coleccion.css), pero sin el
+   interruptor y adentro del cuadro oscuro (.leafwave, que pone el aire
+   para la barra de estado). Ocupa todo el ancho, así Ajustes queda a la
+   derecha --- */
 .formas-head {
+    align-self: stretch;
     display: flex;
     align-items: flex-start;
     justify-content: space-between;
     gap: var(--gap-lg);
-    padding-top: calc(env(safe-area-inset-top) + var(--spacing-3xl));
 }
 
 .formas-head__title {
@@ -22,22 +24,31 @@
     outline: none;
 }
 
+/* Sobre el fondo oscuro, el gris de bajada sale del color del texto del
+   cuadro (igual en los dos temas) */
 .formas-head__subtitle {
     margin-top: var(--spacing-xs);
     font-size: var(--font-sm-size);
     line-height: var(--font-sm-line);
-    color: var(--color-text-muted);
+    color: color-mix(in srgb, var(--color-feature-text) 60%, transparent);
+}
+
+/* El punto de Ajustes es del color del texto de la página: acá, sobre el
+   cuadro oscuro, va claro para que se vea */
+.formas-head .settings-link__dot {
+    background: var(--color-feature-text);
 }
 
 /* --- Proceso --- "1 proceso / 3 etapas", como en la página Música de
    filotaxia.com (frase grande, slider de fotos con una línea que se llena
    y las tres etapas). De vuelta acá (pasó un tiempo en la Guía,
-   filotaxia.js), justo debajo del encabezado (mismo aire que Colección). */
+   filotaxia.js). Va después del cuadro oscuro de Hoja → onda: el margen
+   de arriba es el aire que lo separa de él (el mismo que tiene .art). */
 .process {
     display: flex;
     flex-direction: column;
     gap: var(--gap-lg);
-    margin-top: var(--spacing-xl);
+    margin-top: var(--spacing-4xl);
 }
 
 /* "1 proceso / 3 etapas": chico, en el color del texto (el h4 de la web) */
@@ -140,10 +151,10 @@
     color: var(--color-text-muted);
 }
 
-/* Debajo del hero (título, subtítulo y hoja → onda), el nombre de la planta
-   que se está mostrando y components/particles; abajo, el catálogo de
-   suculentas en una grilla de 2 columnas, el nombre de cada una sobre su
-   foto. El margen de acá arriba separa del hero (que llega hasta el borde) */
+/* Debajo del Proceso, el nombre de la planta que se está mostrando y
+   components/particles; abajo, el catálogo de suculentas en una grilla de
+   2 columnas, el nombre de cada una sobre su foto. El margen de acá arriba
+   lo separa del Proceso */
 .art {
     margin-top: var(--spacing-4xl);
     display: flex;
@@ -175,24 +186,25 @@
    Lo que se mueve —la línea, el corte de la hoja, la perilla— lo escribe
    el JS; acá queda el material. Cuadrado, como todo en la app; la perilla
    es un círculo (como el play). Sin sombras: bordes finos.
-   Va después del Proceso: el margen de arriba es el aire entre los dos. */
+   Es lo primero de la página y llega hasta el borde de arriba: el
+   encabezado ("Formas", .formas-head) va adentro, con el mismo aire para
+   la barra de estado que el de Colección. */
 .leafwave {
     display: flex;
     flex-direction: column;
     align-items: flex-start;
     gap: var(--gap-xl);
-    margin: var(--spacing-xl) calc(var(--gutter) * -1) calc(var(--gap-xl) * -1);
-    padding: var(--spacing-3xl) var(--gutter) var(--spacing-4xl);
+    margin: 0 calc(var(--gutter) * -1) calc(var(--gap-xl) * -1);
+    padding: calc(env(safe-area-inset-top) + var(--spacing-3xl)) var(--gutter) var(--spacing-4xl);
     background: var(--color-feature-bg);
     color: var(--color-feature-text);
 }
 
-/* El título de la sección, arriba del cuadro antes/después: mismo tamaño
-   que el título de la página (formas-head__title) */
-.leafwave__title {
-    font-size: var(--font-xl-size);
-    line-height: var(--font-xl-line);
-    letter-spacing: var(--font-xl-tracking);
+/* El texto entre el encabezado y el antes/después, de la página Música de
+   filotaxia.com (sin la sangría que tiene allá la primera frase) */
+.leafwave__text {
+    font-size: var(--font-base-size);
+    line-height: var(--font-base-line);
 }
 
 .cmp {
@@ -339,32 +351,49 @@
 }
 
 /* Las cuatro formas: una fila de botones separados, fondo gris oscuro; la elegida, llena */
-.cmp-shapes {
+/* La forma de hoja: un selector "‹ Puntiaguda ›" de borde fino, de punta a
+   punta del cuadro. Las flechas pasan de forma; el nombre va centrado.
+   Cuadrado y sin fondo, como todo en la app. Va pegado al antes/después:
+   el margen negativo achica el gap del cuadro (--gap-xl) a --gap-sm */
+.cmp-stepper {
     display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: var(--gap-xs);
+    grid-template-columns: var(--size-tap) 1fr var(--size-tap);
+    align-items: stretch;   /* las flechas toman todo el alto: más fáciles de tocar */
     width: 100%;
-    max-width: 100%;
-}
-
-.cmp-shapes__option {
-    min-height: var(--size-tap);
+    height: var(--spacing-4xl);
+    margin-top: calc(var(--gap-sm) - var(--gap-xl));
     padding: 0 var(--spacing-2xs);
-    background: var(--color-gray-700);
+    border: 1px solid color-mix(in srgb, var(--color-feature-text) 20%, transparent);
+    background: transparent;
+}
+
+.cmp-stepper__label {
+    align-self: center;
+    text-align: center;
+    font-size: var(--font-base-size);
+    line-height: var(--font-base-line);
+}
+
+.cmp-stepper__arrow {
+    display: grid;
+    place-items: center;
+    width: var(--size-tap);
     color: var(--color-feature-text);
-    font: inherit;
-    font-size: var(--font-xs-size);
-    transition: background-color var(--transition-fast), color var(--transition-fast);
+    transition: background-color var(--transition-fast);
 }
 
-.cmp-shapes__option[aria-pressed="true"] {
-    background: var(--color-feature-text);
-    color: var(--color-feature-bg);
+.cmp-stepper__arrow svg {
+    width: 18px;
+    height: 18px;
 }
 
-.cmp-shapes__option:focus-visible {
+.cmp-stepper__arrow:active {
+    background: color-mix(in srgb, var(--color-feature-text) 12%, transparent);
+}
+
+.cmp-stepper__arrow:focus-visible {
     outline: 2px solid var(--color-feature-text);
-    outline-offset: 2px;
+    outline-offset: -2px;
 }
 
 @media (hover: hover) {

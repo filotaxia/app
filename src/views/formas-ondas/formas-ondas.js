@@ -3,17 +3,18 @@
    ============================================ */
 
 // Filotaxia (#/formas-ondas; se llega por la card "Plantas." o el rombo de
-// la barra): la génesis del proyecto. Primero, el header propio (no el de
-// app-header, header: false): título "Formas" + subtítulo + Ajustes, igual
-// que el de Colección (coleccion.css) pero plano, afuera de cualquier
-// cuadro — así el foco, al entrar, cae en "Formas". Después, "1 proceso /
+// la barra): la génesis del proyecto. Arriba de todo, "leafwave": un cuadro
+// oscuro de punta a punta que llega hasta el borde de arriba. Adentro, el
+// header propio (no el de app-header, header: false): título "Formas" +
+// subtítulo + Ajustes — así el foco, al entrar, cae en "Formas" —; debajo,
+// el texto de la página Música de filotaxia.com ("Cada planta tiene una
+// forma única…"), el "antes / después" (la hoja a la izquierda de la línea,
+// su onda a la derecha; arrastrar la línea pasa de una a la otra) y, abajo,
+// un selector "‹ Puntiaguda ›" cuyas flechas pasan por las cuatro formas de
+// hoja — ver compare / bindCompare. Después, "1 proceso /
 // 3 etapas" (de vuelta acá, antes vivía en la Guía): frase grande, slider
 // de fotos con una línea que se llena y las tres etapas (ver bindSlider
-// más abajo). Después, "leafwave": el cuadro oscuro con el "antes /
-// después" (la hoja a la izquierda de la línea, su onda a la derecha;
-// arrastrar la línea pasa de una a la otra) y, abajo, cuatro botones para
-// elegir la forma de hoja — ver compare / bindCompare.
-// Debajo del cuadro, el nombre de la planta que se está
+// más abajo). Debajo del proceso, el nombre de la planta que se está
 // mostrando ("Planta" de bajada, eyebrow) y components/particles: la hoja
 // hecha de puntos (se puede empujar y hacer explotar tocando); las flechas
 // ‹ › ya no recorren las cuatro formas únicas: recorren el catálogo de
@@ -30,6 +31,7 @@ import { particles, bindParticles } from "../../components/particles/particles.j
 import { PLANTAS, LEAVES, WAVE_NAMES, indexBySlug } from "../../content/plantas.js";
 import { PROCESS, PROCESS_INTRO, PROCESS_PHOTOS } from "../../content/ayuda.js";
 import { escapeHTML } from "../../utils/html.js";
+import { icon } from "../../utils/icons.js";
 import { settingsLink } from "../../components/settings-link/settings-link.js";
 
 let currentIndex = 0;
@@ -42,13 +44,30 @@ export function render(root, ctx) {
   currentIndex = found >= 0 ? found : 0;
 
   root.innerHTML = `
-    <header class="formas-head">
-      <div>
-        <h1 class="formas-head__title" tabindex="-1">Formas</h1>
-        <p class="formas-head__subtitle">De la forma a la vibración</p>
+    <section class="leafwave" aria-labelledby="formas-title">
+      <header class="formas-head">
+        <div>
+          <h1 class="formas-head__title" id="formas-title" tabindex="-1">Formas</h1>
+          <p class="formas-head__subtitle">De la forma a la vibración</p>
+        </div>
+        ${settingsLink()}
+      </header>
+      <p class="leafwave__text">
+        Cada planta tiene una forma única y oscilación
+        particular. En Filotaxia, asociamos las formas de las hojas con los tipos de
+        ondas musicales para darle voz a cada planta.
+      </p>
+      ${compare(SHAPES[0])}
+      <div class="cmp-stepper" role="group" aria-label="Forma de hoja">
+        <button class="cmp-stepper__arrow" type="button" data-shape-step="-1" aria-label="Forma anterior">
+          ${icon("chevron-left")}
+        </button>
+        <p class="cmp-stepper__label" data-shape-label aria-live="polite">${escapeHTML(LEAVES[SHAPES[0]].label)}</p>
+        <button class="cmp-stepper__arrow" type="button" data-shape-step="1" aria-label="Forma siguiente">
+          ${icon("chevron-right")}
+        </button>
       </div>
-      ${settingsLink()}
-    </header>
+    </section>
 
     <section class="process reveal" aria-labelledby="process-title">
       <h2 class="process__label" id="process-title">1 proceso / ${PROCESS.length} etapas</h2>
@@ -70,17 +89,6 @@ export function render(root, ctx) {
             <h3 class="process__stage-title">Etapa ${i + 1} / ${escapeHTML(name)}</h3>
             <p class="process__stage-text">${escapeHTML(text)}</p>
           </div>`).join("")}
-      </div>
-    </section>
-
-    <section class="leafwave reveal" aria-labelledby="leafwave-title">
-      <h2 class="leafwave__title" id="leafwave-title">Planta, forma, sonidos.</h2>
-      ${compare(SHAPES[0])}
-      <div class="cmp-shapes" role="group" aria-label="Forma de hoja">
-        ${SHAPES.map((key, i) => `
-          <button class="cmp-shapes__option" type="button" data-shape="${key}" aria-pressed="${i === 0}">
-            ${escapeHTML(LEAVES[key].label)}
-          </button>`).join("")}
       </div>
     </section>
 
@@ -146,8 +154,9 @@ export function render(root, ctx) {
 
 // Hoja → onda: un "antes / después" (portado de un componente React,
 // "Image compare"). A la izquierda de la línea, la hoja; a la derecha, su
-// onda: arrastrar la línea muestra una forma o la otra. Abajo, cuatro
-// botones cambian de hoja (las cuatro formas de content/plantas.js).
+// onda: arrastrar la línea muestra una forma o la otra. Abajo, las flechas
+// ‹ › del selector pasan de hoja (las cuatro formas de content/plantas.js;
+// después de la última vuelve a la primera).
 //
 //   compare(key)       → el HTML, con la hoja `key` ("puntiaguda"…)
 //   bindCompare(root)  → la arranca; devuelve la función que la apaga
@@ -269,21 +278,25 @@ function bindCompare(root) {
     glide(clamp((target ?? cur) + step, 0, 1));
   };
 
-  // Cambiar de hoja: la foto, la onda y los nombres; la línea queda donde está
-  const options = [...root.querySelectorAll("[data-shape]")];
+  // Cambiar de hoja con ‹ ›: la foto, la onda y los nombres; la línea queda
+  // donde está
+  const stepLabel = root.querySelector("[data-shape-label]");
+  let shapeIndex = 0;
   const onPick = (event) => {
-    const button = event.target.closest("[data-shape]");
+    const button = event.target.closest("[data-shape-step]");
     if (!button) return;
-    const key = button.dataset.shape;
+    const n = SHAPES.length;
+    shapeIndex = (shapeIndex + Number(button.dataset.shapeStep) + n) % n;
+    const key = SHAPES[shapeIndex];
     const { label, wave } = LEAVES[key];
-    options.forEach((option) => option.setAttribute("aria-pressed", String(option === button)));
+    stepLabel.textContent = label;
     box.querySelector("[data-cmp-leaf]").src = `src/assets/images/hojas/${key}.webp`;
     box.querySelector("[data-cmp-wave]").className = `cmp__wave leaf-wave__icon leaf-wave__icon--${wave}`;
     tagBefore.lastChild.textContent = ` ${label}`;
     tagAfter.lastChild.textContent = ` ${WAVE_NAMES[wave]}`;
     box.setAttribute("aria-label", `Hoja ${label.toLowerCase()} u onda ${WAVE_NAMES[wave].toLowerCase()}`);
   };
-  const shapes = root.querySelector(".cmp-shapes");
+  const shapes = root.querySelector(".cmp-stepper");
 
   box.addEventListener("pointerdown", onDown);
   box.addEventListener("pointermove", onMove);
