@@ -3,8 +3,8 @@
    ============================================ */
 
 // Cuidados (#/mi-terrario/cuidados): se llega desde la card "Cuidados." de
-// Mi terrario; la flecha vuelve ahí. La ruta empieza con "mi-terrario", así
-// la barra sigue marcando esa sección.
+// Mi terrario; "← Terrario" vuelve ahí. La ruta empieza con "mi-terrario",
+// así la barra sigue marcando esa sección.
 //
 //   Guía           riego, luz y sustrato: igual para todos los terrarios, con
 //                  el mismo diseño que "Cómo funciona" de la ficha (foto que
@@ -13,28 +13,35 @@
 //                  la misma intro "(PMF)" + frase grande que Guía (filotaxia.js)
 
 import { CARE_GUIDE, CARE_FAQ } from "../../content/ayuda.js";
-import { getTerrario, codeOf } from "../../content/terrarios.js";
-import { myTerrarioId } from "../../store/my-terrario.js";
 import { markStep } from "../../store/journey.js";
 import { escapeHTML } from "../../utils/html.js";
 import { arrow } from "../../utils/icons.js";
+import { settingsLink } from "../../components/settings-link/settings-link.js";
 
 const GSAP_URL = "https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm";
 
+// "Cuidados" queda solo para la pestaña: la página no lleva el header
+// grande ("Cuidados" + el código del terrario). Arriba va la misma fila que
+// la ficha (terrario.js, .terrario__top): "← Terrario" (vuelve a Mi
+// terrario) a la izquierda y el punto de Ajustes a la derecha; debajo, el
+// título "Cuatro fundamentos para cuidar el terrario." (el h1: el foco cae
+// ahí al entrar).
 export const title = "Cuidados";
-export const subtitle = async () => {
-  const terrario = getTerrario(await myTerrarioId());
-  return terrario ? codeOf(terrario) : "Guía general";
-};
-export const header = true;
-export const back = "#/mi-terrario";
+export const header = false;
 
 export async function render(root) {
   markStep("cuidado");   // paso 04 del recorrido (views/filotaxia)
 
   root.innerHTML = `
+    <header class="care-head">
+      <div class="care-head__top">
+        <a class="back-link" href="#/mi-terrario">${arrow("left")} Terrario</a>
+        ${settingsLink()}
+      </div>
+      <h1 class="guide-title care-title" id="guide-title" tabindex="-1">Cuatro fundamentos para cuidar el terrario.</h1>
+    </header>
+
     <section class="how reveal" aria-labelledby="guide-title">
-      <h2 class="guide-title" id="guide-title">Cuatro fundamentos para cuidar el terrario.</h2>
       <div class="how__images">
         ${CARE_GUIDE.map(({ image, alt }, i) => `
           <img class="how__image${i === 0 ? " is-active" : ""}" src="${image}" alt="${escapeHTML(alt)}" loading="lazy" decoding="async">`).join("")}
@@ -54,7 +61,7 @@ export async function render(root) {
     <section class="faq care-faq reveal" aria-labelledby="faq-title">
       <div class="faq-intro">
         <p class="faq-intro__text" id="faq-title">
-          <span class="chip faq-intro__pmf">(PMF)</span>Las preguntas más frecuentes sobre el cuidado de tu terrario.
+          <span class="chip faq-intro__pmf">(PMF)</span>Los terrarios son sistemas vivos y cada uno tiene sus particularidades.
         </p>
         <p class="chip faq-intro__label" aria-hidden="true">(Cuidados)</p>
       </div>

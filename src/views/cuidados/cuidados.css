@@ -8,11 +8,40 @@
    con línea fina y un + grande y negro que pasa a − al abrir, como en
    filotaxia.com (inspo/proyecto-filotaxia/src/css/components/acordeon.css) */
 
-/* La Guía es la primera sección de la página: sin el margen de arriba que
-   .how trae de terrario.css (ahí separa de la sección anterior), para que
-   quede el mismo aire bajo el header que en el resto de las páginas */
-.view > .how:first-child {
+/* --- Arriba: sin el header grande. Primero la misma fila que la ficha
+   (.terrario__top, terrario.css): "← Terrario" a la izquierda y el punto
+   de Ajustes a la derecha, a 12px del borde de arriba como allá; debajo,
+   el título de la página --- */
+.care-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding-top: calc(env(safe-area-inset-top) + var(--spacing-md));
+}
+
+.care-head__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* La Guía (la foto y los pasos) va debajo del título: sin el margen de
+   arriba que .how trae de terrario.css (ahí separa de la sección anterior),
+   así entre el título y la foto queda solo el gap de la vista (24px) */
+.care-head + .how {
     margin-top: 0;
+}
+
+/* Más aire entre la foto y la línea de la lista: 12px más que el gap de
+   .how (--gap-md), 24px en total. Solo acá: la ficha queda como está */
+.care-head + .how .how__images {
+    margin-bottom: var(--spacing-md);
+}
+
+/* "Cuatro fundamentos…" es el título de la página (h1): el foco llega acá
+   al entrar, sin el contorno */
+.care-title:focus {
+    outline: none;
 }
 
 .faq {
