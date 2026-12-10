@@ -2,7 +2,7 @@
    Views — Manifiesto
    ============================================ */
 
-// Introducción a la biosonificación en ocho pantallas, para que la pieza
+// Introducción a la biosonificación en seis pantallas, para que la pieza
 // se escuche como lo que es (y no como ruido al azar):
 //
 //   1. Gancho      una cita de filotaxia.com, distinta cada vez que se abre
@@ -19,25 +19,17 @@
 //   6. Producción  los dos Biodata del terrario, en un dibujo que se mueve
 //                  (components/production-loop): el de las plantas va al
 //                  Microfreak (ahí le damos una voz a cada planta) y el del
-//                  sustrato, a la compu (Ableton); tocar una parte la explica
-//   7. Prueba      la huella de TU pieza: dos piano rolls (uno por Biodata,
-//                  audio/lanes.js: Planta y Sustrato, como la Partitura de
-//                  Escuchar) con un cabezal que los recorre, y debajo, la
-//                  misma pieza como una onda de audio (no otra partitura:
-//                  las dos secuencias MIDI mezcladas en una sola)
-//   8. Filotaxia   la animación de conectar (components/connect-loop), toda
-//                  la pantalla en negro; abajo, "Escuchar la pieza" lleva a
-//                  su reproductor (#/escuchar) y guarda `manifiesto_seen`
-//                  (ya lo vio todo). (Antes la 7 tenía una pantalla más con
-//                  el reproductor adentro: en el celular hacía lento al
-//                  Manifiesto, así que se sacó.)
+//                  sustrato, a la compu (Ableton); tocar una parte la explica.
+//                  Es la última: llegar acá guarda `manifiesto_seen` (ya lo
+//                  vio todo).
+// (Hubo dos pantallas más después de la Producción —la huella de la pieza
+// en dos piano rolls y la animación de conectar con "Escuchar la pieza"—;
+// se sacaron.)
 //
 // Con id (#/manifiesto/04) era la introducción del primer escaneo; hoy el
-// QR lleva directo a la pieza y nada manda acá con id, pero la ruta sigue
-// andando por si se vuelve a usar. Ya no tiene "Saltar"/"Cerrar" ni el
-// contador de pantallas arriba: se sale por la barra de abajo (sin id) o
-// llegando a la 7, que guarda `manifiesto_seen` (ya lo vio todo) y ofrece
-// "Escuchar la pieza". El terrario de la pantalla 7 lo elige pickTerrario.
+// QR lleva a la ficha y nada manda acá con id, pero la ruta sigue andando
+// por si se vuelve a usar (con id, sin la barra de abajo). No tiene
+// "Saltar"/"Cerrar" ni contador de pantallas: se sale por la barra de abajo.
 //
 // La pantalla 1 apoya la cita abajo a la izquierda (como las cards de citas
 // de filotaxia.com); la 2, la 3 y la 4 llenan el alto (título arriba,
@@ -60,19 +52,12 @@
 // la pasa (overflow hidden en el CSS; el JS la corre con scrollTo).
 
 import { get, set } from "../../store/store.js";
-import { linkedIds } from "../../store/collection.js";
-import { myTerrarioId } from "../../store/my-terrario.js";
-import { TERRARIOS, getTerrario, codeOf } from "../../content/terrarios.js";
 import { QUOTES, nextQuoteIndex } from "../../content/citas.js";
 import { LAYERS, INSIDE_TERRARIUM } from "../../content/ayuda.js";
 import { getPlanta, WAVE_NAMES } from "../../content/plantas.js";
-import { LANES, loadLanes } from "../../audio/lanes.js";
 import { leafWaves, leafWaveDots, bindLeafWaves } from "../../components/leaf-waves/leaf-waves.js";
 import { productionLoop, bindProductionLoop } from "../../components/production-loop/production-loop.js";
-import { connectLoop } from "../../components/connect-loop/connect-loop.js";
-import { formatDate } from "../../utils/format.js";
 import { escapeHTML } from "../../utils/html.js";
-import { icon } from "../../utils/icons.js";
 
 export const title = "Manifiesto";
 
@@ -144,28 +129,6 @@ const SLIDES = [
     <p class="manifiesto__title">Señales bioeléctricas.<br /><span class="manifiesto__title-muted">Notas MIDI.</span></p>
     ${productionLoop()}
   `,
-  // 7. Prueba: depende del terrario, por eso es una función (ver render).
-  //    El título arriba, como el resto de las pantallas; el botón para
-  //    escuchar la pieza se movió a la pantalla 8 (la última).
-  ({ terrario, lanes }) => `
-    <p class="manifiesto__title">Dos secuencias.<br><span class="manifiesto__title-muted">Una pieza final.</span></p>
-    ${pieceGraphic(terrario, lanes)}
-  `,
-  // 8. Filotaxia / Armonía en plantas: el mismo encabezado de dos líneas
-  //    que Terrario (mi-terrario.js, "Filotaxia." + la segunda en gris) y,
-  //    abajo, la misma animación de conectar que en Mi terrario (antes de
-  //    conectar) y la Guía (components/connect-loop con --inverse: el
-  //    cuadro queda negro en claro, blanco en oscuro). La pantalla, fuera
-  //    del cuadro, va con el fondo normal (blanco en claro), como el resto;
-  //    abajo, el mismo botón que la pantalla 7 para escuchar la pieza (el
-  //    pill negro de siempre, .btn--primary).
-  ({ terrario }) => `
-    <p class="manifiesto__title">Filotaxia.<br><span class="manifiesto__title-muted">Armonía en plantas.</span></p>
-    ${connectLoop({ inverse: true })}
-    <a class="btn btn--primary manifiesto__listen" href="#/escuchar/${terrario.id}" data-listen data-done>
-      ${icon("play")} Escuchar la pieza
-    </a>
-  `,
 ];
 
 // Ubicación del contenido: centrado salvo estas
@@ -176,20 +139,13 @@ const SLIDE_LAYOUT = {
   3: "manifiesto__slide--split",    // título arriba, tarjetas abajo
   4: "manifiesto__slide--mechanism", // título arriba, los pasos abajo
   5: "manifiesto__slide--production", // título arriba, la animación abajo
-  6: "manifiesto__slide--piece",    // la huella y el texto al centro, el botón abajo
-  7: "manifiesto__slide--connect",  // título arriba, la animación de conectar abajo
 };
 
-export async function render(root, { params }) {
-  const terrario = await pickTerrario(params.id);
-
+export async function render(root) {
   // Una cita distinta cada vez: la que sigue a la última que se mostró
   const quoteIndex = nextQuoteIndex(await get("manifiesto_quote"));
   await set("manifiesto_quote", quoteIndex);
   const quote = QUOTES[quoteIndex];
-
-  // Pantalla 7: las dos secuencias reales (o simuladas), una por Biodata
-  const lanes = await loadLanes(terrario);
 
   const last = SLIDES.length - 1;
 
@@ -210,7 +166,7 @@ export async function render(root, { params }) {
         ${SLIDES.map((slide, i) => `
           <section class="manifiesto__slide ${SLIDE_LAYOUT[i] ?? ""}" data-slide="${i}" aria-roledescription="pantalla"
             aria-label="${i + 1} de ${SLIDES.length}" ${i ? 'aria-hidden="true"' : ""}>
-            ${typeof slide === "function" ? slide({ terrario, quote, lanes }) : slide}
+            ${typeof slide === "function" ? slide({ quote }) : slide}
           </section>`).join("")}
       </div>
 
@@ -318,40 +274,22 @@ export async function render(root, { params }) {
   // verdad, por encima de todo con z-index — no una franja calculada al
   // toque por coordenadas, que un control cerca del borde podía tapar: así
   // pasaba con "ableton", en la Producción (pantalla 6), pegado al borde
-  // derecho del dibujo, y costaba pasar de la 6 a la 7 — ni ahora ni
-  // después, por más que algo de adentro crezca hasta el borde, el botón
-  // de navegación gana siempre, porque está encima). El centro queda libre
-  // para lo que haya adentro (los puntos de la 2, las capas de la 3, las
-  // hojas de la 4, las partes de la Producción en la 6): tocar un control
-  // de esos nunca cambia de pantalla, pase lo que pase, solo frena el
-  // autoplay (la persona está explorando). La única excepción es un link
-  // de verdad (acá, "Escuchar la pieza"): ese hace lo suyo. Va en la fase
-  // de captura porque esos controles frenan su propio click.
+  // derecho del dibujo — ni ahora ni después, por más que algo de adentro
+  // crezca hasta el borde, el botón de navegación gana siempre, porque
+  // está encima). El centro queda libre para lo que haya adentro (los
+  // puntos de la 2, las capas de la 3, las hojas de la 4, las partes de la
+  // Producción en la 6): tocar un control de esos nunca cambia de
+  // pantalla, solo frena el autoplay (la persona está explorando). Va en
+  // la fase de captura porque esos controles frenan su propio click.
   root.querySelector('[data-nav="prev"]').addEventListener("click", () => goTo(current - 1));
   root.querySelector('[data-nav="next"]').addEventListener("click", () => goTo(current + 1));
 
   track.addEventListener("click", (event) => {
-    if (event.target.closest("a")) {
-      stopAutoplay();
-      return;
-    }
-    if (event.target.closest("button, [role='button']")) {
-      stopAutoplay();
-    }
+    if (event.target.closest("button, [role='button']")) stopAutoplay();
   }, true);
 
   // Las líneas de arriba llevan directo a su pantalla
   bars.forEach((bar) => bar.addEventListener("click", () => goTo(Number(bar.dataset.go))));
-
-  // Escuchar la pieza: ya lo vio
-  root.querySelectorAll("[data-done]").forEach((link) => {
-    link.addEventListener("click", async (event) => {
-      event.preventDefault();
-      await set("manifiesto_seen", true);
-      // replace: "atrás" desde el reproductor no vuelve al manifiesto
-      location.replace(link.getAttribute("href"));
-    });
-  });
 
   function onKey(event) {
     if (event.key === "ArrowRight") goTo(current + 1);
@@ -665,97 +603,5 @@ function notesGraphic() {
       ${notes.join("")}
       <line class="flow__playhead" x1="0" y1="2" x2="0" y2="62" />
     </svg>
-  `;
-}
-
-/* ---------------------------------------- */
-/* Pantalla 7: la huella de tu pieza */
-/* ---------------------------------------- */
-
-// El terrario de la pantalla 7 (su pieza y el botón para escucharla): el recién escaneado (id en la ruta); si se
-// abrió desde la barra, el propio o el primero de la colección; si no hay
-// ninguno, el primero del catálogo.
-async function pickTerrario(id) {
-  const candidates = [id, await myTerrarioId(), ...(await linkedIds())];
-  return candidates.map((candidate) => candidate && getTerrario(candidate)).find(Boolean) ?? TERRARIOS[0];
-}
-
-// Las notas reales de la pieza (las mismas que toca el reproductor), en dos
-// piano rolls de 320 × 84 — uno por Biodata (audio/lanes.js: Plantas y
-// Sustrato, como la Partitura de Escuchar). El tiempo va de izquierda a
-// derecha y la altura, de grave (abajo) a agudo (arriba), cada una con su
-// propio rango. Ningún otro terrario da este dibujo.
-// --t es la posición de cada nota (0 a 1): la nota aparece cuando pasa el cabezal.
-// Acá en singular ("Planta", no "Plantas" como en Escuchar): es la huella
-// de una sola planta, la de este terrario.
-const PIECE_LABELS = { plantas: "Planta", sustrato: "Sustrato" };
-
-function pieceGraphic(terrario, lanes) {
-  return `
-    <div class="print-lanes">
-      ${LANES.map((lane) => laneGraphic(lane, lanes[lane.key], terrario.duration)).join("")}
-      ${audioWave(terrario, lanes)}
-    </div>
-  `;
-}
-
-// Las dos secuencias MIDI, mezcladas en una sola onda (no son las notas
-// exactas: es un dibujo que simboliza el audio final, no otra partitura).
-// La altura de cada barra sigue cuántas notas suenan en ese instante.
-function audioWave(terrario, lanes) {
-  const { duration } = terrario;
-  const width = 320;
-  const height = 48;
-  const bars = 60;
-  const allNotes = [...lanes.plantas, ...lanes.sustrato];
-
-  const amps = Array.from({ length: bars }, (_, i) => {
-    const from = (i / bars) * duration;
-    const to = ((i + 1) / bars) * duration;
-    return allNotes.filter((note) => note.time >= from && note.time < to).length;
-  });
-  const max = Math.max(...amps, 1);
-  const barWidth = width / bars;
-
-  const rects = amps.map((amp, i) => {
-    const h = Math.max(2, (amp / max) * (height - 4));
-    const x = i * barWidth + barWidth * 0.15;
-    const w = barWidth * 0.7;
-    const y = (height - h) / 2;
-    return `<rect class="wave__bar" x="${round(x)}" y="${round(y)}" width="${round(w)}" height="${round(h)}" rx="${round(w / 2)}" />`;
-  });
-
-  return `
-    <figure class="print-lane">
-      <figcaption class="print-lane__label">(${escapeHTML(codeOf(terrario))}) Grabada el ${formatDate(terrario.recorded)}</figcaption>
-      <svg class="wave" viewBox="0 0 ${width} ${height}" aria-hidden="true">${rects.join("")}</svg>
-    </figure>
-  `;
-}
-
-function laneGraphic(lane, notes, duration) {
-  const width = 320;
-  const height = 140;
-  const pitches = notes.map((note) => note.midi);
-  const low = Math.min(...pitches);
-  const range = Math.max(...pitches) - low || 1;
-
-  const rects = notes.map((note) => {
-    const x = (note.time / duration) * width;
-    // las últimas notas siguen sonando después del final: se cortan en el borde
-    const w = Math.min(width - x, Math.max(2, (note.length / duration) * width));
-    const y = (1 - (note.midi - low) / range) * (height - 4);
-    return `<rect class="print__note" style="--t: ${round(x / width)}" x="${round(x)}" y="${round(y)}" width="${round(w)}" height="4" rx="2" />`;
-  });
-
-  return `
-    <figure class="print-lane">
-      <figcaption class="print-lane__label">${escapeHTML(PIECE_LABELS[lane.key])}</figcaption>
-      <svg class="print" viewBox="0 0 ${width} ${height}" aria-hidden="true">
-        ${[0.25, 0.5, 0.75].map((f) => `<line class="print__guide" x1="0" y1="${height * f}" x2="${width}" y2="${height * f}" />`).join("")}
-        ${rects.join("")}
-        <line class="print__playhead" x1="0" y1="0" x2="0" y2="${height}" />
-      </svg>
-    </figure>
   `;
 }
