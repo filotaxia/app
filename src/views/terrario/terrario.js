@@ -84,10 +84,7 @@ export async function render(root, { params, from }) {
       </div>
 
       <div class="terrario__info reveal-stagger">
-        <p class="terrario__story lead">
-          ${escapeHTML(codeOf(terrario))} es un ecosistema vivo que empezó a sonar el ${formatDate(terrario.recorded)}.
-          ${escapeHTML(terrario.story)}
-        </p>
+        <p class="terrario__story lead">${escapeHTML(terrario.story)}</p>
       </div>
 
       ${specs(terrario, [
@@ -109,6 +106,7 @@ export async function render(root, { params, from }) {
 // dato se estira con ::after en CSS).
 function specs(terrario, links) {
   const rows = [
+    ["Grabación", formatDate(terrario.recorded)],
     ["Modelo", terrario.model],
     ["Sistema", terrario.specs?.ecosistema],
     ["Recipiente", terrario.specs?.recipiente],
