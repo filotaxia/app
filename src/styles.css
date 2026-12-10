@@ -66,6 +66,7 @@
 @import url('./views/terrario/terrario.css');
 @import url('./views/coleccion/coleccion.css');
 @import url('./views/escuchar/escuchar.css');
+@import url('./views/escuchar/escuchar-sheet.css');
 @import url('./views/bitacora/bitacora.css');
 @import url('./views/ajustes/ajustes.css');
 @import url('./views/manifiesto/manifiesto.css');

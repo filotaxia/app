@@ -4,7 +4,7 @@
 
 // Reproductor de un terrario, como la pantalla "reproduciendo" de Spotify:
 //
-//   Arriba de todo   "← Mi terrario" / "← Colección" y el punto de Ajustes
+//   Arriba de todo   "← Terrario" (cierra la hoja, a Mi terrario) y el punto de Ajustes
 //   Portada          la foto del terrario, cuadrada y a todo el ancho de la
 //                    columna (como la portada del disco en Spotify, sin
 //                    degradados); "Cambiar a video" la cambia, en el mismo
@@ -22,8 +22,9 @@
 //
 // Se llega desde Mi terrario (bloque Pieza o "Escuchar"), Colección, la ficha o
 // el Manifiesto ("Escuchar la pieza" en su última pantalla, o "Saltar").
-// "← Mi terrario" / "← Colección" vuelve a donde se estaba; Ajustes queda
-// arriba a la derecha.
+// Es una hoja sobre Mi terrario, como en Spotify (escuchar-sheet.js): sube al
+// abrirse y, arrastrándola hacia abajo, "← Terrario" o Escape, baja y deja en
+// Mi terrario. Ajustes queda arriba a la derecha.
 // #/escuchar sin id abre el terrario propio o, si no hay, el primero de la colección.
 //
 // Teclado: espacio = play/pausa · ← / → = −15 / +15 s (fuera de la barra).
@@ -44,6 +45,7 @@ import { icon, arrow } from "../../utils/icons.js";
 import { sections, scoreFull, bindScore } from "./escuchar-bloques.js";
 import { bindPlants } from "../../components/plants-block/plants-block.js";
 import { openShareSheet } from "../../components/share-sheet/share-sheet.js";
+import { mountSheet } from "./escuchar-sheet.js";
 
 export const title = ({ params }) => {
   const terrario = getTerrario(params.id);
@@ -82,19 +84,19 @@ export async function render(root, { params, from }) {
     return;
   }
 
-  const back = backTo(from, (await myTerrarioId()) === terrario.id);
-  return renderPlayer(root, terrario, { back });
+  return renderPlayer(root, terrario, from);
 }
 
 // Arma el reproductor de un terrario en root y devuelve la función que lo apaga
-async function renderPlayer(root, terrario, { back }) {
+async function renderPlayer(root, terrario, from) {
   const name = escapeHTML(codeOf(terrario));
   const lanes = await loadLanes(terrario);   // las dos secuencias MIDI (plantas y sustrato)
 
   root.innerHTML = `
+    <div class="player-sheet" data-sheet>
     <section class="screen player" data-mode="audio" data-player>
       <div class="player__top">
-        <a class="back-link" href="${back.href}">${arrow("left")} ${back.label}</a>
+        <a class="back-link" href="#/mi-terrario" data-sheet-close>${arrow("left")} Terrario</a>
         ${settingsLink()}
       </div>
 
@@ -164,18 +166,17 @@ async function renderPlayer(root, terrario, { back }) {
     </div>
 
     ${scoreFull(terrario, lanes)}
+    </div>
   `;
 
-  return mountPlayer(root, terrario, lanes);
-}
-
-// La flecha de arriba vuelve a donde estaba la persona (Mi terrario o
-// Colección); si llegó de otro lado (la ficha, el Manifiesto), a la sección
-// que le corresponde a este terrario.
-function backTo(from = "", isMine) {
-  if (from.startsWith("mi-terrario")) return { href: "#/mi-terrario", label: "Terrario" };
-  if (from === "coleccion") return { href: "#/coleccion", label: "Colección" };
-  return isMine ? { href: "#/mi-terrario", label: "Terrario" } : { href: "#/coleccion", label: "Colección" };
+  // Primero el reproductor (busca sus [data-…] en root) y después la hoja,
+  // que suma Mi terrario debajo
+  const stopPlayer = mountPlayer(root, terrario, lanes);
+  const stopSheet = mountSheet(root, { terrario, from });
+  return () => {
+    stopSheet();
+    stopPlayer();
+  };
 }
 
 function mountPlayer(root, terrario, lanes) {

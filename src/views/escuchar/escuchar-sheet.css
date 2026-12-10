@@ -1,0 +1,73 @@
+/* ============================================
+   Views — Escuchar (hoja)
+   ============================================ */
+
+/* El reproductor es una hoja opaca sobre Mi terrario
+   (escuchar-sheet.js). Va por encima de la barra de abajo y del
+   reproductor chico, y ocupa todo el ancho: sale del .container hacia
+   los costados. Sin will-change: haría que la barra chica de arriba
+   (position: fixed) se moviera con la hoja. */
+.player-sheet {
+    position: relative;
+    z-index: var(--z-modal);
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-xl);
+    min-height: 100dvh;
+    margin-inline: calc(-1 * var(--gutter));
+    padding-inline: var(--gutter);
+    background: var(--color-bg);
+}
+
+/* Lo que queda debajo: Mi terrario y, mientras sube, una copia quieta de la
+   pantalla anterior. Escondido salvo mientras la hoja se mueve. */
+.player-under {
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    background: var(--color-bg);
+    visibility: hidden;
+    pointer-events: none;
+}
+
+.view[data-sheet-state] > .player-under {
+    visibility: visible;
+}
+
+.player-under > .view {
+    position: absolute;
+    inset-inline: 0;
+    top: 0;
+}
+
+/* La copia de la pantalla anterior, mientras la hoja sube: tapa Mi terrario
+   (su top lo pone el JS, según dónde estaba el scroll) */
+.player-under__copy {
+    position: absolute;
+    inset: 0;
+    background: var(--color-bg);
+}
+
+.player-under__copy > .view {
+    position: absolute;
+    inset-inline: 0;
+}
+
+/* Mientras se mueve, una línea fina marca su borde de arriba: la hoja y
+   Mi terrario tienen el mismo fondo y, sin ella, no se vería dónde empieza
+   (en Spotify la hoja es oscura). Sigue las esquinas redondeadas. */
+.view[data-sheet-state] > .player-sheet {
+    box-shadow: 0 -1px 0 var(--color-line);
+}
+
+/* Arrastrando con el mouse no se selecciona texto */
+.view[data-sheet-state="dragging"] > .player-sheet {
+    user-select: none;
+}
+
+/* Arriba de todo, tirar hacia abajo mueve la hoja: sin el rebote ni el
+   "tirar para recargar" del navegador */
+html:has(.player-sheet) {
+    overscroll-behavior-y: none;
+}

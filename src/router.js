@@ -59,6 +59,7 @@ import * as filotaxia from "./views/filotaxia/filotaxia.js";
 import * as formasOndas from "./views/formas-ondas/formas-ondas.js";
 import * as manifiesto from "./views/manifiesto/manifiesto.js";
 import { setHeader, focusHeaderTitle } from "./layout/header/header.js";
+import { takeQuietReveal, stripReveal } from "./utils/reveal.js";
 
 // ":id" es un parámetro; "?" lo hace opcional
 const ROUTES = [
@@ -165,6 +166,10 @@ async function render({ moveFocus, refresh = false }) {
     if (typeof cleanup === "function") cleanup();
     return;
   }
+
+  // Pantalla que ya estaba a la vista (Mi terrario al bajar el reproductor):
+  // sin la animación de entrada
+  if (!refresh && takeQuietReveal()) stripReveal(viewRoot);
 
   outlet.replaceChildren(viewRoot);
   cleanupView = typeof cleanup === "function" ? cleanup : null;
