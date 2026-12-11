@@ -8,7 +8,7 @@
       "status": "publicado",
       "recorded": "2026-06-14",
       "duration": 251,
-      "story": "Este terrario reúne tres suculentas con formas triangulares y sinusoidales. La combinación de estas ondas genera una pieza musical marcada por contrastes: sonidos definidos y rítmicos de las ondas triangulares junto a matices suaves y continuos de las ondas sinusoidales.",
+      "story": "TR01 es un sistema vivo compuesto por tres suculentas con formas puntiaguda y redondeada, piedras pómez, gravas y sustrato. Tiene 178 días de vida.",
       "photo": "src/assets/images/terrarios/tr01.jpg",
       "video": null,
       "midi_plantas": null,
@@ -42,7 +42,7 @@
         "ventilacion_days": null
       },
       "created_at": "2026-10-21T00:52:40.300242+00:00",
-      "updated_at": "2026-12-01T03:18:49.841507+00:00",
+      "updated_at": "2026-12-10T02:45:54.951675+00:00",
       "gallery": [
         "src/assets/images/ficha/galeria/tr01-1.jpg",
         "src/assets/images/terrarios/finales/TR01/tr01-2.webp",
@@ -57,7 +57,7 @@
       "status": "publicado",
       "recorded": "2026-07-22",
       "duration": 210,
-      "story": "TR02 es un sistema vivo compuesto por dos suculentas con formas puntiaguda y redondeada, piedras pómez, gravas y sustrato. Tiene 140 días de vida y se caracteriza por sonidos definidos y rítmicos de las hojas puntiagudas junto a matices suaves y continuos de las hojas redondeadas.",
+      "story": "TR02 es un sistema vivo compuesto por dos suculentas con formas puntiaguda y redondeada, piedras pómez, gravas y sustrato. Tiene 140 días de vida.",
       "photo": "src/assets/images/terrarios/tr02.jpg",
       "video": null,
       "midi_plantas": null,
@@ -87,7 +87,7 @@
         "ventilacion_days": 2
       },
       "created_at": "2026-10-21T00:52:40.300242+00:00",
-      "updated_at": "2026-12-09T22:13:45.254868+00:00",
+      "updated_at": "2026-12-10T02:46:14.548557+00:00",
       "gallery": [
         "src/assets/images/ficha/galeria/tr02-1.jpg",
         "src/assets/images/terrarios/finales/TR02/tr02-2.webp",
@@ -102,7 +102,7 @@
       "status": "publicado",
       "recorded": "2026-08-30",
       "duration": 236,
-      "story": "TR03 es un sistema vivo compuesto por tres suculentas con formas dentada y recta, piedras pómez, gravas y sustrato. Tiene 126 días de vida y se caracteriza por texturas ásperas y cortantes de las hojas dentadas junto a pulsos estables y marcados de las hojas rectas.",
+      "story": "TR03 es un sistema vivo compuesto por tres suculentas con formas dentada y recta, piedras pómez, gravas y sustrato. Tiene 126 días de vida.",
       "photo": "src/assets/images/terrarios/tr03.jpg",
       "video": null,
       "midi_plantas": null,
@@ -132,7 +132,7 @@
         "ventilacion_days": 3
       },
       "created_at": "2026-10-21T00:52:40.300242+00:00",
-      "updated_at": "2026-12-09T22:13:45.254868+00:00",
+      "updated_at": "2026-12-10T02:46:14.548557+00:00",
       "gallery": [
         "src/assets/images/ficha/galeria/tr03-1.jpg",
         "src/assets/images/terrarios/finales/TR03/tr03-2.webp",
@@ -147,7 +147,7 @@
       "status": "publicado",
       "recorded": "2026-10-09",
       "duration": 222,
-      "story": "TR04 es un sistema vivo compuesto por dos suculentas con formas puntiaguda y dentada, piedras pómez, gravas y sustrato. Tiene 61 días de vida y se caracteriza por sonidos definidos y rítmicos de las hojas puntiagudas junto a texturas ásperas y cortantes de las hojas dentadas.",
+      "story": "TR04 es un sistema vivo compuesto por dos suculentas con formas puntiaguda y dentada, piedras pómez, gravas y sustrato. Tiene 61 días de vida.",
       "photo": "src/assets/images/terrarios/tr04.jpg",
       "video": null,
       "midi_plantas": null,
@@ -177,7 +177,7 @@
         "ventilacion_days": 3
       },
       "created_at": "2026-10-21T00:52:40.300242+00:00",
-      "updated_at": "2026-12-09T22:13:45.254868+00:00",
+      "updated_at": "2026-12-10T02:46:14.548557+00:00",
       "gallery": [
         "src/assets/images/ficha/galeria/tr04-3.jpg",
         "src/assets/images/terrarios/finales/TR04/tr04-2.webp",
