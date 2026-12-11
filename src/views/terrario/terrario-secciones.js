@@ -9,7 +9,7 @@
 //                        Recipiente resistente · QR integrado · Composición
 //                        única. Se desliza con el dedo (scroll-snap); la
 //                        siguiente tarjeta asoma a la derecha
-//   Preguntas frecuentes mismo layout "(PMF)" + frase grande que Cuidados y
+//   Preguntas frecuentes mismo layout "(FAQ)" + frase grande que Cuidados y
 //                        Guía (faq-intro, filotaxia.css), pero otras preguntas
 //                        (MANIFESTO_FAQ, no CARE_FAQ): Cuidados ya cubre el
 //                        cuidado, acá van las del Manifiesto de filotaxia.com
@@ -60,7 +60,7 @@ function features(terrario) {
   `;
 }
 
-// --- Preguntas frecuentes: la misma intro "(PMF)" + frase grande que
+// --- Preguntas frecuentes: la misma intro "(FAQ)" + frase grande que
 // Cuidados y Guía (faq-intro, filotaxia.css), pero con las del Manifiesto
 // (MANIFESTO_FAQ, de qué va el proyecto) en vez de las de cuidado, que ya
 // están en Cuidados. El chip de la derecha lleva el código del terrario ---
@@ -70,7 +70,7 @@ function faq(code) {
     <section class="faq reveal" aria-labelledby="faq-title">
       <div class="faq-intro">
         <p class="faq-intro__text" id="faq-title">
-          <span class="chip faq-intro__pmf">(PMF)</span>Los terrarios son una conexión entre arte, ciencia y naturaleza: las preguntas más frecuentes sobre el proyecto.
+          <span class="chip faq-intro__chip">(FAQ)</span>Los terrarios son una conexión entre arte, ciencia y naturaleza.
         </p>
         <p class="chip faq-intro__label" aria-hidden="true">(${escapeHTML(code)})</p>
       </div>

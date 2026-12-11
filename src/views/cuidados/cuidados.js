@@ -10,7 +10,7 @@
 //                  el mismo diseño que "Cómo funciona" de la ficha (foto que
 //                  cambia al tocar el paso, mismas clases .how, terrario.css)
 //   Preguntas      las preguntas frecuentes de cuidados de filotaxia.com, con
-//                  la misma intro "(PMF)" + frase grande que Guía (filotaxia.js)
+//                  la misma intro "(FAQ)" + frase grande que Guía (filotaxia.js)
 
 import { CARE_GUIDE, CARE_FAQ } from "../../content/ayuda.js";
 import { markStep } from "../../store/journey.js";
@@ -61,7 +61,7 @@ export async function render(root) {
     <section class="faq care-faq reveal" aria-labelledby="faq-title">
       <div class="faq-intro">
         <p class="faq-intro__text" id="faq-title">
-          <span class="chip faq-intro__pmf">(PMF)</span>Los terrarios son sistemas vivos y cada uno tiene sus particularidades.
+          <span class="chip faq-intro__chip">(FAQ)</span>Los terrarios son sistemas vivos y cada uno tiene sus particularidades.
         </p>
         <p class="chip faq-intro__label" aria-hidden="true">(Cuidados)</p>
       </div>

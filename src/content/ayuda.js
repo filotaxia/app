@@ -247,8 +247,31 @@ export const SOUND_FAQ = [
   ],
 ];
 
+// Preguntas de Formas (views/formas-ondas, al final): sobre las hojas, sus
+// ondas y el catálogo. Borrador nuestro, para revisar antes de publicar
+// (no repite "¿Cómo se relacionan las hojas con las ondas?", que está en
+// SOUND_FAQ y sale en la Guía).
+export const FORMS_FAQ = [
+  [
+    "¿Qué es una forma de onda?",
+    "Es el dibujo que hace una vibración a lo largo del tiempo. Dos ondas pueden sonar en la misma nota y, aun así, sonar distinto: la forma cambia el color del sonido, lo que en música se llama timbre.",
+  ],
+  [
+    "¿Cómo suena cada forma de hoja?",
+    "La redondeada es sinusoidal: un sonido suave y limpio. La puntiaguda es triangular: dulce, con un poco más de brillo. La recta es cuadrada: hueca, más electrónica. La dentada es diente de sierra: la más brillante y áspera.",
+  ],
+  [
+    "¿Por qué la forma de la hoja decide la onda?",
+    "Porque la filotaxia es justamente el orden en que las plantas disponen sus hojas. Tomamos esa geometría como punto de partida: una hoja de bordes suaves da una onda curva, una de bordes rectos o dentados, una onda con ángulos.",
+  ],
+  [
+    "¿Qué plantas hay en el catálogo?",
+    "Suculentas, cada una con la forma de su hoja y, por lo tanto, con su onda. Tocá una planta y su hoja aparece arriba dibujada con puntos, que se pueden empujar con el dedo.",
+  ],
+];
+
 // Preguntas del Manifiesto de filotaxia.com (no las de Cuidados: la ficha
-// repite el "(PMF)" pero no las mismas 5 preguntas, para no duplicar texto
+// repite el "(FAQ)" pero no las mismas 5 preguntas, para no duplicar texto
 // entre la ficha y Cuidados). Van en la ficha (terrario-secciones.js).
 export const MANIFESTO_FAQ = [
   [
