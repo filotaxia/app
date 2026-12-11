@@ -15,6 +15,7 @@
 
 import { get, set, add } from "./store.js";
 import { dateKey, todayKey } from "../utils/dates.js";
+import { setMyTerrario } from "./my-terrario.js";
 
 export async function linkedIds() {
   const links = await get("links");
@@ -47,4 +48,13 @@ export async function lastScanOn(terrarioId) {
   const row = links.find((link) => link.terrario_id === terrarioId);
   if (!row) return todayKey();
   return dateKey(new Date(row.scanned_at ?? row.linked_at));
+}
+
+// Un escaneo: lo suma a la colección (si es el primero), anota el último
+// escaneo y pasa a ser Mi terrario. Lo usan la ficha (views/terrario) y la
+// Bienvenida, antes de ir a Google.
+export async function connectScanned(terrarioId) {
+  await link(terrarioId);
+  await markScanned(terrarioId);
+  await setMyTerrario(terrarioId);
 }

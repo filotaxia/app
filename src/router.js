@@ -4,6 +4,9 @@
 
 // Router por hash. Las rutas de la app:
 //   #/inicio                 splash
+//   #/bienvenida/:id?        onboarding: 3 pantallas y la bienvenida con "Continuar
+//                            con Google"; sale en cada escaneo (views/qr) y se
+//                            cierra a la ficha del terrario escaneado
 //   #/mi-terrario            el terrario propio y sus cuidados
 //   #/mi-terrario/cuidados   riego, la guía general y las preguntas frecuentes
 //   #/escanear               escaneo del QR ("Conectar" en Mi terrario o el QR chico
@@ -46,6 +49,7 @@
 //   window.dispatchEvent(new Event("filotaxia:refresh"))
 
 import * as inicio from "./views/inicio/inicio.js";
+import * as bienvenida from "./views/bienvenida/bienvenida.js";
 import * as miTerrario from "./views/mi-terrario/mi-terrario.js";
 import * as escanear from "./views/escanear/escanear.js";
 import * as terrario from "./views/terrario/terrario.js";
@@ -64,6 +68,7 @@ import { takeQuietReveal, stripReveal } from "./utils/reveal.js";
 // ":id" es un parámetro; "?" lo hace opcional
 const ROUTES = [
   ["inicio", inicio],
+  ["bienvenida/:id?", bienvenida],
   ["mi-terrario", miTerrario],
   ["mi-terrario/cuidados", cuidados],
   ["escanear", escanear],

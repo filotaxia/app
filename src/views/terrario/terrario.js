@@ -4,14 +4,15 @@
 
 // Ficha del terrario: ilustración, número, nombre e historia.
 // Se llega escaneando su QR (con la cámara del teléfono o desde Conectar):
-// el link /t/<código> (views/qr) marca que llegó escaneando y abre la ficha,
+// el link /t/<código> (views/qr) marca que llegó escaneando y abre la
+// Bienvenida (el onboarding, views/bienvenida), que al cerrarse abre la ficha,
 // que entonces suma el terrario a la colección (no hace falta cuenta) y se
 // queda acá, para que la persona pueda informarse antes de ir a escuchar
 // la pieza (views/escuchar).
 // No son terrarios propios (es una instalación: cualquiera escanea
 // cualquiera, en el momento), así que no hay un "primero" que se queda para
 // siempre: CADA escaneo pasa a ser "Mi terrario" (store/my-terrario.js,
-// setMyTerrario), reemplazando al anterior. Tocar una tarjeta de Colección
+// connectScanned en store/collection.js), reemplazando al anterior. Tocar una tarjeta de Colección
 // hace lo mismo (views/coleccion/coleccion.js).
 // Sin escanear (desde Colección, o escribiendo #/terrario/03) se ve igual:
 // cualquiera puede ver y escuchar cualquier terrario; solo no se suma.
@@ -27,9 +28,9 @@
 // al final ("Cómo funciona" se movió a Guía, primera sección).
 
 import { TERRARIOS, getTerrario, codeOf } from "../../content/terrarios.js";
-import { link, markScanned } from "../../store/collection.js";
+import { connectScanned } from "../../store/collection.js";
 import { takeScanIntent } from "../../utils/scan-intent.js";
-import { setMyTerrario, myTerrarioId, lastCare } from "../../store/my-terrario.js";
+import { myTerrarioId, lastCare } from "../../store/my-terrario.js";
 import { entries } from "../../store/bitacora.js";
 import { terrariumArt } from "../../components/terrarium-art/terrarium-art.js";
 import { settingsLink } from "../../components/settings-link/settings-link.js";
@@ -62,9 +63,7 @@ export async function render(root, { params, from }) {
   // Escaneo: se conecta y se queda en la ficha, para que la persona pueda
   // informarse antes de ir a escuchar la pieza.
   if (scanned) {
-    await link(terrario.id);
-    await markScanned(terrario.id);
-    await setMyTerrario(terrario.id);
+    await connectScanned(terrario.id);
     toast(`${codeOf(terrario)} es tu terrario`);
   }
 

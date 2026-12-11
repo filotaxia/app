@@ -61,6 +61,7 @@
    VIEWS
    ============================================ */
 @import url('./views/inicio/inicio.css');
+@import url('./views/bienvenida/bienvenida.css');
 @import url('./views/mi-terrario/mi-terrario.css');
 @import url('./views/escanear/escanear.css');
 @import url('./views/terrario/terrario.css');

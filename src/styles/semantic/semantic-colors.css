@@ -101,4 +101,31 @@
     --color-share-photo: var(--color-gray-700);   /* mientras carga la foto */
     --color-share-text: var(--color-gray-50);
 
+    /* --- Onboarding (views/bienvenida): sigue al tema. En oscuro, como su
+       referencia: fondo negro en las tres pantallas y en la de bienvenida (el
+       mismo negro que el fondo de su terrario), botones blancos. En claro, todo blanco y botones negros --- */
+    --color-onb-bg: light-dark(var(--color-white), var(--color-black));
+    --color-onb-surface: light-dark(var(--color-white), var(--color-black));
+    --color-onb-text: light-dark(var(--color-gray-900), var(--color-white));
+    --color-onb-muted: light-dark(var(--color-gray-500), color-mix(in srgb, var(--color-white) 74%, var(--color-black)));
+    --color-onb-faint: light-dark(var(--color-gray-400), var(--color-gray-500));
+    --color-onb-line: light-dark(var(--color-gray-200), var(--color-gray-700));
+    --color-onb-button-bg: light-dark(var(--color-gray-900), var(--color-white));
+    --color-onb-button-text: light-dark(var(--color-white), var(--color-black));
+    /* El teléfono dibujado: bisel negro con un filo gris */
+    --color-onb-bezel: var(--color-black);
+    --color-onb-bezel-edge: var(--color-gray-700);
+
+    /* --- La pantalla del teléfono del onboarding (capturas reales de la app y
+       las ilustraciones, siempre en tema claro; la Partitura en negro) --- */
+    --color-wf-screen: var(--color-white);
+    --color-wf-text: var(--color-gray-900);
+    --color-wf-muted: var(--color-gray-500);
+    --color-wf-faint: var(--color-gray-400);
+    --color-wf-line: var(--color-gray-200);
+    --color-wf-dark: var(--color-gray-900);
+    --color-wf-dark-text: var(--color-gray-50);
+    --color-wf-dim: color-mix(in srgb, var(--color-gray-900) 30%, transparent);   /* detrás de una hoja abierta */
+    --color-wf-tap: color-mix(in srgb, var(--color-gray-900) 18%, transparent);   /* el toque del dedo */
+
 }
