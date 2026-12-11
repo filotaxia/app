@@ -57,7 +57,7 @@
 }
 
 /* --- Preguntas frecuentes --- */
-/* La intro, como el "Section FAQ" de filotaxia.com: "(PMF)" + una frase
+/* La intro, como el "Section FAQ" de filotaxia.com: "(FAQ)" + una frase
    grande y, a la derecha, el nombre de la sección entre paréntesis — la
    usan tanto Guía (filotaxia.js) como Cuidados. Después viene la línea del
    primer .faq__item (.faq__item:first-of-type, acá abajo), así queda la
@@ -74,7 +74,7 @@
     letter-spacing: var(--font-xl-tracking);
 }
 
-.faq-intro__pmf {
+.faq-intro__chip {
     margin-right: var(--spacing-sm);
 }
 

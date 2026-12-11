@@ -449,6 +449,12 @@
     color: var(--color-text);
 }
 
+/* --- Preguntas frecuentes, al final (las clases .faq y .faq-intro son de
+   cuidados.css): la misma separación que en la Guía --- */
+.formas-faq {
+    margin-top: var(--spacing-5xl);
+}
+
 /* ============================================
 RESPONSIVE
 ============================================ */

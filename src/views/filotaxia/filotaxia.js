@@ -15,7 +15,7 @@
 //                  (components/connect-loop: el QR de su base → la cámara →
 //                  su pieza), la misma que Mi terrario cuando no hay terrario,
 //                  pero al revés del tema (negro en el claro), para que resalte.
-//   Preguntas      como el "Section FAQ" de filotaxia.com: "(PMF)" + una
+//   Preguntas      como el "Section FAQ" de filotaxia.com: "(FAQ)" + una
 //                  frase grande y, a la derecha, "(Conectar)" (faq-intro, acá
 //                  abajo); después, hasta 5 preguntas (de sonido y de
 //                  cuidados), que se abren con + (las mismas clases que
@@ -54,7 +54,7 @@ export function render(root) {
     <section class="faq guide-faq reveal" aria-labelledby="faq-title">
       <div class="faq-intro">
         <p class="faq-intro__text" id="faq-title">
-          <span class="chip faq-intro__pmf">(PMF)</span>Las preguntas más frecuentes sobre el sonido de tu terrario y cómo cuidarlo.
+          <span class="chip faq-intro__chip">(FAQ)</span>El sonido de tu terrario y cómo cuidarlo.
         </p>
         <p class="chip faq-intro__label" aria-hidden="true">(Conectar)</p>
       </div>

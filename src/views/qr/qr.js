@@ -8,8 +8,9 @@
 // #/t/k7f2q9 y esta vista busca de qué terrario es ese código
 // (store/catalog.js: si no lo conoce, le pregunta de nuevo a Supabase).
 // - Si lo encuentra: marca que llegó escaneando (utils/scan-intent.js) y
-//   abre su ficha, que lo conecta. replace(): esta pantalla no queda en el
-//   historial, así "volver" no reconecta.
+//   abre la Bienvenida (el onboarding, en cada escaneo), que al cerrarse
+//   lleva a su ficha, que lo conecta. replace(): esta pantalla no queda en
+//   el historial, así "volver" no reconecta.
 // - Si Supabase dice que no existe: "No encontramos este terrario", con salida a Conectar.
 // - Si no se pudo preguntar (sin red): "Sin conexión" y "Reintentar". Un QR
 //   válido nunca tiene que parecer muerto por falta de internet.
@@ -37,7 +38,7 @@ export async function render(root, { params }) {
 
   if (terrario) {
     markScanIntent(terrario.id);
-    location.replace(`#/terrario/${terrario.id}`);
+    location.replace(`#/bienvenida/${terrario.id}`);
     return;
   }
 

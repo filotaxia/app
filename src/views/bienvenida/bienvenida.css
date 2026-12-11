@@ -1,0 +1,734 @@
+/* ============================================
+   Views — Bienvenida
+   ============================================ */
+
+/* El onboarding, siempre oscuro (como su referencia), tapa toda la pantalla.
+   Las medidas son las de la grabación de referencia en un teléfono de 375×812
+   (ver .reanimate/onboarding/spec.md): el teléfono arriba a 80px, el título
+   y la bajada anclados abajo, el botón a 57px del borde. */
+
+/* Lo que se corre cada pantalla (px). Registrada, así Web Animations la
+   puede animar: el teléfono la usa entera y el texto el 27% */
+@property --onb-s {
+    syntax: "<length>";
+    inherits: true;
+    initial-value: 0px;
+}
+
+.onb {
+    position: fixed;
+    inset: 0;
+    z-index: 30;
+    background: var(--color-onb-bg);
+    color: var(--color-onb-text);
+    overflow: hidden;
+    touch-action: pan-y;
+    user-select: none;
+    -webkit-user-select: none;
+}
+
+/* La X de arriba a la derecha: cierra el onboarding desde las pantallas
+   (en la bienvenida se oculta: ahí está "Seguir sin cuenta"). Enfrente, a la
+   izquierda, el botón de claro / oscuro (ese queda también en la bienvenida) */
+.onb__close,
+.onb__theme {
+    position: absolute;
+    z-index: 5;
+    top: max(26px, calc(env(safe-area-inset-top) + 18px));
+    right: 8px;
+    display: grid;
+    place-items: center;
+    width: var(--size-tap);
+    height: var(--size-tap);
+    color: var(--color-onb-text);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.onb__close[hidden] {
+    display: none;
+}
+
+.onb__theme {
+    right: auto;
+    left: 8px;
+}
+
+.onb__close svg {
+    width: 24px;
+    height: 24px;
+}
+
+/* El punto de Ajustes (components/settings-link): 15px, color del texto */
+.onb__theme-dot {
+    width: 15px;
+    height: 15px;
+    border-radius: 50%;
+    background: var(--color-onb-text);
+    transition: transform var(--transition-fast), background-color var(--transition-normal);
+}
+
+.onb__theme:active .onb__theme-dot {
+    transform: scale(0.8);
+}
+
+.onb__close:active {
+    opacity: 0.4;
+}
+
+.onb__close:focus-visible,
+.onb__theme:focus-visible {
+    outline: 1px solid var(--color-onb-text);
+    outline-offset: -4px;
+}
+
+.onb__intro,
+.onb__slides {
+    position: absolute;
+    inset: 0;
+}
+
+/* --- Arriba: una línea por pantalla, como en el Manifiesto --- */
+
+.onb__progress {
+    position: absolute;
+    z-index: 4;
+    top: max(12px, calc(env(safe-area-inset-top) + 4px));
+    left: var(--spacing-lg);
+    right: var(--spacing-lg);
+    display: flex;
+    gap: var(--gap-xs);
+}
+
+.onb__progress li {
+    flex: 1;
+}
+
+/* Cada línea es un botón: se toca en 44px de alto pero ocupa solo los 2px
+   de la línea (los márgenes negativos devuelven el resto) */
+.onb__bar {
+    display: flex;
+    align-items: center;
+    width: 100%;
+    height: var(--size-tap);
+    margin-block: calc((var(--size-tap) - 2px) / -2);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.onb__bar:focus-visible {
+    outline: 1px solid var(--color-onb-text);
+    outline-offset: -12px;
+}
+
+.onb__line {
+    position: relative;
+    flex: 1;
+    height: 2px;
+    border-radius: var(--radius-full);
+    background: var(--color-onb-line);
+    overflow: hidden;
+}
+
+/* Lo lleno: hasta la pantalla actual; se llena (o se vacía) con el cambio */
+.onb__fill {
+    position: absolute;
+    inset: 0;
+    background: var(--color-onb-text);
+    transform: scaleX(0);
+    transform-origin: left;
+    transition: transform 0.34s var(--ease-out);
+}
+
+.onb__fill.is-full {
+    transform: scaleX(1);
+}
+
+/* --- Una pantalla --- */
+
+.onb-slide {
+    position: absolute;
+    inset: 0;
+    margin-inline: auto;
+    max-width: 430px;
+}
+
+.onb-slide[hidden] {
+    display: none;
+}
+
+/* El teléfono de arriba: es lo que más se mueve al cambiar de pantalla, y
+   se funde a negro abajo (opaco hasta 95px antes del final) */
+.onb-slide__media {
+    position: absolute;
+    top: max(80px, calc(env(safe-area-inset-top) + 24px));
+    bottom: 287px;
+    left: 0;
+    right: 0;
+    overflow: hidden;
+    transform: translateX(var(--onb-s));
+    mask-image: linear-gradient(to bottom, var(--color-onb-bg) calc(100% - 95px), transparent);
+    -webkit-mask-image: linear-gradient(to bottom, var(--color-onb-bg) calc(100% - 95px), transparent);
+}
+
+.onb-slide__text {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: 152px;
+    padding-inline: var(--spacing-lg);
+    text-align: center;
+    transform: translateX(calc(var(--onb-s) * 0.27));
+}
+
+.onb-slide__title {
+    max-width: 340px;
+    margin-inline: auto;
+    font-size: var(--font-xl-size);
+    line-height: 35px;
+    text-wrap: balance;
+    font-weight: var(--font-weight-regular);
+    letter-spacing: 0;
+    outline: none;
+}
+
+/* Bajada en gris, con la letra de la app y en minúscula (como se escribe) */
+.onb-slide__sub,
+.onb-welcome__sub {
+    margin-top: 8px;
+    font-size: var(--font-base-size);
+    line-height: var(--font-base-line);
+    letter-spacing: var(--font-base-tracking);
+    color: var(--color-onb-muted);
+    text-wrap: balance;
+}
+
+/* La bajada de las pantallas, del mismo ancho máximo que el título: así no
+   se estira más que él en pantallas anchas */
+.onb-slide__sub {
+    max-width: 340px;
+    margin-inline: auto;
+}
+
+/* --- El botón de abajo: solo texto; apretado, al 40% --- */
+
+.onb__next {
+    position: absolute;
+    left: 50%;
+    bottom: max(57px, calc(env(safe-area-inset-bottom) + 23px));
+    transform: translateX(-50%);
+    display: grid;
+    place-items: center;
+    min-width: 160px;
+    height: var(--size-tap);
+    padding-inline: var(--spacing-lg);
+    font-size: var(--font-sm-size);
+    line-height: var(--font-sm-line);
+    letter-spacing: 0.4px;
+    text-transform: uppercase;
+    color: var(--color-onb-text);
+    transition: opacity 0.25s var(--ease-standard);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.onb__next.is-pressed {
+    opacity: 0.4;
+    transition: none;
+}
+
+/* "Siguiente" y "Empezar" en el mismo lugar: se cruzan con un fade */
+.onb__next-label {
+    grid-area: 1 / 1;
+    transition: opacity 0.34s 0.125s var(--ease-standard);
+}
+
+.onb__next-label--last,
+.onb__next.is-last .onb__next-label:first-child {
+    opacity: 0;
+}
+
+.onb__next.is-last .onb__next-label--last {
+    opacity: 1;
+}
+
+/* ============================================
+   El teléfono dibujado
+   ============================================ */
+
+.onb-phone {
+    position: relative;
+    width: 248px;
+    height: 640px;
+    margin-inline: auto;
+    padding: 8px;
+    border-radius: 42px;
+    background: var(--color-onb-bezel);
+    box-shadow: inset 0 0 0 1.5px var(--color-onb-bezel-edge);
+}
+
+.onb-phone__island {
+    position: absolute;
+    z-index: 3;
+    top: 16px;
+    left: 50%;
+    width: 72px;
+    height: 21px;
+    border-radius: 11px;
+    background: var(--color-onb-bezel);
+    transform: translateX(-50%);
+}
+
+/* ============================================
+   Ilustraciones (bienvenida-ilustraciones.js), dentro de la pantalla
+   del teléfono (232px de ancho): por eso los textos son de 6 a 8px
+   ============================================ */
+
+/* La ilustración, centrada en la parte de la pantalla que se ve entera
+   (lo de abajo se funde con el fondo) */
+.onb-screen__center {
+    display: grid;
+    place-items: center;
+    height: 290px;
+    padding-inline: 14px;
+}
+
+/* El pie de foto: chico y gris, debajo de la imagen */
+.onb-media__caption {
+    margin-top: 10px;
+    font-size: 8px;
+    line-height: 10px;
+    text-align: center;
+    color: var(--color-wf-muted);
+}
+
+/* --- 1 · El cactus conectado: dibujo de línea fina, negro sobre la pantalla clara --- */
+
+.onb-cactus {
+    width: 100%;
+}
+
+.onb-cactus__art {
+    display: block;
+    width: 100%;
+    height: auto;
+    fill: none;
+    stroke: var(--color-wf-text);
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+
+.onb-cactus__faint,
+.onb-cactus__wire {
+    stroke: var(--color-wf-faint);
+}
+
+.onb-cactus__grid {
+    stroke: var(--color-wf-line);
+    stroke-width: 1;
+}
+
+/* La corriente: rayitas negras que corren por los cables, del cactus al aparato */
+.onb-cactus__current {
+    stroke-dasharray: 2 12;
+    animation: onb-current 1s linear infinite;
+}
+
+@keyframes onb-current {
+    to {
+        stroke-dashoffset: -14;
+    }
+}
+
+/* La señal corre en la pantalla: el trazo mide dos pantallas y se corre una */
+.onb-cactus__signal {
+    animation: onb-signal 3s linear infinite;
+}
+
+@keyframes onb-signal {
+    to {
+        transform: translateX(-90px);
+    }
+}
+
+/* --- 2 · Hoja → onda: el cuadro "antes / después" de Formas (oscuro, como
+   allá en el tema claro), solo para mirar.
+   La línea va y viene sola: --onb-cut es dónde está (100% = solo la hoja,
+   0% = solo la onda). Cada vuelta, el JS pasa a la forma siguiente --- */
+
+@property --onb-cut {
+    syntax: "<percentage>";
+    inherits: true;
+    initial-value: 50%;
+}
+
+.onb-leafwave {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 1 / 1;
+    overflow: hidden;
+    background: var(--color-wf-dark);
+    animation: onb-cut 5s var(--ease-standard) infinite;
+}
+
+@keyframes onb-cut {
+    0%, 18% { --onb-cut: 100%; }
+    42%, 62% { --onb-cut: 0%; }
+    88%, 100% { --onb-cut: 100%; }
+}
+
+.onb-leafwave__layer {
+    position: absolute;
+    inset: 0;
+    display: grid;
+    place-items: center;
+    background: var(--color-wf-dark);
+}
+
+/* La hoja tapa a la onda hasta la línea */
+.onb-leafwave__layer--leaf {
+    clip-path: inset(0 calc(100% - var(--onb-cut)) 0 0);
+}
+
+/* El cuadro mide siempre 204px (la pantalla del teléfono menos su margen):
+   la hoja ocupa el 62% de alto, como en Formas */
+.onb-leafwave__leaf {
+    height: 126px;
+    width: auto;
+}
+
+.onb-leafwave__wave {
+    width: 80%;
+    color: var(--color-wf-dark-text);
+}
+
+/* Abajo del cuadro, un punto por forma: el lleno es la que se ve */
+.onb-leafwave-wrap {
+    width: 100%;
+}
+
+.onb-leafwave__dots {
+    display: flex;
+    justify-content: center;
+    gap: 6px;
+    margin-top: 12px;
+}
+
+.onb-leafwave__dot {
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--color-wf-line);
+    transition: background-color 0.3s var(--ease-out);
+}
+
+.onb-leafwave__dot.is-on {
+    background: var(--color-wf-text);
+}
+
+/* "hoja Puntiaguda" arriba a la izquierda, "onda Triangular" a la derecha */
+.onb-leafwave__tag {
+    position: absolute;
+    top: 8px;
+    left: 8px;
+    font-size: 8px;
+    line-height: 10px;
+    color: var(--color-wf-dark-text);
+}
+
+.onb-leafwave__tag--wave {
+    left: auto;
+    right: 8px;
+}
+
+.onb-leafwave__caption {
+    font-size: 7px;
+    color: var(--color-wf-muted);
+}
+
+/* La línea y su perilla de vidrio, como en Formas */
+.onb-leafwave__grip {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: var(--onb-cut);
+    width: 0;
+}
+
+.onb-leafwave__grip::before {
+    content: "";
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: -0.5px;
+    width: 1px;
+    background: color-mix(in srgb, var(--color-wf-dark-text) 60%, transparent);
+}
+
+.onb-leafwave__knob svg {
+    width: 10px;
+    height: 6px;
+}
+
+.onb-leafwave__knob {
+    position: absolute;
+    left: 50%;
+    top: 50%;
+    width: 26px;
+    height: 26px;
+    translate: -50% -50%;
+    display: grid;
+    place-items: center;
+    border-radius: 50%;
+    background: color-mix(in srgb, var(--color-wf-dark-text) 35%, transparent);
+    -webkit-backdrop-filter: blur(12px) saturate(180%);
+    backdrop-filter: blur(12px) saturate(180%);
+    color: var(--color-wf-dark-text);
+}
+
+/* ============================================
+   Pantallas reales de la app (bienvenida-telefonos.js)
+   La pantalla del teléfono mide 232px de ancho: las capturas de la app
+   (375px) se ven al 62%, con 29px de barra de estado arriba.
+   ============================================ */
+
+.onb-screen {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+    border-radius: 34px;
+    background: var(--color-wf-screen);
+    color: var(--color-wf-text);
+    text-align: left;
+}
+
+/* Una pantalla de la app: tapa todo (también detrás de la barra de estado)
+   y la captura se ve en una ventana que arranca debajo de la barra */
+.onb-layer {
+    position: absolute;
+    inset: 0;
+    padding-top: 29px;
+    background: var(--color-wf-screen);
+}
+
+.onb-layer__view {
+    position: relative;
+    height: 100%;
+    overflow: hidden;
+}
+
+.onb-layer--dark {
+    background: var(--color-wf-dark);
+}
+
+.onb-shot {
+    display: block;
+    width: 100%;
+    height: auto;
+}
+
+/* Barra de estado: queda fija arriba, encima de las capas (como en el iPhone) */
+.onb-status {
+    position: absolute;
+    z-index: 2;
+    top: 0;
+    left: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    height: 29px;
+    padding: 4px 20px 0 26px;
+    font-size: 9px;
+    font-weight: var(--font-weight-medium);
+}
+
+.onb-status__icons {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+}
+
+.onb-status__icons svg {
+    display: block;
+    fill: currentColor;
+}
+
+/* Velo detrás de una pantalla que se va o que sube como hoja */
+.onb-dim {
+    position: absolute;
+    inset: 0;
+    background: var(--color-wf-dim);
+}
+
+/* El toque del dedo (Colección: sobre TR02) */
+.onb-tap {
+    position: absolute;
+    top: 90px;
+    left: 154px;
+    width: 34px;
+    height: 34px;
+    border-radius: 50%;
+    background: var(--color-wf-tap);
+    opacity: 0;
+}
+
+/* ============================================
+   Bienvenida
+   ============================================ */
+
+.onb-welcome {
+    position: absolute;
+    inset: 0;
+    overflow: hidden;
+    background: var(--color-onb-surface);
+}
+
+.onb-welcome[hidden] {
+    display: none;
+}
+
+/* El terrario: donde estaba el disco de la referencia (que llegaba hasta
+   363px de alto y casi al borde izquierdo), grande y cortado arriba y a la
+   derecha. Es un recorte con transparencia: el vidrio deja ver el fondo */
+.onb-terrario {
+    position: absolute;
+    top: -35px;
+    right: -125px;
+    width: 480px;
+    height: auto;
+    max-width: none;
+    pointer-events: none;
+    /* Los bordes de la imagen (abajo y a la izquierda) se funden con el fondo */
+    mask-image:
+        linear-gradient(to bottom, var(--color-onb-bg) 80%, transparent),
+        linear-gradient(to right, transparent, var(--color-onb-bg) 12%);
+    mask-composite: intersect;
+    -webkit-mask-image:
+        linear-gradient(to bottom, var(--color-onb-bg) 80%, transparent),
+        linear-gradient(to right, transparent, var(--color-onb-bg) 12%);
+    -webkit-mask-composite: source-in;
+}
+
+/* Uno por tema. El de claro tiene fondo blanco: "multiply" lo vuelve el
+   color de la pantalla; el de oscuro, fondo negro, que "screen" borra.
+   Así no se ve el borde de la imagen */
+.onb-terrario--claro {
+    mix-blend-mode: multiply;
+}
+
+.onb-terrario--oscuro {
+    display: none;
+    mix-blend-mode: screen;
+}
+
+[data-theme="dark"] .onb-terrario--claro {
+    display: none;
+}
+
+[data-theme="dark"] .onb-terrario--oscuro {
+    display: block;
+}
+
+/* En "Auto" (sin data-theme) sigue al teléfono */
+@media (prefers-color-scheme: dark) {
+    :root:not([data-theme]) .onb-terrario--claro {
+        display: none;
+    }
+
+    :root:not([data-theme]) .onb-terrario--oscuro {
+        display: block;
+    }
+}
+
+.onb-welcome__body {
+    position: absolute;
+    left: 0;
+    right: 0;
+    bottom: max(67px, calc(env(safe-area-inset-bottom) + 33px));
+    max-width: 375px;
+    margin-inline: auto;
+    padding-inline: 40px;
+    text-align: center;
+}
+
+/* El isotipo de Filotaxia (las dos hojas) arriba del título, en blanco:
+   la misma imagen que el splash, como máscara del color del texto */
+.onb-welcome__logo {
+    display: block;
+    width: 44px;
+    aspect-ratio: 512 / 324;
+    margin: 0 auto 20px;
+    background: var(--color-onb-text);
+    mask: url("../../assets/images/marca/isotipo.png") center / contain no-repeat;
+}
+
+.onb-welcome__title {
+    font-size: 34px;
+    line-height: 40px;
+    font-weight: var(--font-weight-regular);
+    letter-spacing: -0.3px;
+    outline: none;
+}
+
+.onb-welcome__sub {
+    margin-top: 12px;
+}
+
+.onb-welcome__actions {
+    display: grid;
+    gap: 12px;
+    margin-top: 46px;
+}
+
+/* Botón de pastilla, como en la referencia (el resto de la app es rectangular) */
+.onb-btn {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    height: var(--size-tap);
+    border-radius: 22px;
+    background: var(--color-onb-button-bg);
+    color: var(--color-onb-button-text);
+    font-size: 17px;
+    line-height: 22px;
+    text-decoration: none;
+    transition: opacity var(--transition-fast);
+    -webkit-tap-highlight-color: transparent;
+}
+
+.onb-btn:active {
+    opacity: 0.6;
+}
+
+.onb-btn__icon {
+    width: 18px;
+    height: 18px;
+}
+
+.onb-btn--ghost {
+    background: transparent;
+    color: var(--color-onb-text);
+    box-shadow: inset 0 0 0 1px var(--color-onb-line);
+}
+
+/* La línea legal: la letra de la app, chica y toda en gris, como el resto
+   de los textos de apoyo (Términos y Privacidad todavía no son links: esas
+   páginas no existen) */
+.onb-welcome__legal {
+    margin-top: var(--spacing-md);
+    font-size: var(--font-xs-size);
+    line-height: var(--font-xs-line);
+    letter-spacing: var(--font-xs-tracking);
+    color: var(--color-onb-faint);
+    text-wrap: balance;
+}
+
+
+/* Sin las animaciones con "reducir movimiento" */
+@media (prefers-reduced-motion: reduce) {
+    .onb-cactus__current,
+    .onb-cactus__signal,
+    .onb-leafwave {
+        animation: none;
+    }
+}

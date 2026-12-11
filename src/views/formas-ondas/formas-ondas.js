@@ -20,7 +20,8 @@
 // suculentas de abajo, planta por planta (bindParticles(root, { onStep })
 // le pasa el mando de las flechas a esta vista, ver particles.js); tocar
 // una planta del catálogo va directo a ella. Debajo del dibujo, su forma y
-// su onda; y al final, el catálogo.
+// su onda; después, el catálogo; y al final, las preguntas frecuentes
+// (FORMS_FAQ, con la misma intro "(FAQ)" + frase grande que la Guía).
 //
 // Desde la card "Plantas." (components/plants-block) se llega directo acá
 // (#/formas-ondas/catalogo/haworthia-attenuata: data-anchor="catalogo" en
@@ -28,7 +29,7 @@
 
 import { particles, bindParticles } from "../../components/particles/particles.js";
 import { PLANTAS, LEAVES, WAVE_NAMES, indexBySlug } from "../../content/plantas.js";
-import { PROCESS, PROCESS_INTRO, PROCESS_PHOTOS } from "../../content/ayuda.js";
+import { PROCESS, PROCESS_INTRO, PROCESS_PHOTOS, FORMS_FAQ } from "../../content/ayuda.js";
 import { escapeHTML } from "../../utils/html.js";
 import { settingsLink } from "../../components/settings-link/settings-link.js";
 
@@ -107,6 +108,25 @@ export function render(root, ctx) {
             </button>
           </li>`).join("")}
       </ul>
+    </section>
+
+    <section class="faq formas-faq reveal" aria-labelledby="formas-faq-title">
+      <div class="faq-intro">
+        <p class="faq-intro__text" id="formas-faq-title">
+          <span class="chip faq-intro__chip">(FAQ)</span>Las formas de las hojas y sus ondas.
+        </p>
+        <p class="chip faq-intro__label" aria-hidden="true">(Formas)</p>
+      </div>
+      <div>
+        ${FORMS_FAQ.map(([question, answer]) => `
+          <details class="faq__item">
+            <summary class="faq__question">
+              ${escapeHTML(question)}
+              <span class="faq__toggle" aria-hidden="true"></span>
+            </summary>
+            <p class="faq__answer lead">${escapeHTML(answer)}</p>
+          </details>`).join("")}
+      </div>
     </section>
   `;
 
