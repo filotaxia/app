@@ -53,7 +53,7 @@ export const nav = false;
 const SLIDES = [
   {
     title: "Toda planta tiene actividad eléctrica propia.",
-    sub: "No es una metáfora: está documentado desde los años 70.",
+    sub: "Desde los años 70 se estudia cómo traducirla en sonido: eso es biosonificación.",
     phone: STORY_PHONE,
   },
   {
