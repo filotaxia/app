@@ -3,8 +3,10 @@
    ============================================ */
 
 // Los teléfonos del onboarding, uno por pantalla:
-//   1 y 2   illustrationPhone(html): una pantalla clara (como la app) con
-//           una ilustración en el centro (el cactus conectado, hoja → onda; ver
+//   1       STORY_PHONE: un video a pantalla completa, como una historia de
+//           Instagram (src/assets/videos/onboarding/).
+//   2       illustrationPhone(html): una pantalla clara (como la app) con
+//           una ilustración en el centro (hoja → onda; ver
 //           bienvenida-ilustraciones.js), que se mueve sola con CSS.
 //   3       ESCUCHAR_PHONE: pantallas reales de Filotaxia (capturas de la
 //           app, src/assets/images/bienvenida/) que se mueven solas, como un
@@ -68,6 +70,83 @@ export const illustrationPhone = (inner) => ({
       ${status}
     </div>`,
 });
+
+// ============================================
+// Pantalla 1 · Una historia de Instagram
+// El video ocupa la pantalla del teléfono debajo de la barra de estado
+// (que queda negra), con lo de arriba de una historia: la línea que se
+// llena mientras corre, la cuenta (el isotipo, claro) y el botón de
+// sonido, que empieza apagado (como toda historia) y se prende al
+// tocarlo. La línea sigue al video, y el botón su sonido: bindStory, abajo.
+// ============================================
+
+const STORY_VIDEO = "src/assets/videos/onboarding/capa-1.mp4";
+
+// Lucide: volume-x (sin sonido) y volume-2 (con sonido)
+const MUTED = `<svg class="onb-story__muted" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5Z"/><path d="m22 9-6 6M16 9l6 6"/></svg>`;
+const SOUND = `<svg class="onb-story__sound-on" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5Z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/></svg>`;
+const MORE = `<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`;
+
+// interactive: el teléfono tiene algo que se toca (el botón de sonido), así
+// que no se oculta entero a los lectores de pantalla: solo sus partes de adorno
+export const STORY_PHONE = {
+  loop: 1,
+  moves: [],
+  interactive: true,
+  html: `
+    <div class="onb-screen onb-story">
+      <div class="onb-story__view" aria-hidden="true">
+        <video class="onb-story__video" src="${STORY_VIDEO}" muted loop playsinline autoplay></video>
+      </div>
+      <div class="onb-story__top">
+        <span class="onb-story__bar" aria-hidden="true"><span class="onb-story__fill"></span></span>
+        <div class="onb-story__head">
+          <span class="onb-story__avatar" aria-hidden="true"><span class="onb-story__logo"></span></span>
+          <span class="onb-story__name" aria-hidden="true">filotaxia</span>
+          <button class="onb-story__sound" type="button" aria-label="Activar el sonido del video" aria-pressed="false">${MUTED}${SOUND}</button>
+          <span class="onb-story__more" aria-hidden="true">${MORE}</span>
+        </div>
+      </div>
+      <div aria-hidden="true">${status.replace("onb-status", "onb-status onb-status--light")}</div>
+    </div>`,
+};
+
+// La historia: la línea de arriba se llena con el video (cuánto va de lo que
+// dura) y vuelve a empezar con él; el botón del parlante le prende y apaga el
+// sonido. Devuelve { mute, stop }: mute() lo silencia (al cambiar de
+// pantalla), stop() apaga todo (al salir).
+export function bindStory(root) {
+  const video = root.querySelector(".onb-story__video");
+  const fill = root.querySelector(".onb-story__fill");
+  const sound = root.querySelector(".onb-story__sound");
+  if (!video || !fill || !sound) return { mute() {}, stop() {} };
+
+  function setMuted(muted) {
+    video.muted = muted;
+    sound.classList.toggle("is-on", !muted);
+    sound.setAttribute("aria-pressed", String(!muted));
+    sound.setAttribute("aria-label", muted ? "Activar el sonido del video" : "Silenciar el video");
+  }
+  sound.addEventListener("click", () => {
+    setMuted(!video.muted);
+    if (video.paused) video.play().catch(() => {});
+  });
+
+  let frame;
+  const tick = () => {
+    if (video.duration) fill.style.transform = `scaleX(${video.currentTime / video.duration})`;
+    frame = requestAnimationFrame(tick);
+  };
+  tick();
+
+  return {
+    mute: () => setMuted(true),
+    stop() {
+      cancelAnimationFrame(frame);
+      setMuted(true);
+    },
+  };
+}
 
 // La curva de entrar y salir de una pantalla (empujar / volver)
 const PUSH = "cubic-bezier(0.2, 0.8, 0.2, 1)";

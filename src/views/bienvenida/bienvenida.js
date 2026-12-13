@@ -3,12 +3,11 @@
    ============================================ */
 
 // Onboarding (#/bienvenida/:id): tres pantallas, en voz impersonal: (1) toda
-// planta tiene actividad eléctrica (el cactus conectado de Hashimoto, una
-// ilustración propia), (2) Filotaxia la traduce en música (hoja → onda, la
-// relación de Formas) y (3) cada terrario invita a ser escuchado (un
-// teléfono con la app: Escuchar y su Partitura). Las tres van dentro de un
-// teléfono (bienvenida-telefonos.js); las ilustraciones de la 1 y la 2, en
-// bienvenida-ilustraciones.js. Debajo del teléfono, el título, la bajada en gris y un botón de texto
+// planta tiene actividad eléctrica (un video en el teléfono, como una historia de Instagram),
+// (2) Filotaxia la traduce en música (hoja → onda, la relación de Formas) y
+// (3) cada terrario invita a ser escuchado (un teléfono con la app: Escuchar
+// y su Partitura). Las tres van dentro de un teléfono (bienvenida-telefonos.js);
+// la ilustración de la 2, en bienvenida-ilustraciones.js. Debajo del teléfono, el título, la bajada en gris y un botón de texto
 // abajo ("Siguiente", y "Empezar" en la última). Al final, la pantalla de
 // bienvenida: un terrario grande arriba a la derecha, "Continuar con Google"
 // (Supabase Auth → la pantalla de Google, ver store/auth.js) y "Seguir sin
@@ -38,8 +37,8 @@
 //   - Pasar a la bienvenida es un corte seco, sin animación.
 // Con "reducir movimiento": las imágenes quietas y los cambios solo con fade.
 
-import { ESCUCHAR_PHONE, illustrationPhone, playPhone } from "./bienvenida-telefonos.js";
-import { cactusHTML, leafWaveHTML, bindLeafWave } from "./bienvenida-ilustraciones.js";
+import { ESCUCHAR_PHONE, STORY_PHONE, bindStory, illustrationPhone, playPhone } from "./bienvenida-telefonos.js";
+import { leafWaveHTML, bindLeafWave } from "./bienvenida-ilustraciones.js";
 import { get, set } from "../../store/store.js";
 import { googleSignInURL } from "../../store/auth.js";
 import { myTerrarioId } from "../../store/my-terrario.js";
@@ -55,7 +54,7 @@ const SLIDES = [
   {
     title: "Toda planta tiene actividad eléctrica propia.",
     sub: "No es una metáfora: está documentado desde los años 70.",
-    phone: illustrationPhone(cactusHTML),
+    phone: STORY_PHONE,
   },
   {
     title: "Filotaxia traduce esa electricidad en música.",
@@ -106,9 +105,9 @@ const CLOSE_ICON = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" s
 
 const slideHTML = (slide, i) => `
   <article class="onb-slide" data-slide="${i}" ${i ? "hidden" : ""} aria-roledescription="pantalla" aria-label="${i + 1} de ${SLIDES.length}">
-    <div class="onb-slide__media" aria-hidden="true">
-      <div class="onb-phone">
-        <span class="onb-phone__island"></span>
+    <div class="onb-slide__media" ${slide.phone.interactive ? "" : 'aria-hidden="true"'}>
+      <div class="onb-phone" ${slide.phone.interactive ? "" : 'aria-hidden="true"'}>
+        <span class="onb-phone__island" aria-hidden="true"></span>
         ${slide.phone.html}
       </div>
     </div>
@@ -201,7 +200,6 @@ export async function render(root, { params, from }) {
     phoneAnims[i].forEach((animation) => animation.cancel());
     phoneAnims[i] = [];
   }
-
   // --- Corrimiento de una pantalla: --onb-s (teléfono; el texto se mueve el 27%) ---
 
   function offsetOf(slide) {
@@ -244,6 +242,7 @@ export async function render(root, { params, from }) {
     const out = slides[from];
     const incoming = slides[to];
     index = to;
+    if (from === 0) story.mute();
 
     // La que sale: desde donde esté (quizás arrastrada)
     const s0 = offsetOf(out);
@@ -284,6 +283,7 @@ export async function render(root, { params, from }) {
   // Corte seco a la bienvenida, como en la referencia
   function showWelcome() {
     phoneAnims.forEach((_, i) => stopPhone(i));
+    story.mute();
     intro.hidden = true;
     welcome.hidden = false;
     // En la bienvenida no va la X: para salir está "Seguir sin cuenta"
@@ -395,10 +395,12 @@ export async function render(root, { params, from }) {
 
   startPhone(0);
   const stopLeafWave = bindLeafWave(root);
+  const story = bindStory(root);
 
   return () => {
     document.removeEventListener("keydown", onKey);
     stopLeafWave();
+    story.stop();
     phoneAnims.forEach((_, i) => stopPhone(i));
   };
 }
