@@ -20,6 +20,27 @@
     <meta name="mobile-web-app-capable" content="yes" />
     <meta name="apple-mobile-web-app-title" content="Filotaxia" />
     <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <!-- Pantalla de carga nativa del iPhone (antes de que cargue esta página):
+         iOS no mira el manifest para esto, solo estos links (uno por tamaño de
+         pantalla, por eso tantos) — sin ellos muestra una pantalla negra en vez
+         de blanca. Blanco + el isotipo centrado, como el resto de la app
+         (src/assets/images/splash/, generadas desde src/assets/images/marca/isotipo.png). -->
+    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1320x2868.png"
+        media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1290x2796.png"
+        media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1206x2622.png"
+        media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1170x2532.png"
+        media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1125x2436.png"
+        media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-828x1792.png"
+        media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-750x1334.png"
+        media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <!-- Default, sin media query: por si el teléfono no matchea ninguno de arriba -->
+    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1170x2532.png" />
     <!-- Tipografía: PP Neue Montreal, local (src/styles/base/fonts.css); se precarga el corte de texto -->
     <link rel="preload" href="./src/assets/fonts/ppneuemontreal-medium.otf" as="font" type="font/otf" crossorigin>
     <link rel="stylesheet" href="./src/styles.css" />
