@@ -1,0 +1,13 @@
+/* ============================================
+   Components — Ocean particles
+   ============================================ */
+
+/* El canvas del mar de puntos (ocean-particles.js), detrás del contenido
+   de la sección que lo usa (position: relative en esa sección) */
+.ocean-particles {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    pointer-events: none;
+}

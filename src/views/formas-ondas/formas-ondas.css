@@ -151,6 +151,57 @@
     color: var(--color-text-muted);
 }
 
+/* --- Arte y música experimental --- el bloque negro de la página
+   Manifiesto de filotaxia.com (manifiesto__cta-mesh), con su mismo fondo
+   animado (components/ocean-particles): siempre oscuro, no sigue al tema
+   (como --color-wf-dark o el fondo del terrario en Bienvenida). Cuadrado y
+   de punta a punta, como el resto de los bloques de la página. */
+.cta-mesh {
+    position: relative;
+    overflow: hidden;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: var(--spacing-3xl) var(--gutter);
+    min-height: 480px;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    gap: var(--gap-xl);
+    background: var(--color-black);
+    color: var(--color-white);
+}
+
+.cta-mesh__content {
+    position: relative;
+    z-index: 1;
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-xl);
+}
+
+.cta-mesh__title {
+    font-size: var(--font-2xl-size);
+    line-height: var(--font-2xl-line);
+    letter-spacing: var(--font-2xl-tracking);
+    margin-bottom: var(--spacing-lg);
+}
+
+.cta-mesh__cta {
+    background: var(--color-white);
+    color: var(--color-black);
+}
+
+.cta-mesh__subtitle {
+    font-size: var(--font-base-size);
+    line-height: var(--font-base-line);
+    margin-bottom: var(--spacing-xs);
+}
+
+.cta-mesh__text {
+    font-size: var(--font-sm-size);
+    line-height: var(--font-sm-line);
+    color: color-mix(in srgb, var(--color-white) 70%, transparent);
+}
+
 /* Debajo del Proceso, el nombre de la planta que se está mostrando y
    components/particles; abajo, el catálogo de suculentas en una grilla de
    2 columnas, el nombre de cada una sobre su foto. El margen de acá arriba
