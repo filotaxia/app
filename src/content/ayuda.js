@@ -192,14 +192,14 @@ export const PROCESS = [
 
 // El bloque negro "Arte y música experimental" de la página Manifiesto de
 // filotaxia.com (manifiesto__cta-mesh; ahora en Formas, debajo del
-// Proceso): mismo título y textos; "Ver Terrarios" llevaba a la página de
-// terrarios de la web, acá a Colección, su equivalente en la app.
+// Proceso): mismo título y textos. El botón dice "Explorar Secuenciador"
+// (allá, "Ver Terrarios") y lleva a la página Secuenciador.
 export const CTA_MESH = {
   title: "Arte y música experimental",
   subtitle: "Composiciones sonoras basadas en datos de plantas y otros organismos.",
   text: "Sumergite en un mundo donde la naturaleza se convierte en música. Cada patrón y movimiento de las plantas se traduce en ondas sonoras únicas que podés escuchar y sentir.",
-  cta: "Ver Terrarios →",
-  href: "#/coleccion",
+  cta: "Explorar Secuenciador",
+  href: "#/secuenciador",
 };
 
 // Las cuatro capas de un terrario, de arriba hacia abajo (páginas "Capa01…04"):
