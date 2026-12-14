@@ -180,15 +180,17 @@
     color: var(--color-text-muted);
 }
 
-/* --- Hoja → onda --- un cuadro oscuro de punta a punta (--color-feature-bg:
-   negro en claro, gris en oscuro, nunca blanco): el "antes / después"
+/* --- Hoja → onda --- un cuadro oscuro de punta a punta: el "antes / después"
    (compare / bindCompare, formas-ondas.js) y los cuatro botones de forma.
    Lo que se mueve —la línea, el corte de la hoja, la perilla— lo escribe
    el JS; acá queda el material. Cuadrado, como todo en la app; la perilla
    es un círculo (como el play). Sin sombras: bordes finos.
    Es lo primero de la página y llega hasta el borde de arriba: el
    encabezado ("Formas", .formas-head) va adentro, con el mismo aire para
-   la barra de estado que el de Colección. */
+   la barra de estado que el de Colección.
+   Siempre --color-gray-900 (#141413), no --color-feature-bg: en esta
+   página (a diferencia de Escuchar) no hay otro fondo oscuro detrás con el
+   que distinguirse, así que va directo al --color-text del tema oscuro. */
 .leafwave {
     display: flex;
     flex-direction: column;
@@ -196,7 +198,7 @@
     gap: var(--gap-xl);
     margin: 0 calc(var(--gutter) * -1) calc(var(--gap-xl) * -1);
     padding: calc(env(safe-area-inset-top) + var(--spacing-3xl)) var(--gutter) var(--spacing-4xl);
-    background: var(--color-feature-bg);
+    background: var(--color-gray-900);
     color: var(--color-feature-text);
 }
 

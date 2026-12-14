@@ -102,9 +102,11 @@
     --color-share-text: var(--color-gray-50);
 
     /* --- Onboarding (views/bienvenida): sigue al tema. En oscuro, como su
-       referencia: fondo negro en las tres pantallas y en la de bienvenida (el
-       mismo negro que el fondo de su terrario), botones blancos. En claro, todo blanco y botones negros --- */
-    --color-onb-bg: light-dark(var(--color-white), var(--color-black));
+       referencia: fondo #141413 en las tres pantallas (--color-gray-900, el
+       mismo que el fondo del resto de la app) y negro puro en la de
+       bienvenida (el mismo negro que el fondo de su terrario), botones
+       blancos. En claro, todo blanco y botones negros --- */
+    --color-onb-bg: light-dark(var(--color-white), var(--color-gray-900));
     --color-onb-surface: light-dark(var(--color-white), var(--color-black));
     --color-onb-text: light-dark(var(--color-gray-900), var(--color-white));
     --color-onb-muted: light-dark(var(--color-gray-500), color-mix(in srgb, var(--color-white) 74%, var(--color-black)));
