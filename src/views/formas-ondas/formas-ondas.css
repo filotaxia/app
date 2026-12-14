@@ -151,6 +151,89 @@
     color: var(--color-text-muted);
 }
 
+/* --- Arte y música experimental --- el bloque negro de la página
+   Manifiesto de filotaxia.com (manifiesto__cta-mesh), copiado con las
+   medidas de la web en el celular (allá 1rem = 20px): 85vh de alto, 10px
+   de margen a los bordes de la pantalla, textos 16/22 sin tracking. El
+   título, en cambio, del mismo tamaño que los otros títulos de la app
+   (--font-xl). Con su mismo fondo animado (components/ocean-particles):
+   siempre negro, no sigue al tema. Arriba el título y el botón;
+   abajo la bajada y el texto (space-between, como allá). */
+.cta-mesh {
+    position: relative;
+    overflow: hidden;
+    display: flex;
+    height: 85vh;
+    margin: var(--spacing-4xl) calc(10px - var(--gutter)) 0;
+    padding: 20px 15px;
+    background: var(--color-black);
+    color: var(--color-white);
+    letter-spacing: 0;
+}
+
+.cta-mesh__content {
+    position: relative;
+    z-index: 1;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    justify-content: space-between;
+    padding: 10px;
+}
+
+.cta-mesh__title {
+    margin-bottom: 24px;
+    font-size: var(--font-xl-size);
+    line-height: var(--font-xl-line);
+    letter-spacing: var(--font-xl-tracking);
+    color: var(--color-white);
+}
+
+/* "Explorar Secuenciador": el botón terciario de la web (texto, flecha a la
+   derecha y una línea fina blanca debajo de todo, de punta a punta). Allá
+   es un <button>, que no hereda la tipografía de la página: sale en la del
+   sistema (por eso la flecha es más larga); acá igual, a propósito. */
+.cta-mesh__actions {
+    margin-top: 40px;
+}
+
+.cta-mesh__link {
+    position: relative;
+    display: inline-block;
+    padding: 0 76px 14px 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: normal;
+    color: var(--color-white);
+}
+
+.cta-mesh__arrow {
+    position: relative;
+    right: -72px;
+}
+
+.cta-mesh__line {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 1px;
+    background: var(--color-white);
+}
+
+.cta-mesh__subtitle {
+    margin-bottom: 16px;
+    font-size: 16px;
+    line-height: 22px;
+    color: var(--color-white);
+}
+
+.cta-mesh__text {
+    font-size: 16px;
+    line-height: 22px;
+    color: var(--color-gray-600);
+}
+
 /* Debajo del Proceso, el nombre de la planta que se está mostrando y
    components/particles; abajo, el catálogo de suculentas en una grilla de
    2 columnas, el nombre de cada una sobre su foto. El margen de acá arriba
@@ -180,15 +263,17 @@
     color: var(--color-text-muted);
 }
 
-/* --- Hoja → onda --- un cuadro oscuro de punta a punta (--color-feature-bg:
-   negro en claro, gris en oscuro, nunca blanco): el "antes / después"
+/* --- Hoja → onda --- un cuadro oscuro de punta a punta: el "antes / después"
    (compare / bindCompare, formas-ondas.js) y los cuatro botones de forma.
    Lo que se mueve —la línea, el corte de la hoja, la perilla— lo escribe
    el JS; acá queda el material. Cuadrado, como todo en la app; la perilla
    es un círculo (como el play). Sin sombras: bordes finos.
    Es lo primero de la página y llega hasta el borde de arriba: el
    encabezado ("Formas", .formas-head) va adentro, con el mismo aire para
-   la barra de estado que el de Colección. */
+   la barra de estado que el de Colección.
+   Siempre --color-gray-900 (#141413), no --color-feature-bg: en esta
+   página (a diferencia de Escuchar) no hay otro fondo oscuro detrás con el
+   que distinguirse, así que va directo al --color-text del tema oscuro. */
 .leafwave {
     display: flex;
     flex-direction: column;
@@ -196,7 +281,7 @@
     gap: var(--gap-xl);
     margin: 0 calc(var(--gutter) * -1) calc(var(--gap-xl) * -1);
     padding: calc(env(safe-area-inset-top) + var(--spacing-3xl)) var(--gutter) var(--spacing-4xl);
-    background: var(--color-feature-bg);
+    background: var(--color-gray-900);
     color: var(--color-feature-text);
 }
 

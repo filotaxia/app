@@ -26,6 +26,8 @@
 //   #/formas-ondas/catalogo/haworthia-attenuata  la misma, pero arranca ya
 //                            mostrando esa planta (adonde lleva la card
 //                            "Plantas.", con la planta del terrario)
+//   #/secuenciador           el secuenciador de filotaxia.com (la página
+//                            Experimento): desde "Explorar Secuenciador" en Formas
 //   #/manifiesto/04          introducción, una sola vez tras el primer escaneo
 //   #/manifiesto             la misma, desde la barra (termina en Mi terrario)
 //
@@ -62,6 +64,7 @@ import * as cuidados from "./views/cuidados/cuidados.js";
 import * as filotaxia from "./views/filotaxia/filotaxia.js";
 import * as formasOndas from "./views/formas-ondas/formas-ondas.js";
 import * as manifiesto from "./views/manifiesto/manifiesto.js";
+import * as secuenciador from "./views/secuenciador/secuenciador.js";
 import { setHeader, focusHeaderTitle } from "./layout/header/header.js";
 import { takeQuietReveal, stripReveal } from "./utils/reveal.js";
 
@@ -81,6 +84,7 @@ const ROUTES = [
   ["filotaxia", filotaxia],
   ["formas-ondas/:section?/:plant?", formasOndas],
   ["manifiesto/:id?", manifiesto],
+  ["secuenciador", secuenciador],
 ];
 const DEFAULT_ROUTE = "inicio";
 

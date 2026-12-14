@@ -53,6 +53,7 @@
 @import url('./components/production-loop/production-loop.css');
 @import url('./components/share-sheet/share-sheet.css');
 @import url('./components/particles/particles.css');
+@import url('./components/ocean-particles/ocean-particles.css');
 @import url('./components/loader/loader.css');
 @import url('./components/now-playing/now-playing.css');
 @import url('./components/file-upload/file-upload.css');
@@ -74,4 +75,5 @@
 @import url('./views/cuidados/cuidados.css');
 @import url('./views/filotaxia/filotaxia.css');
 @import url('./views/formas-ondas/formas-ondas.css');
+@import url('./views/secuenciador/secuenciador.css');
 @import url('./views/admin/admin.css');

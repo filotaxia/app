@@ -13,8 +13,12 @@
 // cuatro puntos, uno por forma de hoja — ver compare / bindCompare. Después, "1 proceso /
 // 3 etapas" (de vuelta acá, antes vivía en la Guía): frase grande, slider
 // de fotos con una línea que se llena y las tres etapas (ver bindSlider
-// más abajo). Debajo del proceso, el nombre de la planta que se está
-// mostrando ("Planta" de bajada, eyebrow) y components/particles: la hoja
+// más abajo). Debajo, "Arte y música experimental" (cta-mesh): el bloque
+// negro de la página Manifiesto de filotaxia.com, tal cual, con su mismo
+// fondo animado (components/ocean-particles, bindOceanParticles) — su
+// botón, "Explorar Secuenciador", lleva a #/secuenciador. Después, el
+// nombre de la planta que se está mostrando ("Planta" de bajada, eyebrow)
+// y components/particles: la hoja
 // hecha de puntos (se puede empujar y hacer explotar tocando); las flechas
 // ‹ › ya no recorren las cuatro formas únicas: recorren el catálogo de
 // suculentas de abajo, planta por planta (bindParticles(root, { onStep })
@@ -28,8 +32,9 @@
 // esta sección) con esa planta ya elegida, en vez de la primera del catálogo.
 
 import { particles, bindParticles } from "../../components/particles/particles.js";
+import { bindOceanParticles } from "../../components/ocean-particles/ocean-particles.js";
 import { PLANTAS, LEAVES, WAVE_NAMES, indexBySlug } from "../../content/plantas.js";
-import { PROCESS, PROCESS_INTRO, PROCESS_PHOTOS, FORMS_FAQ } from "../../content/ayuda.js";
+import { PROCESS, PROCESS_INTRO, PROCESS_PHOTOS, FORMS_FAQ, CTA_MESH } from "../../content/ayuda.js";
 import { escapeHTML } from "../../utils/html.js";
 import { settingsLink } from "../../components/settings-link/settings-link.js";
 
@@ -87,6 +92,23 @@ export function render(root, ctx) {
       </div>
     </section>
 
+    <section class="cta-mesh reveal" aria-labelledby="cta-mesh-title">
+      <div class="cta-mesh__content">
+        <div>
+          <h2 class="cta-mesh__title" id="cta-mesh-title">${escapeHTML(CTA_MESH.title)}</h2>
+          <div class="cta-mesh__actions">
+            <a class="cta-mesh__link" href="${CTA_MESH.href}">${escapeHTML(CTA_MESH.cta)}
+              <span class="cta-mesh__arrow" aria-hidden="true">→</span><span class="cta-mesh__line" aria-hidden="true"></span>
+            </a>
+          </div>
+        </div>
+        <div>
+          <p class="cta-mesh__subtitle">${escapeHTML(CTA_MESH.subtitle)}</p>
+          <p class="cta-mesh__text">${escapeHTML(CTA_MESH.text)}</p>
+        </div>
+      </div>
+    </section>
+
     <section class="art reveal" data-art data-anchor="catalogo">
       <header class="plant-heading">
         <p class="plant-heading__label">Planta</p>
@@ -132,6 +154,7 @@ export function render(root, ctx) {
 
   bindSlider(root);
   const stopCompare = bindCompare(root);
+  const stopOcean = bindOceanParticles(root.querySelector(".cta-mesh"));
 
   const art = root.querySelector("[data-art]");
   const nameEl = root.querySelector("[data-plant-name]");
@@ -163,6 +186,7 @@ export function render(root, ctx) {
   return () => {
     particlesToy.stop();
     stopCompare();
+    stopOcean();
   };
 }
 
