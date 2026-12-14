@@ -152,54 +152,86 @@
 }
 
 /* --- Arte y música experimental --- el bloque negro de la página
-   Manifiesto de filotaxia.com (manifiesto__cta-mesh), con su mismo fondo
-   animado (components/ocean-particles): siempre oscuro, no sigue al tema
-   (como --color-wf-dark o el fondo del terrario en Bienvenida). Cuadrado y
-   de punta a punta, como el resto de los bloques de la página. */
+   Manifiesto de filotaxia.com (manifiesto__cta-mesh), copiado con las
+   medidas de la web en el celular (allá 1rem = 20px): 85vh de alto, 10px
+   de margen a los bordes de la pantalla, textos 16/22 sin tracking. El
+   título, en cambio, del mismo tamaño que los otros títulos de la app
+   (--font-xl). Con su mismo fondo animado (components/ocean-particles):
+   siempre negro, no sigue al tema. Arriba el título y el botón;
+   abajo la bajada y el texto (space-between, como allá). */
 .cta-mesh {
     position: relative;
     overflow: hidden;
-    margin: 0 calc(var(--gutter) * -1);
-    padding: var(--spacing-3xl) var(--gutter);
-    min-height: 480px;
     display: flex;
-    flex-direction: column;
-    justify-content: space-between;
-    gap: var(--gap-xl);
+    height: 85vh;
+    margin: var(--spacing-4xl) calc(10px - var(--gutter)) 0;
+    padding: 20px 15px;
     background: var(--color-black);
     color: var(--color-white);
+    letter-spacing: 0;
 }
 
 .cta-mesh__content {
     position: relative;
     z-index: 1;
+    flex: 1;
     display: flex;
     flex-direction: column;
-    gap: var(--gap-xl);
+    justify-content: space-between;
+    padding: 10px;
 }
 
 .cta-mesh__title {
-    font-size: var(--font-2xl-size);
-    line-height: var(--font-2xl-line);
-    letter-spacing: var(--font-2xl-tracking);
-    margin-bottom: var(--spacing-lg);
+    margin-bottom: 24px;
+    font-size: var(--font-xl-size);
+    line-height: var(--font-xl-line);
+    letter-spacing: var(--font-xl-tracking);
+    color: var(--color-white);
 }
 
-.cta-mesh__cta {
+/* "Explorar Secuenciador": el botón terciario de la web (texto, flecha a la
+   derecha y una línea fina blanca debajo de todo, de punta a punta). Allá
+   es un <button>, que no hereda la tipografía de la página: sale en la del
+   sistema (por eso la flecha es más larga); acá igual, a propósito. */
+.cta-mesh__actions {
+    margin-top: 40px;
+}
+
+.cta-mesh__link {
+    position: relative;
+    display: inline-block;
+    padding: 0 76px 14px 0;
+    font-family: system-ui, -apple-system, sans-serif;
+    font-size: 16px;
+    line-height: normal;
+    color: var(--color-white);
+}
+
+.cta-mesh__arrow {
+    position: relative;
+    right: -72px;
+}
+
+.cta-mesh__line {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    width: 100%;
+    height: 1px;
     background: var(--color-white);
-    color: var(--color-black);
 }
 
 .cta-mesh__subtitle {
-    font-size: var(--font-base-size);
-    line-height: var(--font-base-line);
-    margin-bottom: var(--spacing-xs);
+    margin-bottom: 16px;
+    font-size: 16px;
+    line-height: 22px;
+    color: var(--color-white);
 }
 
 .cta-mesh__text {
-    font-size: var(--font-sm-size);
-    line-height: var(--font-sm-line);
-    color: color-mix(in srgb, var(--color-white) 70%, transparent);
+    font-size: 16px;
+    line-height: 22px;
+    color: var(--color-gray-600);
 }
 
 /* Debajo del Proceso, el nombre de la planta que se está mostrando y

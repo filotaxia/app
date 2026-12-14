@@ -15,8 +15,8 @@
 // de fotos con una línea que se llena y las tres etapas (ver bindSlider
 // más abajo). Debajo, "Arte y música experimental" (cta-mesh): el bloque
 // negro de la página Manifiesto de filotaxia.com, tal cual, con su mismo
-// fondo animado (components/ocean-particles, bindOceanParticles) — "Ver
-// Terrarios" lleva a Colección, su equivalente en la app. Después, el
+// fondo animado (components/ocean-particles, bindOceanParticles) — su
+// botón, "Explorar Secuenciador", lleva a #/secuenciador. Después, el
 // nombre de la planta que se está mostrando ("Planta" de bajada, eyebrow)
 // y components/particles: la hoja
 // hecha de puntos (se puede empujar y hacer explotar tocando); las flechas
@@ -96,7 +96,11 @@ export function render(root, ctx) {
       <div class="cta-mesh__content">
         <div>
           <h2 class="cta-mesh__title" id="cta-mesh-title">${escapeHTML(CTA_MESH.title)}</h2>
-          <a class="btn cta-mesh__cta" href="${CTA_MESH.href}">${escapeHTML(CTA_MESH.cta)}</a>
+          <div class="cta-mesh__actions">
+            <a class="cta-mesh__link" href="${CTA_MESH.href}">${escapeHTML(CTA_MESH.cta)}
+              <span class="cta-mesh__arrow" aria-hidden="true">→</span><span class="cta-mesh__line" aria-hidden="true"></span>
+            </a>
+          </div>
         </div>
         <div>
           <p class="cta-mesh__subtitle">${escapeHTML(CTA_MESH.subtitle)}</p>

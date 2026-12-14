@@ -4,20 +4,21 @@
 
 // El fondo animado del bloque "Arte y música experimental" (Formas): un mar
 // de puntos que ondulan, portado del "ocean-particles" de filotaxia.com
-// (inspo/proyecto-filotaxia/src/js/components/ocean-particles.js). Acá solo
-// la versión WebGL (Three.js): el camino WebGPU del original pedía compilar
-// un módulo .ts (fft-ocean/renderer.ts) que este proyecto, sin build, no
-// tiene — y es la versión WebGL la que termina corriendo en el celular,
-// que es para lo que se armó esta app.
+// (inspo/proyecto-filotaxia/src/js/components/ocean-particles.js). Igual
+// que la web: si el navegador tiene WebGPU (y no pide menos movimiento), la
+// simulación FFT de ocean-webgpu.js; si no, o si esa falla, el océano WebGL
+// de acá abajo, con Three.js.
 //
-// Three.js (unos 150 KB) se carga recién cuando la sección está por entrar
-// en pantalla (igual que GSAP en Cuidados o jsQR en el escáner), desde
-// jsDelivr.
+// Three.js (unos 150 KB) se carga solo si hace falta, recién cuando la
+// sección está por entrar en pantalla (igual que GSAP en Cuidados o jsQR en
+// el escáner), desde jsDelivr.
 //
 //   bindOceanParticles(section)   → arranca la animación adentro de
 //                                    `section` (un <section> con posición
 //                                    relativa); devuelve la función que la
 //                                    apaga
+
+import { initWebGpuOcean } from "./ocean-webgpu.js";
 
 const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.179.1/+esm";
 const WAVE_COUNT = 32;
@@ -94,11 +95,33 @@ const fragmentShader = /* glsl */ `
     }
 `;
 
-function initThreeOcean(section, THREE) {
+function createCanvas(section) {
   const canvas = document.createElement("canvas");
   canvas.className = "ocean-particles";
   canvas.setAttribute("aria-hidden", "true");
   section.prepend(canvas);
+  return canvas;
+}
+
+// WebGPU primero (como la web); si no está o falla, WebGL con Three.js
+async function startOcean(section) {
+  const reducedMotion = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (navigator.gpu && !reducedMotion) {
+    const canvas = createCanvas(section);
+    try {
+      const stop = await initWebGpuOcean(section, canvas);
+      return () => { stop(); canvas.remove(); };
+    } catch (error) {
+      console.warn("ocean-particles: WebGPU no disponible, usando WebGL.", error);
+      canvas.remove();
+    }
+  }
+  const THREE = await import(THREE_URL);
+  return initThreeOcean(section, THREE);
+}
+
+function initThreeOcean(section, THREE) {
+  const canvas = createCanvas(section);
 
   const renderer = new THREE.WebGLRenderer({ canvas, antialias: false, alpha: true, powerPreference: "high-performance" });
   renderer.setClearColor(0x000000, 0);
@@ -200,9 +223,10 @@ export function bindOceanParticles(section) {
     entries.forEach((entry) => {
       if (!entry.isIntersecting) return;
       lazyInit.unobserve(entry.target);
-      import(THREE_URL).then((THREE) => {
-        if (disposed) return;
-        dispose = initThreeOcean(section, THREE);
+      // Si la vista se cerró mientras arrancaba, se apaga apenas termina
+      startOcean(section).then((stop) => {
+        if (disposed) stop();
+        else dispose = stop;
       });
     });
   }, { rootMargin: "50% 0px" });
