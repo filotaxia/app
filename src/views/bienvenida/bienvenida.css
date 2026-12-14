@@ -290,65 +290,6 @@
     padding-inline: 14px;
 }
 
-/* El pie de foto: chico y gris, debajo de la imagen */
-.onb-media__caption {
-    margin-top: 10px;
-    font-size: 8px;
-    line-height: 10px;
-    text-align: center;
-    color: var(--color-wf-muted);
-}
-
-/* --- 1 · El cactus conectado: dibujo de línea fina, negro sobre la pantalla clara --- */
-
-.onb-cactus {
-    width: 100%;
-}
-
-.onb-cactus__art {
-    display: block;
-    width: 100%;
-    height: auto;
-    fill: none;
-    stroke: var(--color-wf-text);
-    stroke-width: 2;
-    stroke-linecap: round;
-    stroke-linejoin: round;
-}
-
-.onb-cactus__faint,
-.onb-cactus__wire {
-    stroke: var(--color-wf-faint);
-}
-
-.onb-cactus__grid {
-    stroke: var(--color-wf-line);
-    stroke-width: 1;
-}
-
-/* La corriente: rayitas negras que corren por los cables, del cactus al aparato */
-.onb-cactus__current {
-    stroke-dasharray: 2 12;
-    animation: onb-current 1s linear infinite;
-}
-
-@keyframes onb-current {
-    to {
-        stroke-dashoffset: -14;
-    }
-}
-
-/* La señal corre en la pantalla: el trazo mide dos pantallas y se corre una */
-.onb-cactus__signal {
-    animation: onb-signal 3s linear infinite;
-}
-
-@keyframes onb-signal {
-    to {
-        transform: translateX(-90px);
-    }
-}
-
 /* --- 2 · Hoja → onda: el cuadro "antes / después" de Formas (oscuro, como
    allá en el tema claro), solo para mirar.
    La línea va y viene sola: --onb-cut es dónde está (100% = solo la hoja,
@@ -523,6 +464,134 @@
     display: block;
     width: 100%;
     height: auto;
+}
+
+/* --- Pantalla 1 · una historia de Instagram: el video tapa la pantalla
+   del teléfono debajo de la barra de estado (29px, que queda negra, como
+   en Instagram) y arriba del video va lo de una historia (la línea que se
+   llena, la cuenta y los íconos), en blanco sobre un velo suave --- */
+
+.onb-story {
+    background: var(--color-wf-dark);
+}
+
+/* La ventana del video: debajo de la barra de estado */
+.onb-story__view {
+    position: absolute;
+    top: 29px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    overflow: hidden;
+}
+
+/* El video es cuadrado y ya entra justo de alto (object-position no lo
+   mueve), pero lo de abajo del teléfono se funde con el fondo: se sube
+   120px para que se vea esa parte (se corta un poco arriba) */
+.onb-story__video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    transform: translateY(-120px);
+}
+
+.onb-story__top {
+    position: absolute;
+    z-index: 1;
+    top: 29px;
+    left: 0;
+    right: 0;
+    padding: 6px 8px 24px;
+    color: var(--color-wf-dark-text);
+    background: linear-gradient(to bottom, var(--color-wf-dim), transparent);
+}
+
+.onb-story__bar {
+    display: block;
+    height: 2px;
+    border-radius: 1px;
+    background: color-mix(in srgb, var(--color-wf-dark-text) 35%, transparent);
+    overflow: hidden;
+}
+
+.onb-story__fill {
+    display: block;
+    height: 100%;
+    background: var(--color-wf-dark-text);
+    transform: scaleX(0);
+    transform-origin: left;
+}
+
+.onb-story__head {
+    display: flex;
+    align-items: center;
+    gap: 6px;
+    margin-top: 7px;
+}
+
+/* La foto de la cuenta: el isotipo de Filotaxia, negro en un círculo blanco */
+.onb-story__avatar {
+    display: grid;
+    place-items: center;
+    width: 20px;
+    height: 20px;
+    border-radius: 50%;
+    background: var(--color-wf-screen);
+}
+
+.onb-story__logo {
+    width: 12px;
+    aspect-ratio: 512 / 324;
+    background: var(--color-wf-text);
+    mask: url("../../assets/images/marca/isotipo.png") center / contain no-repeat;
+    -webkit-mask: url("../../assets/images/marca/isotipo.png") center / contain no-repeat;
+}
+
+.onb-story__name {
+    flex: 1;
+    font-size: 9px;
+    font-weight: var(--font-weight-medium);
+}
+
+.onb-story__more {
+    display: block;
+    margin-left: 8px;
+}
+
+/* El botón de sonido: los dos íconos (con y sin sonido) en el mismo lugar,
+   se cruzan con un fade al tocarlo */
+.onb-story__sound {
+    position: relative;
+    display: grid;
+    place-items: center;
+    width: 22px;
+    height: 22px;
+    margin: -5.5px 0 -5.5px 2px;
+    color: inherit;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.onb-story__sound svg {
+    grid-area: 1 / 1;
+    transition: opacity 0.2s var(--ease-standard);
+}
+
+.onb-story__sound .onb-story__sound-on {
+    opacity: 0;
+}
+
+.onb-story__sound.is-on .onb-story__muted {
+    opacity: 0;
+}
+
+.onb-story__sound.is-on .onb-story__sound-on {
+    opacity: 1;
+}
+
+/* Barra de estado clara, sobre el video */
+.onb-status--light {
+    color: var(--color-wf-dark-text);
 }
 
 /* Barra de estado: queda fija arriba, encima de las capas (como en el iPhone) */
@@ -726,8 +795,6 @@
 
 /* Sin las animaciones con "reducir movimiento" */
 @media (prefers-reduced-motion: reduce) {
-    .onb-cactus__current,
-    .onb-cactus__signal,
     .onb-leafwave {
         animation: none;
     }
