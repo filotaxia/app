@@ -277,158 +277,9 @@
 }
 
 /* ============================================
-   Ilustraciones (bienvenida-ilustraciones.js), dentro de la pantalla
-   del teléfono (232px de ancho): por eso los textos son de 6 a 8px
-   ============================================ */
-
-/* La ilustración, centrada en la parte de la pantalla que se ve entera
-   (lo de abajo se funde con el fondo) */
-.onb-screen__center {
-    display: grid;
-    place-items: center;
-    height: 290px;
-    padding-inline: 14px;
-}
-
-/* --- 2 · Hoja → onda: el cuadro "antes / después" de Formas (oscuro, como
-   allá en el tema claro), solo para mirar.
-   La línea va y viene sola: --onb-cut es dónde está (100% = solo la hoja,
-   0% = solo la onda). Cada vuelta, el JS pasa a la forma siguiente --- */
-
-@property --onb-cut {
-    syntax: "<percentage>";
-    inherits: true;
-    initial-value: 50%;
-}
-
-.onb-leafwave {
-    position: relative;
-    width: 100%;
-    aspect-ratio: 1 / 1;
-    overflow: hidden;
-    background: var(--color-wf-dark);
-    animation: onb-cut 5s var(--ease-standard) infinite;
-}
-
-@keyframes onb-cut {
-    0%, 18% { --onb-cut: 100%; }
-    42%, 62% { --onb-cut: 0%; }
-    88%, 100% { --onb-cut: 100%; }
-}
-
-.onb-leafwave__layer {
-    position: absolute;
-    inset: 0;
-    display: grid;
-    place-items: center;
-    background: var(--color-wf-dark);
-}
-
-/* La hoja tapa a la onda hasta la línea */
-.onb-leafwave__layer--leaf {
-    clip-path: inset(0 calc(100% - var(--onb-cut)) 0 0);
-}
-
-/* El cuadro mide siempre 204px (la pantalla del teléfono menos su margen):
-   la hoja ocupa el 62% de alto, como en Formas */
-.onb-leafwave__leaf {
-    height: 126px;
-    width: auto;
-}
-
-.onb-leafwave__wave {
-    width: 80%;
-    color: var(--color-wf-dark-text);
-}
-
-/* Abajo del cuadro, un punto por forma: el lleno es la que se ve */
-.onb-leafwave-wrap {
-    width: 100%;
-}
-
-.onb-leafwave__dots {
-    display: flex;
-    justify-content: center;
-    gap: 6px;
-    margin-top: 12px;
-}
-
-.onb-leafwave__dot {
-    width: 5px;
-    height: 5px;
-    border-radius: 50%;
-    background: var(--color-wf-line);
-    transition: background-color 0.3s var(--ease-out);
-}
-
-.onb-leafwave__dot.is-on {
-    background: var(--color-wf-text);
-}
-
-/* "hoja Puntiaguda" arriba a la izquierda, "onda Triangular" a la derecha */
-.onb-leafwave__tag {
-    position: absolute;
-    top: 8px;
-    left: 8px;
-    font-size: 8px;
-    line-height: 10px;
-    color: var(--color-wf-dark-text);
-}
-
-.onb-leafwave__tag--wave {
-    left: auto;
-    right: 8px;
-}
-
-.onb-leafwave__caption {
-    font-size: 7px;
-    color: var(--color-wf-muted);
-}
-
-/* La línea y su perilla de vidrio, como en Formas */
-.onb-leafwave__grip {
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: var(--onb-cut);
-    width: 0;
-}
-
-.onb-leafwave__grip::before {
-    content: "";
-    position: absolute;
-    top: 0;
-    bottom: 0;
-    left: -0.5px;
-    width: 1px;
-    background: color-mix(in srgb, var(--color-wf-dark-text) 60%, transparent);
-}
-
-.onb-leafwave__knob svg {
-    width: 10px;
-    height: 6px;
-}
-
-.onb-leafwave__knob {
-    position: absolute;
-    left: 50%;
-    top: 50%;
-    width: 26px;
-    height: 26px;
-    translate: -50% -50%;
-    display: grid;
-    place-items: center;
-    border-radius: 50%;
-    background: color-mix(in srgb, var(--color-wf-dark-text) 35%, transparent);
-    -webkit-backdrop-filter: blur(12px) saturate(180%);
-    backdrop-filter: blur(12px) saturate(180%);
-    color: var(--color-wf-dark-text);
-}
-
-/* ============================================
-   Pantallas reales de la app (bienvenida-telefonos.js)
-   La pantalla del teléfono mide 232px de ancho: las capturas de la app
-   (375px) se ven al 62%, con 29px de barra de estado arriba.
+   Las tres pantallas (bienvenida-telefonos.js)
+   La pantalla del teléfono mide 232px de ancho, con 29px de barra de
+   estado arriba.
    ============================================ */
 
 .onb-screen {
@@ -441,32 +292,7 @@
     text-align: left;
 }
 
-/* Una pantalla de la app: tapa todo (también detrás de la barra de estado)
-   y la captura se ve en una ventana que arranca debajo de la barra */
-.onb-layer {
-    position: absolute;
-    inset: 0;
-    padding-top: 29px;
-    background: var(--color-wf-screen);
-}
-
-.onb-layer__view {
-    position: relative;
-    height: 100%;
-    overflow: hidden;
-}
-
-.onb-layer--dark {
-    background: var(--color-wf-dark);
-}
-
-.onb-shot {
-    display: block;
-    width: 100%;
-    height: auto;
-}
-
-/* --- Pantalla 1 · una historia de Instagram: el video tapa la pantalla
+/* --- Las tres, una historia de Instagram: el video tapa la pantalla
    del teléfono debajo de la barra de estado (29px, que queda negra, como
    en Instagram) y arriba del video va lo de una historia (la línea que se
    llena, la cuenta y los íconos), en blanco sobre un velo suave --- */
@@ -790,12 +616,4 @@
     letter-spacing: var(--font-xs-tracking);
     color: var(--color-onb-faint);
     text-wrap: balance;
-}
-
-
-/* Sin las animaciones con "reducir movimiento" */
-@media (prefers-reduced-motion: reduce) {
-    .onb-leafwave {
-        animation: none;
-    }
 }

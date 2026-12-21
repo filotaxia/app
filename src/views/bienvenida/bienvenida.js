@@ -2,12 +2,14 @@
    Views — Bienvenida
    ============================================ */
 
-// Onboarding (#/bienvenida/:id): tres pantallas, en voz impersonal: (1) toda
-// planta tiene actividad eléctrica (un video en el teléfono, como una historia de Instagram),
-// (2) Filotaxia la traduce en música (hoja → onda, la relación de Formas) y
-// (3) cada terrario invita a ser escuchado (un teléfono con la app: Escuchar
-// y su Partitura). Las tres van dentro de un teléfono (bienvenida-telefonos.js);
-// la ilustración de la 2, en bienvenida-ilustraciones.js. Debajo del teléfono, el título, la bajada en gris y un botón de texto
+// Onboarding (#/bienvenida/:id): cuatro pantallas, en voz impersonal, cada
+// una con su propio video a pantalla completa, como una historia de
+// Instagram (bienvenida-telefonos.js): (1) toda planta tiene actividad
+// eléctrica, (2) convertir una planta en instrumento no es nuevo (el
+// precedente de John Cage), (3) las plantas responden a estímulos de forma
+// medible (el de Miya Masaoka) y (4) un video propio del dueño (todavía
+// placeholder: ver PLACEHOLDER_VIDEO, más abajo). Las cuatro van dentro de
+// un teléfono. Debajo, el título, la bajada en gris y un botón de texto
 // abajo ("Siguiente", y "Empezar" en la última). Al final, la pantalla de
 // bienvenida: un terrario grande arriba a la derecha, "Continuar con Google"
 // (Supabase Auth → la pantalla de Google, ver store/auth.js) y "Seguir sin
@@ -37,8 +39,7 @@
 //   - Pasar a la bienvenida es un corte seco, sin animación.
 // Con "reducir movimiento": las imágenes quietas y los cambios solo con fade.
 
-import { ESCUCHAR_PHONE, STORY_PHONE, bindStory, illustrationPhone, playPhone } from "./bienvenida-telefonos.js";
-import { leafWaveHTML, bindLeafWave } from "./bienvenida-ilustraciones.js";
+import { STORY_PHONE, LAYER_PHONE, MASAOKA_PHONE, storyPhone, bindStory, playPhone } from "./bienvenida-telefonos.js";
 import { get, set } from "../../store/store.js";
 import { googleSignInURL } from "../../store/auth.js";
 import { myTerrarioId } from "../../store/my-terrario.js";
@@ -49,6 +50,10 @@ import { takeScanIntent } from "../../utils/scan-intent.js";
 export const title = "Bienvenida";
 export const nav = false;
 
+// Pantalla 4: placeholder hasta que esté el video propio (una grabación del
+// dueño) y su copy; mientras tanto, el de la capa Plantas
+const PLACEHOLDER_VIDEO = "src/assets/videos/capas/capa01-plantas.mp4";
+
 // phone: el teléfono de arriba (su pantalla y, si tiene, su coreografía)
 const SLIDES = [
   {
@@ -57,14 +62,21 @@ const SLIDES = [
     phone: STORY_PHONE,
   },
   {
-    title: "Filotaxia traduce esa electricidad en música.",
-    sub: "Cada hoja tiene su propia forma de onda; cada terrario, su propia pieza.",
-    phone: illustrationPhone(leafWaveHTML),
+    title: "En 1984, John Cage convirtió una planta en instrumento.",
+    sub: "“Good Morning, Mr. Orwell”, especial satelital de Nam June Paik.",
+    phone: LAYER_PHONE,
   },
   {
-    title: "Cada terrario invita a ser escuchado.",
-    sub: "Un escaneo revela su pieza sonora y su historia completa.",
-    phone: ESCUCHAR_PHONE,
+    title: "A su vez, responden a estímulos de forma medible.",
+    sub: "Miya Masaoka tradujo esa respuesta en sonido, en tiempo real, con “Pieces for Plants”.",
+    phone: MASAOKA_PHONE,
+  },
+  // TODO: video definitivo (por ahora, el placeholder de la capa Plantas);
+  // reemplazar PLACEHOLDER_VIDEO cuando llegue.
+  {
+    title: "Cada terrario de Filotaxia tiene un registro propio.",
+    sub: "La electricidad de la planta y el sustrato se registra y se convierte en sonido.",
+    phone: storyPhone(PLACEHOLDER_VIDEO),
   },
 ];
 
@@ -242,7 +254,7 @@ export async function render(root, { params, from }) {
     const out = slides[from];
     const incoming = slides[to];
     index = to;
-    if (from === 0) story.mute();
+    story.mute();
 
     // La que sale: desde donde esté (quizás arrastrada)
     const s0 = offsetOf(out);
@@ -394,12 +406,10 @@ export async function render(root, { params, from }) {
 
 
   startPhone(0);
-  const stopLeafWave = bindLeafWave(root);
   const story = bindStory(root);
 
   return () => {
     document.removeEventListener("keydown", onKey);
-    stopLeafWave();
     story.stop();
     phoneAnims.forEach((_, i) => stopPhone(i));
   };
