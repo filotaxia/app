@@ -190,6 +190,13 @@
     outline: none;
 }
 
+/* Pantalla 2: su título es más largo que los otros, lo justo para que a
+   tamaño normal entre en 3 líneas (medido a 375px); un poco más chico
+   entra en 2 */
+.onb-slide__title--snug {
+    font-size: calc(var(--font-xl-size) - 1px);
+}
+
 /* Bajada en gris, con la letra de la app y en minúscula (como se escribe) */
 .onb-slide__sub,
 .onb-welcome__sub {

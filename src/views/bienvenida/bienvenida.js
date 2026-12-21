@@ -63,6 +63,9 @@ const SLIDES = [
   },
   {
     title: "En 1984, John Cage convirtió una planta en instrumento.",
+    // Un poco más larga que las otras: con el tamaño normal entra en 3
+    // líneas (medido a 375px); --snug la achica 1px, lo justo para 2
+    titleClass: "onb-slide__title--snug",
     sub: "“Good Morning, Mr. Orwell”, especial satelital de Nam June Paik.",
     phone: LAYER_PHONE,
   },
@@ -124,7 +127,7 @@ const slideHTML = (slide, i) => `
       </div>
     </div>
     <div class="onb-slide__text">
-      <h1 class="onb-slide__title" tabindex="-1">${slide.title}</h1>
+      <h1 class="onb-slide__title ${slide.titleClass ?? ""}" tabindex="-1">${slide.title}</h1>
       <p class="onb-slide__sub">${slide.sub}</p>
     </div>
   </article>`;
