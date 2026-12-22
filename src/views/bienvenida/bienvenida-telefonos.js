@@ -49,16 +49,15 @@ const MUTED = `<svg class="onb-story__muted" viewBox="0 0 24 24" width="11" heig
 const SOUND = `<svg class="onb-story__sound-on" viewBox="0 0 24 24" width="11" height="11" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M11 4.7a.7.7 0 0 0-1.2-.5L6.4 7.6A1.4 1.4 0 0 1 5.4 8H3a1 1 0 0 0-1 1v6a1 1 0 0 0 1 1h2.4a1.4 1.4 0 0 1 1 .4l3.4 3.4a.7.7 0 0 0 1.2-.5Z"/><path d="M16 9a5 5 0 0 1 0 6"/><path d="M19.4 18.4a9 9 0 0 0 0-12.8"/></svg>`;
 const MORE = `<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor" aria-hidden="true"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg>`;
 
-// El cursor que muestra, al empezar, que el sonido se puede activar: entra,
-// hace dos clics sobre el parlante y se va (el movimiento está en
-// bienvenida.css, .onb-hint). La punta de la flecha es el 0,0 del dibujo
-const HINT = `<span class="onb-hint" aria-hidden="true"><span class="onb-hint__ring"></span><svg class="onb-hint__cursor" viewBox="0 0 24 24" width="24" height="24"><path d="M1 1v17.5l4.6-4.4 3 7 3.2-1.4-3-6.8h6.4Z"/></svg></span>`;
+// El borde animado que muestra, al empezar, que el sonido se puede activar
+// (el movimiento está en bienvenida.css, .onb-hint)
+const HINT = `<span class="onb-hint" aria-hidden="true"></span>`;
 
 // interactive: el teléfono tiene algo que se toca (el botón de sonido), así
 // que no se oculta entero a los lectores de pantalla: solo sus partes de adorno
 // vertical: el video es 9:16 (el de la pantalla 4) y se ve desde arriba, sin
 // correrlo como a los cuadrados
-// hint: con el cursor que señala el botón de sonido (solo la pantalla 1)
+// hint: con el borde animado que señala el botón de sonido (solo la pantalla 1)
 export const storyPhone = (video, { vertical = false, hint = false } = {}) => ({
   loop: 1,
   moves: [],
@@ -103,7 +102,7 @@ export function bindStory(root) {
       sound.setAttribute("aria-pressed", String(!muted));
       sound.setAttribute("aria-label", muted ? "Activar el sonido del video" : "Silenciar el video");
     }
-    // El cursor se va apenas se toca el botón o se cambia de pantalla
+    // El borde se va apenas se toca el botón o se cambia de pantalla
     const removeHint = () => sound.querySelector(".onb-hint")?.remove();
 
     sound.addEventListener("click", () => {

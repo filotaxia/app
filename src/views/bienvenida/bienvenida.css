@@ -437,83 +437,51 @@
     inset: calc((22px - var(--size-tap)) / 2);
 }
 
-/* --- El cursor que señala el botón de sonido (pantalla 1, al empezar):
-   espera 0,8 s, entra desde abajo, hace dos clics (se achica y sale un
-   aro del parlante), se queda un momento y se va. Una sola vez. --- */
-
-/* Un punto en el centro del parlante: ahí apunta la flecha */
-.onb-hint {
+/* --- El borde que señala el botón de sonido (pantalla 1, al empezar): a
+   los 0,8 s aparece alrededor del ícono y late (otro borde sale de él, se
+   agranda y se apaga) hasta que se toca o se pasa de pantalla. --- */
+.onb-hint,
+.onb-hint::after {
     position: absolute;
-    top: 50%;
-    left: 50%;
-    z-index: 1;
-    width: 0;
-    height: 0;
+    inset: 0;
+    border: 1.5px solid var(--color-wf-dark-text);
     pointer-events: none;
 }
 
-.onb-story__sound .onb-hint__cursor {
-    position: absolute;
-    top: 3px;
-    left: 2px;
-    max-width: none;
-    fill: var(--color-wf-dark-text);
-    stroke: var(--color-wf-dark);
-    stroke-width: 1.5;
-    stroke-linejoin: round;
-    transform-origin: 0 0;
-    opacity: 0;
-    transition: none;
-    animation: onb-hint-cursor 5s 0.8s linear both;
+.onb-hint {
+    animation: onb-hint-in 0.4s 0.8s var(--ease-out) both;
 }
 
-.onb-hint__ring {
-    position: absolute;
-    top: -16px;
-    left: -16px;
-    width: 32px;
-    height: 32px;
-    border: 1.5px solid var(--color-wf-dark-text);
-    border-radius: 50%;
-    opacity: 0;
-    animation: onb-hint-ring 5s 0.8s linear both;
+.onb-hint::after {
+    content: "";
+    inset: -1.5px;
+    animation: onb-hint-pulse 1.8s 1.2s var(--ease-out) infinite both;
 }
 
 /* Al abrir la app desde el QR, el loader (layout/boot) tapa todo unos
-   segundos: el cursor espera a que se vaya para empezar */
-body:has(.boot:not(.boot--out)) .onb-hint > * {
+   segundos: el borde espera a que se vaya para empezar */
+body:has(.boot:not(.boot--out)) .onb-hint,
+body:has(.boot:not(.boot--out)) .onb-hint::after {
     animation-play-state: paused;
 }
 
-@keyframes onb-hint-cursor {
-    0% { opacity: 0; transform: translate(-50px, 90px); animation-timing-function: var(--ease-out); }
-    6% { opacity: 1; }
-    20%, 24% { opacity: 1; transform: none; }
-    27% { transform: scale(0.8); }
-    30%, 38% { transform: none; }
-    41% { transform: scale(0.8); }
-    44%, 92% { opacity: 1; transform: none; }
-    100% { opacity: 0; transform: none; }
+@keyframes onb-hint-in {
+    from { opacity: 0; transform: scale(1.5); }
 }
 
-@keyframes onb-hint-ring {
-    0%, 26% { opacity: 0; transform: scale(0.4); }
-    27% { opacity: 1; transform: scale(0.4); animation-timing-function: var(--ease-out); }
-    38% { opacity: 0; transform: scale(1); }
-    40% { opacity: 0; transform: scale(0.4); }
-    41% { opacity: 1; transform: scale(0.4); animation-timing-function: var(--ease-out); }
-    52%, 100% { opacity: 0; transform: scale(1); }
+@keyframes onb-hint-pulse {
+    from { opacity: 1; transform: none; }
+    70%, to { opacity: 0; transform: scale(1.8); }
 }
 
-/* Con "reducir movimiento": el cursor quieto, hasta que se toca o se pasa */
+/* Con "reducir movimiento": el borde quieto */
 @media (prefers-reduced-motion: reduce) {
-    .onb-story__sound .onb-hint__cursor {
-        opacity: 1;
+    .onb-hint {
         animation: none;
     }
 
-    .onb-hint__ring {
-        animation: none;
+    .onb-hint::after {
+        content: none;
     }
 }
 
@@ -585,7 +553,7 @@ body:has(.boot:not(.boot--out)) .onb-hint > * {
 
 /* El terrario: donde estaba el disco de la referencia (que llegaba hasta
    363px de alto y casi al borde izquierdo), grande y cortado arriba y a la
-   derecha. Es un recorte con transparencia: el vidrio deja ver el fondo */
+   derecha. La posición es la misma para todos los terrarios */
 .onb-terrario {
     position: absolute;
     top: -35px;
@@ -603,12 +571,6 @@ body:has(.boot:not(.boot--out)) .onb-hint > * {
         linear-gradient(to bottom, var(--color-onb-bg) 80%, transparent),
         linear-gradient(to right, transparent, var(--color-onb-bg) 12%);
     -webkit-mask-composite: source-in;
-}
-
-/* TR04 tiene la planta a la izquierda y se corta a la derecha, como el disco;
-   los otros la tienen a la derecha: van más centrados, así se ve entera */
-.onb-terrario:not([data-art="04"]) {
-    right: -50px;
 }
 
 /* Uno por tema. El de claro tiene fondo blanco: "multiply" lo vuelve el
