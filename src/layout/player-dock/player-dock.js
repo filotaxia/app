@@ -76,6 +76,8 @@ export async function mountPlayerDock() {
     onPlaying: (playing) => {
       navPlayer.classList.toggle("is-playing", playing);
       paintPillPlay(playing);
+      // Un solo audio a la vez: el Secuenciador escucha este aviso y se pausa
+      if (playing) window.dispatchEvent(new CustomEvent("filotaxia:audio", { detail: { from: "dock" } }));
     },
     onTrack: paintPill,
   });
@@ -88,6 +90,11 @@ export async function mountPlayerDock() {
 
   // El primer escaneo elige "Mi terrario": pasa a ser el primero de la cola
   subscribe("my_terrario", async () => player.setQueue(await buildQueue()));
+
+  // …y al revés: si empieza a sonar (o a grabar) el Secuenciador, se pausa este
+  window.addEventListener("filotaxia:audio", ({ detail }) => {
+    if (detail.from !== "dock") player.pause();
+  });
 
   window.addEventListener("filotaxia:chrome", ({ detail }) => {
     dock.hidden = !detail.nav;

@@ -2,33 +2,48 @@
    Views — Secuenciador
    ============================================ */
 
-// #/secuenciador: la página "Experimento" de filotaxia.com, tal cual
-// (inspo/proyecto-filotaxia/src/pages/experimento.html + js/pages/
-// experimento.js). Se llega desde "Explorar Secuenciador" en Formas.
+// #/secuenciador: nació de la página "Experimento" de filotaxia.com, para
+// probar un rato. Se llega desde "Explorar Secuenciador" en Formas.
+// El diseño, con cada decisión: docs/superpowers/specs/2026-12-21-secuenciador-design.md
 //
 // Arriba el título y la bajada; después la foto del terrario con ‹ TR01 ›
-// para recorrer los terrarios de Colección (el catálogo, con su foto);
-// después el transporte (Play, bpm, Aleatorio, Borrar, volumen Master) y
-// tres secuenciadores: la planta, las piedras y el sustrato, cada uno con
-// su nombre; su propio play, aleatorio, borrar y volumen; la barra de largo
-// (1 a 32 pasos, arrastrable), la grilla de 5 notas (la raíz de la planta +
-// la pentatónica mayor) y una perilla de volumen por paso con su luz; y el
-// panel Pulse · Steps · Swing · Octave. (La nota de la escala y el botón
-// "Compartir" de la web no van.)
+// para recorrer los de Colección; después el transporte (Play, bpm,
+// Aleatorio, Borrar, volumen Master) y las capas: la planta, las piedras y
+// el sustrato (un secuenciador cada una) y Ambient (el grabador,
+// secuenciador-ambient.js).
 //
-// El sonido es el mismo de la web: Tone.js (cargado desde jsDelivr cuando
-// se abre la página, como GSAP o Three.js en otras pantallas). Cada planta
-// tiene su sintetizador con el oscilador de su onda → su volumen → un
-// reverb compartido → el volumen master. Al salir de la página se apaga y
-// se desarma todo.
+// Cada secuenciador: play, aleatorio, borrar, mute y volumen; la barra de
+// largo (1 a 16 pasos); la grilla de 5 notas (la raíz de la planta + la
+// pentatónica mayor), que en el celular se parte en dos páginas de 8; por
+// paso, una perilla de volumen y un punto que lo prende o apaga; y, plegado,
+// Pulse · Steps · Swing · Octave, seis efectos y un LFO.
+//
+// El sonido es Tone.js (desde jsDelivr, al abrir la página). Cada capa:
+// sintetizador con la onda de la planta → su volumen → sus efectos → el
+// volumen master; y un reverb compartido, al que cada una le manda lo que
+// diga su perilla. Al salir de la página se apaga y se desarma todo.
+//
+// Todo queda guardado en el teléfono por terrario (store/secuenciador.js),
+// 400 ms después de cada cambio y al salir.
 
 import { SEQUENCER_TEXT, SEQUENCER_TERRARIOS, WAVE_TO_OSCILLATOR } from "../../content/secuenciador.js";
 import { TERRARIOS, codeOf } from "../../content/terrarios.js";
 import { getPlanta, WAVE_NAMES } from "../../content/plantas.js";
 import { linkedIds } from "../../store/collection.js";
+import { loadSequencer, saveSequencer } from "../../store/secuenciador.js";
 import { escapeHTML } from "../../utils/html.js";
 import { arrow } from "../../utils/icons.js";
 import { settingsLink } from "../../components/settings-link/settings-link.js";
+import { toast } from "../../components/toast/toast.js";
+import {
+  MAX_STEPS, LEVEL_MAX, LEVEL_DEFAULT, OCTAVE_LIMIT, TEMPO_MIN, TEMPO_MAX, SWINGS, FX_KEYS,
+  randomPattern, lfoWave, lfoOctave, lfoLevel, cleanLayer, cleanAmbient,
+} from "../../utils/sequencer.js";
+import {
+  SHUFFLE_SVG, TRASH_SVG, PLAY_PAUSE_SVG, CONTROLS_SVG, MUTE_SVG, CHEVRON_LEFT, CHEVRON_RIGHT,
+  createIconButton, createKnob, createPanelSelect,
+} from "./secuenciador-controles.js";
+import { createAmbient } from "./secuenciador-ambient.js";
 
 const TONE_URL = "https://cdn.jsdelivr.net/npm/tone@15.1.22/+esm";
 let tonePromise = null;
@@ -37,40 +52,6 @@ const loadTone = () => (tonePromise ??= import(TONE_URL));
 export const title = "Secuenciador";
 export const header = false;
 
-// --- Íconos (los mismos SVG de la web) ---
-const SHUFFLE_SVG = `
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <polyline points="16 3 21 3 21 8"></polyline>
-    <line x1="4" y1="20" x2="21" y2="3"></line>
-    <polyline points="21 16 21 21 16 21"></polyline>
-    <line x1="15" y1="15" x2="21" y2="21"></line>
-    <line x1="4" y1="4" x2="9" y2="9"></line>
-  </svg>`;
-
-const TRASH_SVG = `
-  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
-    <polyline points="3 6 5 6 21 6"></polyline>
-    <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6"></path>
-    <path d="M10 11v6"></path>
-    <path d="M14 11v6"></path>
-    <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2"></path>
-  </svg>`;
-
-const PLAY_PAUSE_SVG = `
-  <svg class="secuenciador__icon-play" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <polygon points="6 4 20 12 6 20"></polygon>
-  </svg>
-  <svg class="secuenciador__icon-pause" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-    <rect x="5" y="4" width="4" height="16"></rect>
-    <rect x="15" y="4" width="4" height="16"></rect>
-  </svg>`;
-
-const CHEVRON_LEFT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
-const CHEVRON_RIGHT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
-
-// --- Valores de la web ---
-const OCTAVE_MIN = -4;
-const OCTAVE_MAX = 4;
 const PULSE_OPTIONS = [
   { value: "2n", label: "1/2" },
   { value: "4n", label: "1/4" },
@@ -78,24 +59,38 @@ const PULSE_OPTIONS = [
   { value: "16n", label: "1/16" },
   { value: "32n", label: "1/32" },
 ];
-const SWING_OPTIONS = [0, 10, 20, 30, 40, 50, 60];
 // Pasos de arranque: 16 como en la web; en el celular 8, para que cada
 // celda sea más grande y fácil de tocar (se elige al abrir la página)
 const DESKTOP_STEPS = 16;
 const MOBILE_STEPS = 8;
-const MAX_STEPS = 32;
 const PENTATONIC_INTERVALS = [0, 2, 4, 7, 9];   // raíz + 4 grados de la pentatónica mayor
-const TEMPO_MIN = 60;
-const TEMPO_MAX = 180;
-const TEMPO_STEP = 10;
-const DRAG_PIXELS_PER_STEP = 18;                 // px de arrastre por cada salto de 10 bpm
-const CHANNEL_VOLUME_MAX = 5;
-const CHANNEL_VOLUME_DEFAULT = 4;
-const MASTER_VOLUME_MAX = 5;
-const MASTER_VOLUME_DEFAULT = 4;
-const VOLUME_MIN = 1;                            // perillas por paso: 1 a 5
-const VOLUME_MAX = 5;
-const VOLUME_DEFAULT = 3;
+const DRAG_PIXELS_PER_BPM = 3;
+const STEP_VOLUME_MIN = 1;                       // perillas por paso: 1 a 5
+const STEP_VOLUME_DEFAULT = 3;
+const SAVE_DELAY = 400;                          // ms sin cambios antes de guardar
+
+// Efectos por capa: perilla de 0 (apagado) a 5. El orden es el de la cadena;
+// Eco al final, porque Paneo pasa el sonido a mono.
+const FX = [
+  { key: "tono", label: "tono", make: (T) => new T.PitchShift({ pitch: 7 }), param: (n) => n.wet, step: 0.12 },
+  { key: "filtro", label: "filtro", make: (T) => new T.AutoFilter({ frequency: 0.8, baseFrequency: 180, octaves: 4, depth: 1 }).start(), param: (n) => n.wet, step: 1 / LEVEL_MAX },
+  { key: "tremolo", label: "trémolo", make: (T) => new T.Tremolo({ frequency: 6, spread: 0 }).start(), param: (n) => n.depth, step: 1 / LEVEL_MAX },
+  { key: "paneo", label: "paneo", make: (T) => new T.AutoPanner({ frequency: 1 }).start(), param: (n) => n.depth, step: 1 / LEVEL_MAX },
+  { key: "eco", label: "eco", make: (T) => new T.PingPongDelay({ delayTime: (60 / T.getTransport().bpm.value) * 0.75, feedback: 0.4 }), param: (n) => n.wet, step: 0.11 },
+];
+const FX_DEFAULTS = { reverb: 2, eco: 0, filtro: 0, paneo: 0, tremolo: 0, tono: 0 };
+const REVERB_STEP = 0.19;   // 2 × 0.19 ≈ el reverb de hoy (wet 0.25)
+
+// LFO por capa: va y viene a tempo y mueve el control elegido. Su forma es la
+// onda de la planta (utils/sequencer.js). Se calcula en cada paso.
+const LFO_NAMES = { octave: "Octave", volumen: "Volumen", reverb: "Reverb", eco: "Eco", filtro: "Filtro", paneo: "Paneo", tremolo: "Trémolo", tono: "Tono" };
+const LFO_RATES = [   // perilla rate, de lento a rápido: lo que dura una vuelta
+  { beats: 16, label: "4", title: "una vuelta cada 4 compases" },
+  { beats: 8, label: "2", title: "una vuelta cada 2 compases" },
+  { beats: 4, label: "1", title: "una vuelta por compás" },
+  { beats: 2, label: "1/2", title: "dos vueltas por compás" },
+];
+const LFO_DEFAULTS = { target: "", rate: 2, amount: 3 };
 
 // Las tres capas de un terrario para el secuenciador (planta, piedras,
 // sustrato): las de la web para ese código; si es un terrario nuevo que la
@@ -132,6 +127,8 @@ export async function render(root) {
   }
   const DEFAULT_STEPS = window.matchMedia("(min-width: 768px)").matches ? DESKTOP_STEPS : MOBILE_STEPS;
 
+  const data = await loadSequencer();   // cómo quedó la última vez
+
   root.innerHTML = `
     <header class="care-head secuenciador__head">
       <div class="care-head__top">
@@ -164,12 +161,12 @@ export async function render(root) {
           <span class="secuenciador__play-label" data-play-label>Play</span>
         </button>
         <div class="secuenciador__tempo" data-tempo tabindex="0" role="slider" aria-label="Tempo"
-          aria-valuemin="${TEMPO_MIN}" aria-valuemax="${TEMPO_MAX}" aria-valuenow="150" aria-valuetext="150 bpm"
-          title="Arrastrá hacia arriba o abajo, o usá las flechas"><span class="secuenciador__tempo-value">150</span>bpm</div>
-        <button class="secuenciador__global-random" data-random-all type="button" aria-label="Aleatorio para las 3 plantas" title="Aleatorio para las 3 plantas">
+          aria-valuemin="${TEMPO_MIN}" aria-valuemax="${TEMPO_MAX}" aria-valuenow="${data.tempo}" aria-valuetext="${data.tempo} bpm"
+          title="Arrastrá hacia arriba o abajo, o usá las flechas"><span class="secuenciador__tempo-value">${data.tempo}</span>bpm</div>
+        <button class="secuenciador__global-random" data-random-all type="button" aria-label="Aleatorio para las 3 capas" title="Aleatorio para las 3 capas">
           ${SHUFFLE_SVG}<span>Aleatorio</span>
         </button>
-        <button class="secuenciador__global-random" data-clear-all type="button" aria-label="Borrar todo para las 3 plantas" title="Borrar todo para las 3 plantas">
+        <button class="secuenciador__global-random" data-clear-all type="button" aria-label="Borrar las notas de las 3 capas" title="Borrar las notas de las 3 capas">
           ${TRASH_SVG}<span>Borrar</span>
         </button>
         <div class="secuenciador__master-volume" data-master role="group" aria-label="Volumen master">
@@ -178,7 +175,6 @@ export async function render(root) {
       </div>
 
       <div class="secuenciador__sequencers" data-sequencers></div>
-
     </section>
     </div>
   `;
@@ -211,8 +207,9 @@ export async function render(root) {
 
   const levelToDb = (level, max) => (level <= 0 ? -Infinity : Tone.gainToDb(level / max));
 
-  let tempo = 150;
+  let tempo = data.tempo;
   let playing = false;
+  transport.bpm.value = tempo;
 
   function setPlayBtnState(isPlaying) {
     playBtn.classList.toggle("is-playing", isPlaying);
@@ -223,106 +220,96 @@ export async function render(root) {
 
   // Volumen master: el reverb compartido pasa por acá antes de los parlantes
   let masterVolumeNode = null;
-  let masterLevel = MASTER_VOLUME_DEFAULT;
+  let masterLevel = data.master;
   function ensureMasterVolume() {
-    masterVolumeNode ??= new Tone.Volume(levelToDb(masterLevel, MASTER_VOLUME_MAX)).toDestination();
+    masterVolumeNode ??= new Tone.Volume(levelToDb(masterLevel, LEVEL_MAX)).toDestination();
     return masterVolumeNode;
   }
 
   let reverb = null;
   function ensureReverb() {
-    reverb ??= new Tone.Reverb({ decay: 3, wet: 0.25 }).connect(ensureMasterVolume());
+    reverb ??= new Tone.Reverb({ decay: 3, wet: 1 }).connect(ensureMasterVolume());
     return reverb;
   }
 
-  function createIconButton(svgMarkup, label) {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "secuenciador__icon-btn";
-    btn.setAttribute("aria-label", label);
-    btn.title = label;
-    btn.innerHTML = svgMarkup;
-    return btn;
-  }
-
-  // Perilla: un arco que se llena según el valor; se arrastra en vertical o
-  // con las flechas del teclado
-  function createKnob({ min, max, defaultValue, ariaLabel, extraClass, formatTitle, onChange }) {
-    const knob = document.createElement("div");
-    knob.className = "secuenciador__volume-knob" + (extraClass ? ` ${extraClass}` : "");
-    knob.tabIndex = 0;
-    knob.setAttribute("role", "slider");
-    knob.setAttribute("aria-orientation", "vertical");
-    knob.setAttribute("aria-valuemin", String(min));
-    knob.setAttribute("aria-valuemax", String(max));
-    knob.setAttribute("aria-label", ariaLabel);
-
-    const dial = document.createElement("div");
-    dial.className = "secuenciador__volume-knob-dial";
-    const valueEl = document.createElement("span");
-    valueEl.className = "secuenciador__volume-knob-value";
-    knob.append(dial, valueEl);
-
-    let value = defaultValue;
-    function apply(next) {
-      value = Math.min(max, Math.max(min, Math.round(next)));
-      knob.style.setProperty("--volume-pct", (value - min) / (max - min));
-      valueEl.textContent = String(value);
-      knob.setAttribute("aria-valuenow", String(value));
-      if (formatTitle) knob.title = formatTitle(value);
-      onChange(value);
-    }
-    const fromPointer = (clientY) => {
-      const rect = knob.getBoundingClientRect();
-      return min + ((rect.bottom - clientY) / rect.height) * (max - min);
-    };
-
-    let dragging = false;
-    knob.addEventListener("pointerdown", (e) => {
-      dragging = true;
-      knob.setPointerCapture(e.pointerId);
-      apply(fromPointer(e.clientY));
-    });
-    knob.addEventListener("pointermove", (e) => { if (dragging) apply(fromPointer(e.clientY)); });
-    const endDrag = (e) => {
-      if (!dragging) return;
-      dragging = false;
-      try { knob.releasePointerCapture(e.pointerId); } catch { /* ya liberado */ }
-    };
-    knob.addEventListener("pointerup", endDrag);
-    knob.addEventListener("pointercancel", endDrag);
-    knob.addEventListener("keydown", (e) => {
-      if (e.key === "ArrowUp") { e.preventDefault(); apply(value + 1); }
-      else if (e.key === "ArrowDown") { e.preventDefault(); apply(value - 1); }
-    });
-
-    apply(defaultValue);
-    return { el: knob, setValue: apply };
-  }
-
-  // Campo del panel: etiqueta + desplegable nativo
-  function createPanelSelect({ label, ariaLabel, options, defaultValue, onChange }) {
-    const field = document.createElement("div");
-    field.className = "secuenciador__panel-field";
-    const caption = document.createElement("span");
-    caption.className = "secuenciador__panel-label";
-    caption.textContent = label;
-    const select = document.createElement("select");
-    select.className = "secuenciador__panel-select";
-    select.setAttribute("aria-label", ariaLabel);
-    options.forEach(({ value, label: optionLabel }) => {
-      const opt = document.createElement("option");
-      opt.value = value;
-      opt.textContent = optionLabel;
-      select.appendChild(opt);
-    });
-    select.value = defaultValue;
-    field.append(caption, select);
-    select.addEventListener("change", () => onChange(select.value));
-    return { el: field, select };
-  }
-
   let sequencers = [];
+  let ambient = null;   // el grabador del terrario
+  // Todo lo que arranca y para con el play general
+  const layers = () => (ambient?.recording ? [...sequencers, ambient] : sequencers);
+  const openPanels = new Set();   // capas con los controles abiertos (se mantiene al cambiar de terrario)
+
+  // Un solo audio a la vez: avisa que va a sonar (o a grabar) y se pausa el
+  // reproductor de abajo; si arranca ese, se pausa esto (layout/player-dock)
+  const announceAudio = () => window.dispatchEvent(new CustomEvent("filotaxia:audio", { detail: { from: "secuenciador" } }));
+
+  // El navegador deja sonar recién después de un toque
+  async function startAudio() {
+    if (navigator.audioSession) navigator.audioSession.type = "playback";   // iPhone: suena aunque esté en silencio
+    await Tone.start();
+  }
+
+  function setPlaying(next, { stop = false } = {}) {
+    playing = next;
+    if (next) { transport.bpm.value = tempo; transport.start(); }
+    else if (stop) transport.stop();
+    else transport.pause();
+    if (next) {
+      ambient?.finishRecording();
+      announceAudio();
+    }
+    ambient?.sync();
+    setPlayBtnState(next);
+  }
+
+  function pauseAll() {
+    if (playing) setPlaying(false);
+    layers().forEach((s) => s.paintPlay());
+  }
+
+  // Un aviso por vez; se va al cambiar de terrario, porque ya no aplicaría
+  let dismissUndo = () => {};
+  function undo(message, onUndo) {
+    dismissUndo();
+    dismissUndo = toast(message, { action: "Deshacer", onAction: () => { onUndo(); scheduleSave(); } });
+  }
+
+  function withUndo(message, targets, change) {
+    const before = targets.map((s) => s.getState());
+    targets.forEach(change);
+    undo(message, () => targets.forEach((s, i) => s.setState(before[i])));
+  }
+
+  // --- Guardado ---
+  let currentIndex = -1;
+  let originals = [];   // las capas como arrancan, para saber si cambió algo
+  let saveTimer = 0;
+  let savedJSON = "";
+
+  function saveNow() {
+    clearTimeout(saveTimer);
+    if (currentIndex < 0) return;
+    data.tempo = tempo;
+    data.master = masterLevel;
+    // Un terrario sin cambios no se guarda: así, si cambia su patrón
+    // inicial en content/, se ve el nuevo
+    const { id } = terrarios[currentIndex];
+    const state = { layers: sequencers.map((s) => s.getState()), ambient: ambient.getState() };
+    if (JSON.stringify(state) === JSON.stringify({ layers: originals, ambient: cleanAmbient(null) })) delete data.terrarios[id];
+    else data.terrarios[id] = state;
+    writeData();
+  }
+  function writeData() {
+    const json = JSON.stringify(data);
+    if (json === savedJSON) return;
+    savedJSON = json;
+    saveSequencer(data).catch((error) => console.warn("[secuenciador] no se pudo guardar", error));
+  }
+  function scheduleSave() {
+    clearTimeout(saveTimer);
+    saveTimer = setTimeout(saveNow, SAVE_DELAY);
+  }
+  // Todo cambio llega por un toque, una tecla o un desplegable
+  ["pointerup", "click", "keyup", "change"].forEach((type) => $(".secuenciador").addEventListener(type, scheduleSave));
 
   // Un secuenciador por planta: su grilla, sus controles y su Tone.Sequence
   function createSequencer(plant) {
@@ -331,17 +318,51 @@ export async function render(root) {
     // El patrón inicial está pensado para 16 pasos: con 8 (celular) se
     // pliega en los primeros 8 (columna 8 → 0, 11 → 3…) para no perder notas
     plant.seed.forEach(([row, col]) => { pattern[row][col % DEFAULT_STEPS] = true; });
-    const stepVolume = new Array(MAX_STEPS).fill(VOLUME_DEFAULT);
+    const stepVolume = new Array(MAX_STEPS).fill(STEP_VOLUME_DEFAULT);
+    const stepOn = new Array(MAX_STEPS).fill(true);   // el punto de cada paso: apagado = no suena
 
     // Su sintetizador (el oscilador de su onda) → su volumen → el reverb
     let plantSynth = null;
     let channelVolumeNode = null;
-    let channelLevel = CHANNEL_VOLUME_DEFAULT;
+    let channelLevel = LEVEL_DEFAULT;
+    let muted = false;
+    const fxLevels = { ...FX_DEFAULTS };
+    const lfo = { ...LFO_DEFAULTS };
+    const oscillatorType = plant.oscillator || WAVE_TO_OSCILLATOR[plant.waveShape] || "triangle";
+    const fxNodes = {};
+    let fxOut = null;
+    let reverbSend = null;
+    const channelDb = () => (muted ? -Infinity : levelToDb(channelLevel, LEVEL_MAX));
+
+    // Crea los efectos prendidos, saca los apagados y rearma la cadena
+    function applyFx() {
+      if (!channelVolumeNode) return;
+      reverbSend.gain.rampTo(fxLevels.reverb * REVERB_STEP, 0.05);
+      let changed = false;
+      const removed = [];
+      FX.forEach(({ key, make, param, step }) => {
+        const level = fxLevels[key];
+        const used = level > 0 || lfo.target === key;   // el LFO puede mover un efecto en 0
+        if (used && !fxNodes[key]) { fxNodes[key] = make(Tone); changed = true; }
+        if (!used && fxNodes[key]) { removed.push(fxNodes[key]); delete fxNodes[key]; changed = true; }
+        if (fxNodes[key]) param(fxNodes[key]).rampTo(level * step, 0.05);
+      });
+      if (!changed) return;
+      const active = FX.map(({ key }) => fxNodes[key]).filter(Boolean);
+      [channelVolumeNode, ...active].forEach((node) => node.disconnect());
+      channelVolumeNode.chain(...active, fxOut);
+      removed.forEach((node) => node.dispose());
+    }
     function ensureSynth() {
       if (plantSynth) return;
-      channelVolumeNode = new Tone.Volume(levelToDb(channelLevel, CHANNEL_VOLUME_MAX)).connect(ensureReverb());
+      channelVolumeNode = new Tone.Volume(channelDb());
+      fxOut = new Tone.Gain(0.92).connect(ensureMasterVolume());
+      reverbSend = new Tone.Gain(fxLevels.reverb * REVERB_STEP).connect(ensureReverb());
+      fxOut.connect(reverbSend);
+      channelVolumeNode.connect(fxOut);
+      applyFx();
       plantSynth = new Tone.PolySynth(Tone.Synth, {
-        oscillator: { type: plant.oscillator || WAVE_TO_OSCILLATOR[plant.waveShape] || "triangle" },
+        oscillator: { type: oscillatorType },
         envelope: { attack: 0.02, decay: 0.2, sustain: 0.3, release: 0.8 },
       }).connect(channelVolumeNode);
     }
@@ -363,7 +384,18 @@ export async function render(root) {
     const seqPlayBtn = createIconButton(PLAY_PAUSE_SVG, `Reproducir — ${plant.name}`);
     seqPlayBtn.classList.add("secuenciador__play", "secuenciador__seq-play");
     const randomBtn = createIconButton(SHUFFLE_SVG, `Aleatorio — ${plant.name}`);
-    const clearBtn = createIconButton(TRASH_SVG, `Reiniciar — ${plant.name}`);
+    const clearBtn = createIconButton(TRASH_SVG, `Borrar notas — ${plant.name}`);
+
+    const muteBtn = createIconButton(MUTE_SVG, `Silenciar — ${plant.name}`);
+    muteBtn.classList.add("secuenciador__mute");
+    function setMuted(next) {
+      muted = next;
+      muteBtn.setAttribute("aria-pressed", String(muted));
+      seqEl.classList.toggle("is-muted", muted);
+      if (channelVolumeNode) channelVolumeNode.volume.value = channelDb();
+    }
+    setMuted(false);
+    muteBtn.addEventListener("click", () => setMuted(!muted));
 
     const channelVolumeGroup = document.createElement("div");
     channelVolumeGroup.className = "secuenciador__channel-volume";
@@ -371,38 +403,23 @@ export async function render(root) {
     channelVolumeGroup.setAttribute("aria-label", `Volumen — ${plant.name}`);
     const channelVolumeKnob = createKnob({
       min: 0,
-      max: CHANNEL_VOLUME_MAX,
-      defaultValue: CHANNEL_VOLUME_DEFAULT,
+      max: LEVEL_MAX,
+      defaultValue: LEVEL_DEFAULT,
       ariaLabel: `Volumen — ${plant.name}`,
       extraClass: "secuenciador__volume-knob--lg",
       formatTitle: (value) => `Volumen — ${plant.name}: ${value}/5`,
       onChange: (value) => {
         channelLevel = value;
-        if (channelVolumeNode) channelVolumeNode.volume.value = levelToDb(value, CHANNEL_VOLUME_MAX);
+        if (channelVolumeNode) channelVolumeNode.volume.value = channelDb();
       },
     });
     channelVolumeGroup.appendChild(channelVolumeKnob.el);
-    toolbar.append(seqPlayBtn, randomBtn, clearBtn, channelVolumeGroup);
+    toolbar.append(seqPlayBtn, randomBtn, clearBtn, muteBtn, channelVolumeGroup);
     header.append(title, toolbar);
 
-    // Barra de largo: "1 … N" arriba y un track arrastrable alineado con
-    // las columnas de la grilla
+    // Barra de largo: 16 segmentos, se arrastra
     const lengthBar = document.createElement("div");
     lengthBar.className = "secuenciador__length-bar";
-    const lengthLabelsRow = document.createElement("div");
-    lengthLabelsRow.className = "secuenciador__row";
-    const lengthLabelsSpacer = document.createElement("div");
-    lengthLabelsSpacer.className = "secuenciador__row-label";
-    const lengthLabelsTrack = document.createElement("div");
-    lengthLabelsTrack.className = "secuenciador__length-labels-track";
-    const lengthStartLabel = document.createElement("span");
-    lengthStartLabel.className = "secuenciador__length-bar-label";
-    lengthStartLabel.textContent = "1";
-    const lengthEndLabel = document.createElement("span");
-    lengthEndLabel.className = "secuenciador__length-bar-label";
-    lengthLabelsTrack.append(lengthStartLabel, lengthEndLabel);
-    lengthLabelsRow.append(lengthLabelsSpacer, lengthLabelsTrack);
-
     const lengthTrackRow = document.createElement("div");
     lengthTrackRow.className = "secuenciador__row secuenciador__length-track-row";
     lengthTrackRow.tabIndex = 0;
@@ -416,41 +433,38 @@ export async function render(root) {
     const lengthTrack = document.createElement("div");
     lengthTrack.className = "secuenciador__length-track";
     lengthTrackRow.append(lengthTrackSpacer, lengthTrack);
-    lengthBar.append(lengthLabelsRow, lengthTrackRow);
+    lengthBar.append(lengthTrackRow);
 
     // La grilla: una fila por nota; las celdas se arman en renderGrid()
     const gridEl = document.createElement("div");
     gridEl.className = "secuenciador__grid";
-    const labelEls = [];
-    const cellsWraps = notes.map((note) => {
-      const row = document.createElement("div");
-      row.className = "secuenciador__row";
-      const label = document.createElement("div");
-      label.className = "secuenciador__row-label";
-      label.textContent = note;
-      labelEls.push(label);
-      const cellsWrap = document.createElement("div");
-      cellsWrap.className = "secuenciador__cells";
-      row.append(label, cellsWrap);
-      gridEl.appendChild(row);
-      return cellsWrap;
-    });
-    let rows = [];
-
-    // Fila de perillas de volumen por paso (dentro de la grilla, alineada)
-    const volumeRow = document.createElement("div");
-    volumeRow.className = "secuenciador__row secuenciador__volume-row";
-    const volumeSpacer = document.createElement("div");
-    volumeSpacer.className = "secuenciador__row-label";
-    const volumeCells = document.createElement("div");
-    volumeCells.className = "secuenciador__volume-cells";
-    volumeRow.append(volumeSpacer, volumeCells);
-    gridEl.appendChild(volumeRow);
+    let labelEls = [];
+    let rows = [];         // rows[fila][columna], aunque la grilla esté partida en dos
     let volumeLeds = [];
 
     const seqMain = document.createElement("div");
     seqMain.className = "secuenciador__seq-main";
-    seqMain.append(lengthBar, gridEl);
+    const pagesEl = document.createElement("div");
+    pagesEl.className = "secuenciador__pages";
+    pagesEl.setAttribute("role", "group");
+    pagesEl.setAttribute("aria-label", `Pasos a la vista — ${plant.name}`);
+    let page = 0;
+    const pageBtns = ["1 – 8", "9 – 16"].map((text, i) => {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.setAttribute("aria-label", `Pasos ${text}`);
+      btn.innerHTML = `<span class="secuenciador__page-line"></span>`;
+      btn.addEventListener("click", () => showPage(i));
+      pagesEl.append(btn);
+      return btn;
+    });
+    function showPage(next) {
+      page = next;
+      gridEl.dataset.page = page;
+      pagesEl.dataset.page = page;   // atenúa en la barra la otra página (CSS)
+      pageBtns.forEach((btn, i) => btn.setAttribute("aria-pressed", String(i === page)));
+    }
+    seqMain.append(pagesEl, lengthBar, gridEl);
 
     // Panel: Pulse, Steps, Swing (desplegables) y Octave (− n +)
     const seqPanel = document.createElement("div");
@@ -472,7 +486,7 @@ export async function render(root) {
     const swingField = createPanelSelect({
       label: "Swing",
       ariaLabel: `Swing — ${plant.name}`,
-      options: SWING_OPTIONS.map((pct) => ({ value: String(pct), label: `${pct}%` })),
+      options: SWINGS.map((pct) => ({ value: String(pct), label: `${pct}%` })),
       defaultValue: "0",
       onChange: (value) => { swingPercent = Number(value); },
     });
@@ -497,11 +511,194 @@ export async function render(root) {
     octaveField.append(octaveCaption, octaveStepper);
     octaveDownBtn.addEventListener("click", () => applyOctave(octaveShift - 1));
     octaveUpBtn.addEventListener("click", () => applyOctave(octaveShift + 1));
-    seqPanel.append(pulseField.el, stepsField.el, swingField.el, octaveField);
+    const fxGroup = document.createElement("div");
+    fxGroup.className = "secuenciador__fx";
+    fxGroup.setAttribute("role", "group");
+    fxGroup.setAttribute("aria-label", `Efectos — ${plant.name}`);
+    const fxKnobs = {};
+    FX_KEYS.forEach((key) => {
+      const label = FX.find((fx) => fx.key === key)?.label ?? "reverb";
+      const field = document.createElement("div");
+      field.className = "secuenciador__panel-field secuenciador__fx-field";
+      const caption = document.createElement("span");
+      caption.className = "secuenciador__panel-label";
+      caption.textContent = label;
+      fxKnobs[key] = createKnob({
+        min: 0,
+        max: LEVEL_MAX,
+        defaultValue: FX_DEFAULTS[key],
+        ariaLabel: `${label} — ${plant.name}`,
+        extraClass: "secuenciador__volume-knob--lg",
+        onChange: (value) => {
+          fxLevels[key] = value;
+          field.classList.toggle("is-off", value === 0);
+          applyFx();
+        },
+      });
+      field.append(caption, fxKnobs[key].el);
+      fxGroup.append(field);
+    });
+    const lfoGroup = document.createElement("div");
+    lfoGroup.className = "secuenciador__lfo";
+    lfoGroup.setAttribute("role", "group");
+    lfoGroup.setAttribute("aria-label", `LFO — ${plant.name}`);
+    lfoGroup.innerHTML = `
+      <div class="secuenciador__lfo-screen">
+        <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path></path></svg>
+        <span class="secuenciador__lfo-dot" aria-hidden="true"></span>
+        <button class="secuenciador__lfo-map" type="button"></button>
+        <button class="secuenciador__lfo-unmap" type="button" aria-label="Quitar la asignación — ${escapeHTML(plant.name)}">×</button>
+      </div>`;
+    const wavePath = lfoGroup.querySelector("path");
+    const waveDot = lfoGroup.querySelector(".secuenciador__lfo-dot");
+    const mapBtn = lfoGroup.querySelector(".secuenciador__lfo-map");
+    const unmapBtn = lfoGroup.querySelector(".secuenciador__lfo-unmap");
+
+    const waveY = (turns) => 30 - lfoWave(oscillatorType, turns) * (lfo.amount / LEVEL_MAX) * 25;
+
+    // Dos vueltas de la onda; su alto es el depth
+    function drawWave() {
+      const points = Array.from({ length: 201 }, (_, x) => `${x} ${waveY(x / 100).toFixed(1)}`);
+      wavePath.setAttribute("d", `M${points.join("L")}`);
+    }
+
+    // El punto recorre la onda mientras suena
+    function moveDot() {
+      const on = controller.playing && playing && Boolean(lfo.target);
+      waveDot.hidden = !on;
+      if (!controller.playing || !seqEl.isConnected) return;
+      const turns = (transport.ticks / transport.PPQ / LFO_RATES[lfo.rate - 1].beats) % 2;
+      waveDot.style.left = `${turns * 50}%`;
+      waveDot.style.top = `${40 + (waveY(turns) / 60) * 48}px`;
+      requestAnimationFrame(moveDot);
+    }
+
+    const lfoField = (label, knob) => {
+      const field = document.createElement("div");
+      field.className = "secuenciador__panel-field secuenciador__fx-field";
+      field.innerHTML = `<span class="secuenciador__panel-label">${label}</span>`;
+      field.append(knob.el);
+      lfoGroup.append(field);
+      return knob;
+    };
+    const lfoRate = lfoField("rate", createKnob({
+      min: 1, max: LFO_RATES.length, defaultValue: lfo.rate, ariaLabel: `Rate del LFO — ${plant.name}`,
+      extraClass: "secuenciador__volume-knob--lg",
+      formatValue: (value) => LFO_RATES[value - 1].label,
+      formatTitle: (value) => `Rate: ${LFO_RATES[value - 1].title}`,
+      onChange: (value) => { lfo.rate = value; drawWave(); },
+    }));
+    const lfoAmount = lfoField("depth", createKnob({
+      min: 0, max: LEVEL_MAX, defaultValue: lfo.amount, ariaLabel: `Depth del LFO — ${plant.name}`,
+      extraClass: "secuenciador__volume-knob--lg",
+      onChange: (value) => { lfo.amount = value; drawWave(); },
+    }));
+
+    // Map: se toca el botón, los controles que se pueden mover quedan
+    // marcados, y el que se toque queda asignado
+    const mappable = { octave: octaveField, volumen: channelVolumeGroup };
+    FX_KEYS.forEach((key) => { mappable[key] = fxKnobs[key].el.parentElement; });
+    Object.entries(mappable).forEach(([key, el]) => { el.dataset.map = key; });
+    let mapping = false;
+
+    function paintLfo() {
+      seqEl.classList.toggle("is-mapping", mapping);
+      mapBtn.textContent = mapping ? "Tocá un control" : LFO_NAMES[lfo.target] ?? "Map";
+      mapBtn.setAttribute("aria-pressed", String(mapping));
+      mapBtn.setAttribute("aria-label", mapping ? "Tocá un control para asignarle el LFO, o acá para cancelar" : lfo.target ? `El LFO mueve ${LFO_NAMES[lfo.target]}. Tocá para cambiarlo` : "Asignar el LFO a un control");
+      unmapBtn.hidden = !lfo.target || mapping;
+      lfoGroup.classList.toggle("is-off", !lfo.target);
+      Object.entries(mappable).forEach(([key, el]) => el.classList.toggle("is-mapped", key === lfo.target));
+    }
+
+    function mapTo(target) {
+      clearMod();
+      lfo.target = target;
+      mapping = false;
+      applyFx();
+      paintLfo();
+    }
+
+    mapBtn.addEventListener("click", () => { mapping = !mapping; paintLfo(); });
+    unmapBtn.addEventListener("click", () => mapTo(""));
+    // En captura: mientras se mapea, tocar un control lo elige y no lo mueve
+    ["pointerdown", "click", "keydown"].forEach((type) => seqEl.addEventListener(type, (e) => {
+      if (!mapping) return;
+      if (e.key === "Escape") { mapping = false; paintLfo(); return; }
+      const control = e.target.closest("[data-map]");
+      if (!control || (type === "keydown" && e.key !== "Enter" && e.key !== " ")) return;
+      e.stopPropagation();
+      if (type === "pointerdown") return;
+      e.preventDefault();
+      mapTo(control.dataset.map);
+    }, { capture: true }));
+
+    const modKnob = () => (lfo.target === "volumen" ? channelVolumeKnob : fxKnobs[lfo.target]);
+    const octaveText = (n) => (n > 0 ? `+${n}` : String(n));
+
+    function clearMod() {
+      if (lfo.target === "octave") {
+        octaveValueEl.classList.remove("is-mod");
+        octaveValueEl.textContent = octaveText(octaveShift);
+      } else modKnob()?.clearMod();
+    }
+
+    // El LFO en este paso: mueve el efecto, y devuelve lo que cambia en las
+    // notas (octavas de más y volumen)
+    function modulate(time, stepDuration) {
+      const result = { octaves: 0, gain: 1 };
+      if (!lfo.target || !lfo.amount) return result;
+      const beats = transport.getTicksAtTime(time) / transport.PPQ;
+      const wave = lfoWave(oscillatorType, beats / LFO_RATES[lfo.rate - 1].beats);
+
+      if (lfo.target === "octave") {
+        const octave = lfoOctave(octaveShift, wave, lfo.amount);
+        result.octaves = octave - octaveShift;
+        draw.schedule(() => {
+          if (lfo.target !== "octave" || !controller.playing) return;
+          octaveValueEl.classList.add("is-mod");
+          octaveValueEl.textContent = octaveText(octave);
+        }, time);
+        return result;
+      }
+
+      const target = lfo.target;
+      const base = target === "volumen" ? channelLevel : fxLevels[target];
+      const level = lfoLevel(base, wave, lfo.amount);
+      if (target === "volumen") result.gain = base > 0 ? level / base : 0;
+      else if (target === "reverb") reverbSend.gain.rampTo(level * REVERB_STEP, stepDuration, time);
+      else {
+        const fx = FX.find(({ key }) => key === target);
+        if (fxNodes[target]) fx.param(fxNodes[target]).rampTo(level * fx.step, stepDuration, time);
+      }
+      draw.schedule(() => { if (lfo.target === target && controller.playing) modKnob().showMod(level); }, time);
+      return result;
+    }
+
+    seqPanel.append(pulseField.el, stepsField.el, swingField.el, octaveField, fxGroup, lfoGroup);
 
     const seqBody = document.createElement("div");
     seqBody.className = "secuenciador__seq-body";
-    seqBody.append(seqMain, seqPanel);
+    // Pulse, Steps, Swing, Octave y los efectos se pliegan: arrancan cerrados
+    const foldBtn = document.createElement("button");
+    foldBtn.type = "button";
+    foldBtn.className = "secuenciador__fold-btn";
+    foldBtn.setAttribute("aria-label", `Controles y efectos — ${plant.name}`);
+    foldBtn.innerHTML = CONTROLS_SVG + CHEVRON_RIGHT;
+    foldBtn.title = "Controles y efectos";
+    const fold = document.createElement("div");
+    fold.className = "secuenciador__fold";
+    fold.append(seqPanel);
+    function setOpen(open) {
+      foldBtn.setAttribute("aria-expanded", String(open));
+      fold.classList.toggle("is-open", open);
+      fold.inert = !open;
+      if (open) openPanels.add(plant.caption);
+      else openPanels.delete(plant.caption);
+    }
+    setOpen(openPanels.has(plant.caption));
+    foldBtn.addEventListener("click", () => setOpen(!openPanels.has(plant.caption)));
+    seqBody.append(seqMain, foldBtn, fold);
     seqEl.append(header, seqBody);
     sequencersEl.appendChild(seqEl);
 
@@ -514,50 +711,54 @@ export async function render(root) {
       seq: null,
       playing: false,
       ensureSynth,
+      syncEcho() { if (fxNodes.eco) fxNodes.eco.delayTime.value = (60 / tempo) * 0.75; },
 
       disposeSynth() {
         plantSynth?.dispose();
         plantSynth = null;
         channelVolumeNode?.dispose();
         channelVolumeNode = null;
+        Object.keys(fxNodes).forEach((key) => { fxNodes[key].dispose(); delete fxNodes[key]; });
+        fxOut?.dispose();
+        reverbSend?.dispose();
       },
 
       paintPlayhead(col) {
         volumeLeds.forEach((led, i) => led.classList.toggle("is-active", i === col));
+        pageBtns.forEach((btn, i) => btn.classList.toggle("is-sounding", col >= 0 && Math.floor(col / MOBILE_STEPS) === i));
+        rows.forEach((cells) => cells.forEach((cell, i) => cell.classList.toggle("is-sounding", i === col)));
       },
 
-      randomize() {
-        pattern.forEach((row) => row.fill(false));
-        const cols = Array.from({ length: sequenceLength }, (_, i) => i);
-        for (let i = cols.length - 1; i > 0; i--) {
-          const j = Math.floor(Math.random() * (i + 1));
-          [cols[i], cols[j]] = [cols[j], cols[i]];
-        }
-        const activeCount = 5 + Math.floor(Math.random() * 5);   // 5 a 9 pasos
-        cols.slice(0, activeCount).forEach((c) => {
-          pattern[Math.floor(Math.random() * notes.length)][c] = true;
-        });
-        rows.forEach((cellEls, r) => {
-          cellEls.forEach((cell, c) => cell.classList.toggle("secuenciador__cell--active", pattern[r][c]));
-        });
+      setPattern(next) {
+        next.forEach((row, i) => { pattern[i] = [...row]; });
+        rows.forEach((cells, r) => cells.forEach((cell, c) => paintCell(cell, pattern[r][c])));
       },
+      randomize() { this.setPattern(randomPattern(sequenceLength)); },
+      clear() { this.setPattern(pattern.map((row) => row.map(() => false))); },
 
-      clear() {
-        pattern.forEach((row) => row.fill(false));
-        rows.forEach((cellEls) => cellEls.forEach((cell) => cell.classList.remove("secuenciador__cell--active")));
-      },
+      getState: () => ({
+        pattern: pattern.map((row) => [...row]), stepVolume: [...stepVolume], stepOn: [...stepOn], channelLevel, muted,
+        resolution: controller.resolution, length: sequenceLength, swing: swingPercent, octave: octaveShift, fx: { ...fxLevels }, lfo: { ...lfo },
+      }),
 
-      // Vuelve la planta a como arranca (sin notas): patrón, volúmenes,
-      // octava, largo, pulso y swing
-      resetAll() {
-        this.clear();
-        stepVolume.fill(VOLUME_DEFAULT);
-        channelVolumeKnob.setValue(CHANNEL_VOLUME_DEFAULT);
-        applyOctave(0);
-        applyLength(DEFAULT_STEPS);
-        this.setResolution("8n");
-        swingPercent = 0;
-        swingField.select.value = "0";
+      setState(state) {
+        state.pattern.forEach((row, i) => { pattern[i] = [...row]; });
+        stepVolume.splice(0, MAX_STEPS, ...state.stepVolume);
+        stepOn.splice(0, MAX_STEPS, ...state.stepOn);
+        channelVolumeKnob.setValue(state.channelLevel);
+        setMuted(state.muted);
+        this.setResolution(state.resolution);
+        swingPercent = state.swing;
+        swingField.select.value = String(state.swing);
+        applyOctave(state.octave);
+        applyLength(state.length);
+        FX_KEYS.forEach((key) => fxKnobs[key].setValue(state.fx[key]));
+        clearMod();
+        lfo.target = state.lfo.target;
+        lfoRate.setValue(state.lfo.rate);
+        lfoAmount.setValue(state.lfo.amount);
+        paintLfo();
+        applyFx();
       },
 
       setResolution(value) {
@@ -572,9 +773,12 @@ export async function render(root) {
         return new Tone.Sequence((time, col) => {
           const swingDelay = col % 2 === 1 ? (swingPercent / 100) * stepDuration * 0.5 : 0;
           const hitTime = time + swingDelay;
-          const velocity = stepVolume[col] / VOLUME_MAX;
+          const mod = modulate(time, stepDuration);
+          const velocity = Math.min(1, (stepVolume[col] / LEVEL_MAX) * mod.gain);
           notes.forEach((note, rowIdx) => {
-            if (pattern[rowIdx][col]) plantSynth.triggerAttackRelease(note, this.resolution, hitTime, velocity);
+            if (!stepOn[col] || !pattern[rowIdx][col]) return;
+            const pitch = mod.octaves ? Tone.Frequency(note).transpose(mod.octaves * 12).toNote() : note;
+            plantSynth.triggerAttackRelease(pitch, this.resolution, hitTime, velocity);
           });
           draw.schedule(() => this.paintPlayhead(col), hitTime);
         }, Array.from({ length: sequenceLength }, (_, i) => i), this.resolution).start(0);
@@ -595,78 +799,167 @@ export async function render(root) {
         if (this.playing) return;
         this.seq = this.buildSeq();
         this.playing = true;
-        seqPlayBtn.classList.add("is-playing");
-        seqPlayBtn.setAttribute("aria-label", `Pausar — ${plant.name}`);
-        seqPlayBtn.title = "Pausar";
+        requestAnimationFrame(moveDot);
       },
 
       pause() {
         if (!this.playing) return;
         this.stop();
         this.playing = false;
-        seqPlayBtn.classList.remove("is-playing");
-        seqPlayBtn.setAttribute("aria-label", `Reproducir — ${plant.name}`);
-        seqPlayBtn.title = "Reproducir";
+        clearMod();
+        applyFx();
+      },
+
+      paintPlay() {
+        const on = this.playing && playing;
+        seqPlayBtn.classList.toggle("is-playing", on);
+        seqPlayBtn.setAttribute("aria-label", `${on ? "Pausar" : "Reproducir"} — ${plant.name}`);
+        seqPlayBtn.title = on ? "Pausar" : "Reproducir";
       },
     };
 
-    // Rearma la barra de largo, la grilla y las perillas: siempre se ven
-    // al menos 16 columnas; las que pasan del largo quedan atenuadas
+    function paintCell(cell, on) {
+      pattern[cell.dataset.row][cell.dataset.col] = on;
+      cell.classList.toggle("secuenciador__cell--active", on);
+      cell.setAttribute("aria-pressed", String(on));
+    }
+
+    // Tocar cambia una celda; arrastrar de costado pinta (o borra, si se
+    // arranca en una nota). Hacia arriba o abajo el navegador mueve la página
+    let stroke = null;
+    const cellAt = (x, y) => {
+      const cell = document.elementFromPoint(x, y)?.closest(".secuenciador__cell:not(.secuenciador__cell--inactive)");
+      return cell && gridEl.contains(cell) ? cell : null;
+    };
+    gridEl.addEventListener("pointerdown", (e) => {
+      const cell = cellAt(e.clientX, e.clientY);
+      if (!cell || e.button !== 0) return;
+      stroke = { cell, x: e.clientX, y: e.clientY, startX: e.clientX, startY: e.clientY, painting: false, on: !pattern[cell.dataset.row][cell.dataset.col] };
+      gridEl.setPointerCapture(e.pointerId);
+    });
+    gridEl.addEventListener("pointermove", (e) => {
+      if (!stroke) return;
+      if (!stroke.painting) {
+        if (Math.hypot(e.clientX - stroke.startX, e.clientY - stroke.startY) < 8) return;
+        stroke.painting = true;
+        paintCell(stroke.cell, stroke.on);
+      }
+      const points = Math.ceil(Math.hypot(e.clientX - stroke.x, e.clientY - stroke.y) / 6);
+      for (let i = 1; i <= points; i++) {
+        const cell = cellAt(stroke.x + ((e.clientX - stroke.x) * i) / points, stroke.y + ((e.clientY - stroke.y) * i) / points);
+        if (cell) paintCell(cell, stroke.on);
+      }
+      stroke.x = e.clientX;
+      stroke.y = e.clientY;
+    });
+    gridEl.addEventListener("pointerup", () => {
+      if (stroke && !stroke.painting) paintCell(stroke.cell, stroke.on);
+      stroke = null;
+    });
+    gridEl.addEventListener("pointercancel", () => { stroke = null; });
+
+    // Una fila de la grilla: la etiqueta (o su hueco) + el lugar de las celdas
+    function createRow(cellsClass, extraClass = "") {
+      const row = document.createElement("div");
+      row.className = `secuenciador__row ${extraClass}`;
+      const label = document.createElement("div");
+      label.className = "secuenciador__row-label";
+      const wrap = document.createElement("div");
+      wrap.className = cellsClass;
+      row.append(label, wrap);
+      return { row, label, wrap };
+    }
+
+    // Rearma la barra de largo, la grilla y las perillas. Las columnas que
+    // pasan del largo quedan atenuadas
     function renderGrid() {
-      lengthEndLabel.textContent = String(sequenceLength);
-      const visibleSteps = Math.max(DEFAULT_STEPS, sequenceLength);
       const groupStart = (c) => (c % 4 === 0 ? " secuenciador__cell--group-start" : "");
       const inactive = (c) => c >= sequenceLength;
 
       lengthTrack.innerHTML = "";
-      for (let c = 0; c < visibleSteps; c++) {
+      for (let c = 0; c < MAX_STEPS; c++) {
         const seg = document.createElement("div");
         seg.className = "secuenciador__length-segment" + groupStart(c);
+        seg.dataset.step = c + 1;   // el número, debajo (CSS)
         if (inactive(c)) seg.classList.add("secuenciador__cell--inactive");
         lengthTrack.appendChild(seg);
       }
 
-      rows = cellsWraps.map((cellsWrap, rowIdx) => {
-        cellsWrap.innerHTML = "";
-        const cellEls = [];
-        for (let c = 0; c < visibleSteps; c++) {
-          const cell = document.createElement("div");
-          cell.className = "secuenciador__cell" + groupStart(c);
-          if (pattern[rowIdx][c]) cell.classList.add("secuenciador__cell--active");
-          if (inactive(c)) {
-            cell.classList.add("secuenciador__cell--inactive");
-          } else {
-            cell.addEventListener("click", () => {
-              pattern[rowIdx][c] = !pattern[rowIdx][c];
-              cell.classList.toggle("secuenciador__cell--active", pattern[rowIdx][c]);
-            });
-          }
-          cellEls.push(cell);
-          cellsWrap.appendChild(cell);
-        }
-        return cellEls;
-      });
-
-      volumeCells.innerHTML = "";
+      // En el celular, de a 8 columnas: con más de 8 pasos hay un segundo
+      // bloque (9 a 16), la página 2
+      const perBlock = DEFAULT_STEPS;
+      const blocks = Math.ceil(sequenceLength / perBlock);
+      gridEl.innerHTML = "";
+      gridEl.classList.toggle("is-split", blocks > 1);
+      pagesEl.hidden = blocks === 1;
+      showPage(blocks === 1 ? 0 : page);
+      rows = notes.map(() => []);
+      labelEls = [];
       volumeLeds = [];
-      for (let c = 0; c < visibleSteps; c++) {
-        const cell = document.createElement("div");
-        cell.className = "secuenciador__volume-cell" + groupStart(c);
-        if (inactive(c)) cell.classList.add("secuenciador__cell--inactive");
-        const stepKnob = createKnob({
-          min: VOLUME_MIN,
-          max: VOLUME_MAX,
-          defaultValue: stepVolume[c],
-          ariaLabel: `Volumen paso ${c + 1} — ${plant.name}`,
-          formatTitle: (value) => `Volumen paso ${c + 1}: ${value}/5`,
-          onChange: (value) => { stepVolume[c] = value; },
+
+      for (let b = 0; b < blocks; b++) {
+        const block = document.createElement("div");
+        block.className = "secuenciador__block";
+        const cols = Array.from({ length: perBlock }, (_, i) => b * perBlock + i);
+
+        notes.forEach((note, rowIdx) => {
+          const { row, label, wrap } = createRow("secuenciador__cells");
+          label.textContent = note;
+          labelEls.push(label);
+          cols.forEach((c) => {
+            const cell = document.createElement("button");
+            cell.type = "button";
+            cell.dataset.row = rowIdx;
+            cell.dataset.col = c;
+            cell.className = "secuenciador__cell" + groupStart(c);
+            cell.setAttribute("aria-label", `${note}, paso ${c + 1}`);
+            cell.setAttribute("aria-pressed", String(pattern[rowIdx][c]));
+            cell.classList.toggle("secuenciador__cell--active", pattern[rowIdx][c]);
+            cell.classList.toggle("secuenciador__cell--inactive", inactive(c));
+            cell.disabled = inactive(c);
+            // Teclado (detail 0); con el dedo o el mouse lo maneja gridEl
+            cell.addEventListener("click", (e) => { if (e.detail === 0) paintCell(cell, !pattern[rowIdx][c]); });
+            rows[rowIdx].push(cell);
+            wrap.append(cell);
+          });
+          block.append(row);
         });
-        if (inactive(c)) stepKnob.el.tabIndex = -1;
-        const led = document.createElement("span");
-        led.className = "secuenciador__volume-led";
-        cell.append(stepKnob.el, led);
-        volumeLeds.push(led);
-        volumeCells.appendChild(cell);
+
+        const { row, wrap } = createRow("secuenciador__volume-cells", "secuenciador__volume-row");
+        cols.forEach((c) => {
+          const cell = document.createElement("div");
+          cell.className = "secuenciador__volume-cell" + groupStart(c);
+          cell.classList.toggle("secuenciador__cell--inactive", inactive(c));
+          const stepKnob = createKnob({
+            min: STEP_VOLUME_MIN,
+            max: LEVEL_MAX,
+            defaultValue: stepVolume[c],
+            ariaLabel: `Volumen paso ${c + 1} — ${plant.name}`,
+            formatTitle: (value) => `Volumen paso ${c + 1}: ${value}/5`,
+            onChange: (value) => { stepVolume[c] = value; },
+          });
+          if (inactive(c)) stepKnob.el.tabIndex = -1;
+          const led = document.createElement("span");
+          led.className = "secuenciador__volume-led";
+          const toggle = document.createElement("button");
+          toggle.type = "button";
+          toggle.className = "secuenciador__step-toggle";
+          toggle.disabled = inactive(c);
+          toggle.append(led);
+          const paintStep = () => {
+            toggle.setAttribute("aria-pressed", String(stepOn[c]));
+            toggle.setAttribute("aria-label", `Paso ${c + 1} ${stepOn[c] ? "prendido" : "apagado"} — ${plant.name}`);
+            cell.classList.toggle("is-step-off", !stepOn[c]);
+            rows.forEach((cells) => cells[c].classList.toggle("is-step-off", !stepOn[c]));
+          };
+          toggle.addEventListener("click", () => { stepOn[c] = !stepOn[c]; paintStep(); });
+          paintStep();
+          cell.append(stepKnob.el, toggle);
+          volumeLeds.push(led);
+          wrap.append(cell);
+        });
+        block.append(row);
+        gridEl.append(block);
       }
     }
 
@@ -679,19 +972,25 @@ export async function render(root) {
       if (controller.playing) controller.restart();
     }
     applyLength(sequenceLength);
+    paintLfo();
+    moveDot();
 
     const lengthFromPointer = (clientX) => {
       const rect = lengthTrack.getBoundingClientRect();
-      return ((clientX - rect.left) / rect.width) * Math.max(DEFAULT_STEPS, sequenceLength);
+      return Math.ceil(((clientX - rect.left) / rect.width) * MAX_STEPS);
+    };
+    const dragLength = (x) => {
+      const next = Math.min(MAX_STEPS, Math.max(1, Math.round(lengthFromPointer(x))));
+      if (next !== sequenceLength) applyLength(next);
     };
     let draggingLength = false;
     lengthTrackRow.addEventListener("pointerdown", (e) => {
       draggingLength = true;
       lengthTrackRow.setPointerCapture(e.pointerId);
-      applyLength(lengthFromPointer(e.clientX));
+      dragLength(e.clientX);
     });
     lengthTrackRow.addEventListener("pointermove", (e) => {
-      if (draggingLength) applyLength(lengthFromPointer(e.clientX));
+      if (draggingLength) dragLength(e.clientX);
     });
     const endLengthDrag = (e) => {
       if (!draggingLength) return;
@@ -707,64 +1006,90 @@ export async function render(root) {
 
     // Sube o baja toda la escala una octava, sin tocar el patrón
     function applyOctave(nextShift) {
-      octaveShift = Math.min(OCTAVE_MAX, Math.max(OCTAVE_MIN, nextShift));
+      octaveShift = Math.min(OCTAVE_LIMIT, Math.max(-OCTAVE_LIMIT, nextShift));
       const shifted = buildScale(plant.note).map((n) => Tone.Frequency(n).transpose(octaveShift * 12).toNote());
       notes.splice(0, notes.length, ...shifted);
-      labelEls.forEach((label, i) => { label.textContent = notes[i]; });
+      labelEls.forEach((label, i) => { label.textContent = notes[i % notes.length]; });
       octaveValueEl.textContent = octaveShift > 0 ? `+${octaveShift}` : String(octaveShift);
-      octaveDownBtn.disabled = octaveShift <= OCTAVE_MIN;
-      octaveUpBtn.disabled = octaveShift >= OCTAVE_MAX;
+      octaveDownBtn.disabled = octaveShift <= -OCTAVE_LIMIT;
+      octaveUpBtn.disabled = octaveShift >= OCTAVE_LIMIT;
       if (controller.playing) controller.restart();
     }
 
-    seqPlayBtn.addEventListener("click", async () => {
-      await Tone.start();
-      ensureSynth();
-      if (controller.playing) {
-        controller.pause();
-        if (sequencers.every((s) => !s.playing)) {
-          transport.stop();
-          playing = false;
-          setPlayBtnState(false);
-        }
-        return;
-      }
-      if (!playing) {
-        transport.bpm.value = tempo;
-        transport.start();
-        playing = true;
-        setPlayBtnState(true);
-      }
-      controller.play();
-    });
-    randomBtn.addEventListener("click", () => controller.randomize());
-    clearBtn.addEventListener("click", () => controller.resetAll());
+    seqPlayBtn.addEventListener("click", () => toggleLayer(controller));
+    randomBtn.addEventListener("click", () => withUndo("Notas nuevas.", [controller], (s) => s.randomize()));
+    clearBtn.addEventListener("click", () => withUndo("Notas borradas.", [controller], (s) => s.clear()));
 
     return controller;
   }
 
+  // El play de una capa: la suma o la saca; en pausa, arranca solo esa
+  async function toggleLayer(layer) {
+    await startAudio();
+    layer.ensureSynth?.();
+    if (playing && layer.playing) {
+      layer.pause();
+      if (layers().every((s) => !s.playing)) setPlaying(false, { stop: true });
+    } else {
+      if (!playing) layers().forEach((s) => s !== layer && s.pause());
+      layer.play();
+      if (!playing) setPlaying(true);
+    }
+    layers().forEach((s) => s.paintPlay());
+  }
+
+  // Lo que el grabador necesita de esta página (ver secuenciador-ambient.js)
+  const ambientHost = {
+    Tone,
+    levelToDb,
+    master: ensureMasterVolume,
+    isPlaying: () => playing,
+    hasActiveLayers: () => playing || sequencers.some((s) => s.playing),
+    hush() { pauseAll(); announceAudio(); },
+    toggle: (layer) => toggleLayer(layer),
+    refresh() {
+      if (playing && layers().every((s) => !s.playing)) setPlaying(false, { stop: true });
+      layers().forEach((s) => s.paintPlay());
+    },
+    undo,
+  };
+
   // --- Terrarios: ‹ TR01 › recorre los de Colección y da la vuelta ---
-  let currentIndex = -1;
 
   function stopEverything() {
-    if (playing) {
-      transport.stop();
-      playing = false;
-      setPlayBtnState(false);
-    }
+    setPlaying(false, { stop: true });
     sequencers.forEach((s) => {
       s.pause();
       s.disposeSynth();
     });
+    ambient?.dispose();
   }
 
   function loadTerrario(index) {
     if (index === currentIndex) return;
     const terrario = terrarios[index];
+    dismissUndo();
+    saveNow();
     stopEverything();
     currentIndex = index;
     sequencersEl.innerHTML = "";
     sequencers = plantsFor(terrario).map(createSequencer);
+    originals = sequencers.map((s) => s.getState());
+    const saved = data.terrarios[terrario.id];
+    if (saved) sequencers.forEach((layer, i) => layer.setState(cleanLayer(saved.layers?.[i], originals[i])));
+    ambient = createAmbient({
+      ...ambientHost,
+      save(state) {
+        if (terrarios[currentIndex] === terrario) saveNow();
+        else {   // terminó de guardarse después de pasar a otro terrario
+          data.terrarios[terrario.id] = { layers: data.terrarios[terrario.id]?.layers ?? [], ambient: state };
+          writeData();
+        }
+      },
+    }, cleanAmbient(saved?.ambient));
+    sequencersEl.append(ambient.el);
+    ambient.paintPlay();
+    ambient.restore();
     terrarioImage.src = terrario.photo ?? "";
     terrarioImage.alt = `Terrario ${codeOf(terrario)}`;
     terrarioCurrent.textContent = codeOf(terrario);
@@ -777,44 +1102,38 @@ export async function render(root) {
 
   const masterVolumeKnob = createKnob({
     min: 0,
-    max: MASTER_VOLUME_MAX,
-    defaultValue: MASTER_VOLUME_DEFAULT,
+    max: LEVEL_MAX,
+    defaultValue: masterLevel,
     ariaLabel: "Volumen master",
     extraClass: "secuenciador__volume-knob--lg",
     formatTitle: (value) => `Volumen master: ${value}/5`,
     onChange: (value) => {
       masterLevel = value;
-      if (masterVolumeNode) masterVolumeNode.volume.value = levelToDb(value, MASTER_VOLUME_MAX);
+      if (masterVolumeNode) masterVolumeNode.volume.value = levelToDb(value, LEVEL_MAX);
     },
   });
   masterVolumeEl.prepend(masterVolumeKnob.el);
 
   // --- Play general: arranca o para las tres plantas ---
   playBtn.addEventListener("click", async () => {
-    await Tone.start();
+    await startAudio();
     sequencers.forEach((s) => s.ensureSynth());
-    if (playing) {
-      transport.stop();
-      sequencers.forEach((s) => s.pause());
-      playing = false;
-      setPlayBtnState(false);
-      return;
+    if (playing) setPlaying(false);
+    else {
+      if (layers().every((s) => !s.playing)) layers().forEach((s) => s.play());
+      setPlaying(true);
     }
-    transport.bpm.value = tempo;
-    sequencers.forEach((s) => s.play());
-    transport.start();
-    playing = true;
-    setPlayBtnState(true);
+    layers().forEach((s) => s.paintPlay());
   });
 
-  // --- Tempo: arrastrar arriba/abajo o flechas, de a 10 bpm ---
+  // --- Tempo: arrastrar arriba/abajo o flechas, de a 1 bpm ---
   function setTempo(value) {
-    const snapped = Math.round(value / TEMPO_STEP) * TEMPO_STEP;
-    tempo = Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, snapped));
+    tempo = Math.min(TEMPO_MAX, Math.max(TEMPO_MIN, Math.round(value)));
     tempoEl.innerHTML = `<span class="secuenciador__tempo-value">${tempo}</span>bpm`;
     tempoEl.setAttribute("aria-valuenow", String(tempo));
     tempoEl.setAttribute("aria-valuetext", `${tempo} bpm`);
-    if (playing) transport.bpm.value = tempo;
+    transport.bpm.value = tempo;
+    sequencers.forEach((s) => s.syncEcho());
   }
   let dragStartY = null;
   let dragStartTempo = tempo;
@@ -826,7 +1145,7 @@ export async function render(root) {
   });
   tempoEl.addEventListener("pointermove", (e) => {
     if (dragStartY === null) return;
-    setTempo(dragStartTempo + Math.round((dragStartY - e.clientY) / DRAG_PIXELS_PER_STEP) * TEMPO_STEP);
+    setTempo(dragStartTempo + (dragStartY - e.clientY) / DRAG_PIXELS_PER_BPM);
   });
   const endTempoDrag = (e) => {
     if (dragStartY === null) return;
@@ -837,15 +1156,26 @@ export async function render(root) {
   tempoEl.addEventListener("pointerup", endTempoDrag);
   tempoEl.addEventListener("pointercancel", endTempoDrag);
   tempoEl.addEventListener("keydown", (e) => {
-    if (e.key === "ArrowUp") { e.preventDefault(); setTempo(tempo + TEMPO_STEP); }
-    else if (e.key === "ArrowDown") { e.preventDefault(); setTempo(tempo - TEMPO_STEP); }
+    if (e.key === "ArrowUp") { e.preventDefault(); setTempo(tempo + 1); }
+    else if (e.key === "ArrowDown") { e.preventDefault(); setTempo(tempo - 1); }
   });
 
-  $("[data-random-all]").addEventListener("click", () => sequencers.forEach((s) => s.randomize()));
-  $("[data-clear-all]").addEventListener("click", () => sequencers.forEach((s) => s.resetAll()));
+  $("[data-random-all]").addEventListener("click", () => withUndo("Notas nuevas en las tres capas.", sequencers, (s) => s.randomize()));
+  $("[data-clear-all]").addEventListener("click", () => withUndo("Notas borradas en las tres capas.", sequencers, (s) => s.clear()));
+  const onOtherAudio = ({ detail }) => {
+    if (detail.from === "secuenciador") return;
+    ambient.finishRecording();
+    pauseAll();
+  };
+  window.addEventListener("filotaxia:audio", onOtherAudio);
+  window.addEventListener("pagehide", saveNow);
 
-  // Al salir: para el sonido y desarma todo lo de Tone.js
+  // Al salir: guarda, para el sonido y desarma todo lo de Tone.js
   return () => {
+    window.removeEventListener("filotaxia:audio", onOtherAudio);
+    window.removeEventListener("pagehide", saveNow);
+    dismissUndo();
+    saveNow();
     stopEverything();
     transport.cancel();
     reverb?.dispose();
