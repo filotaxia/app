@@ -4,6 +4,7 @@
 
 /* La página "Experimento" de filotaxia.com (css/pages/experimento.css),
    con las medidas de la web en el celular (allá 1rem = 20px) pasadas a px.
+   Encima, las mejoras de 2026 (docs/superpowers/specs/2026-12-21-secuenciador-design.md).
    Los espacios entre bloques suman los márgenes de la web y los huecos de su
    grilla (10px arriba y abajo de cada bloque). Colores por alias, para que
    siga al tema: negro → --color-text, blanco → --color-bg, gris de fondo →
@@ -89,6 +90,8 @@
     color: var(--color-text-faint);
     cursor: pointer;
     transition: color 0.15s ease;
+    min-width: 44px;
+    min-height: 44px;
 }
 
 .secuenciador__terrario-chevron svg {
@@ -109,7 +112,7 @@
     flex-wrap: wrap;
     align-items: center;
     justify-content: center;
-    gap: 20px;
+    gap: 4px;
     margin-bottom: var(--spacing-3xl);   /* en la web, 76px */
 }
 
@@ -126,18 +129,13 @@
 }
 
 .secuenciador__icon-btn svg {
-    width: 14px;
-    height: 14px;
+    width: 18px;
+    height: 18px;
 }
 
 .secuenciador__play {
     gap: 8px;
     color: var(--color-text);
-}
-
-.secuenciador__play svg {
-    width: 20px;
-    height: 20px;
 }
 
 .secuenciador__play-label {
@@ -158,9 +156,9 @@
 }
 
 .secuenciador__tempo {
-    min-width: 64px;
+    min-width: 72px;
     border-bottom: 1px dashed var(--color-line);
-    font-size: 14px;
+    font-size: 16px;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0;
     color: var(--color-text);
@@ -169,6 +167,9 @@
     user-select: none;
     touch-action: none;
     outline: none;
+    padding: 12px 0;
+    margin: 0 8px;
+    text-align: center;
 }
 
 .secuenciador__tempo-value {
@@ -235,10 +236,11 @@
 .secuenciador__seq-header {
     display: flex;
     flex-wrap: wrap;
-    align-items: center;
+    align-items: stretch;
     justify-content: space-between;
-    gap: 10px;
-    margin-bottom: 10px;
+    gap: 2px;
+    margin-bottom: 4px;
+    flex-direction: column;
 }
 
 .secuenciador__seq-title {
@@ -257,7 +259,8 @@
 .secuenciador__seq-toolbar {
     display: flex;
     align-items: center;
-    gap: 10px;
+    gap: 4px;
+    margin-left: -12px;
 }
 
 .secuenciador__seq-play {
@@ -271,6 +274,7 @@
 .secuenciador__channel-volume {
     display: flex;
     align-items: center;
+    margin-left: auto;
 }
 
 /* La barra de largo, la grilla y el panel comparten el fondo gris */
@@ -291,8 +295,8 @@
     display: flex;
     flex-direction: column;
     gap: 2px;
-    margin-bottom: 4px;
-    padding: 10px 24px;
+    margin-bottom: 0;
+    padding: 12px 12px 4px;
 }
 
 .secuenciador__length-labels-track {
@@ -313,6 +317,7 @@
     user-select: none;
     touch-action: none;
     outline: none;
+    padding: 12px 0;
 }
 
 .secuenciador__length-track {
@@ -326,6 +331,7 @@
     flex: 1;
     background-color: var(--color-text-faint);
     transition: background-color 0.08s ease;
+    position: relative;
 }
 
 .secuenciador__length-segment.secuenciador__cell--group-start {
@@ -342,7 +348,10 @@
     display: flex;
     flex-direction: column;
     gap: 4px;
-    padding: 24px;
+    padding: 8px 12px 4px;
+    touch-action: pan-y;
+    -webkit-user-select: none;
+    user-select: none;
 }
 
 .secuenciador__row {
@@ -373,11 +382,14 @@
 
 .secuenciador__cell {
     flex: 1;
-    height: 18px;
+    height: 40px;
     border: 1px solid transparent;
     background-color: var(--color-bg);
     cursor: pointer;
     transition: background-color 0.08s ease;
+    min-width: 0;
+    padding: 0;
+    border-radius: 0;
 }
 
 .secuenciador__cell.secuenciador__cell--group-start {
@@ -414,7 +426,7 @@
     flex: 1;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
+    gap: 0;
     padding-top: 4px;
 }
 
@@ -425,9 +437,9 @@
 .secuenciador__volume-knob {
     position: relative;
     width: 100%;
-    max-width: 28px;
+    max-width: 32px;
     aspect-ratio: 1;
-    cursor: pointer;
+    cursor: ns-resize;
     -webkit-user-select: none;
     user-select: none;
     touch-action: none;
@@ -465,19 +477,20 @@
     display: flex;
     align-items: center;
     justify-content: center;
-    font-size: 9px;
+    font-size: 11px;
     font-variant-numeric: tabular-nums;
     color: var(--color-text);
     pointer-events: none;
 }
 
 .secuenciador__volume-knob--lg {
-    width: 20px;
-    height: 20px;
+    width: 44px;
+    height: 44px;
+    max-width: none;
 }
 
 .secuenciador__volume-knob--lg .secuenciador__volume-knob-value {
-    font-size: 6px;
+    font-size: 12px;
 }
 
 .secuenciador__volume-led {
@@ -500,9 +513,10 @@
     display: flex;
     flex-wrap: wrap;
     flex-shrink: 0;
-    gap: 12px 28px;
-    padding: 18px 16px;
+    gap: 16px 12px;
+    padding: 16px 12px;
     border-top: 1px solid var(--color-line);
+    justify-content: space-between;
 }
 
 .secuenciador__panel-field {
@@ -519,17 +533,18 @@
 }
 
 .secuenciador__panel-select {
-    padding: 4px 6px;
+    padding: 0 12px;
     border: 1px solid var(--color-line);
     border-radius: 0;
     background-color: var(--color-bg);
     font-family: inherit;
-    font-size: 14px;
+    font-size: 16px;
     color: var(--color-text);
     cursor: pointer;
     outline: none;
     -webkit-appearance: none;
     appearance: none;
+    min-height: 44px;
 }
 
 .secuenciador__panel-select:focus-visible {
@@ -539,11 +554,15 @@
 .secuenciador__panel-stepper {
     display: flex;
     align-items: center;
-    gap: 8px;
+    gap: 0;
+    box-sizing: border-box;
+    height: 44px;
+    border: 1px solid var(--color-line);
+    background: var(--color-bg);
 }
 
 .secuenciador__panel-stepper-btn {
-    font-size: 16px;
+    font-size: 20px;
     line-height: 1;
 }
 
@@ -555,13 +574,513 @@
 
 .secuenciador__panel-stepper-value {
     min-width: 22px;
-    font-size: 14px;
+    font-size: 16px;
     font-variant-numeric: tabular-nums;
     letter-spacing: 0.02em;
     text-align: center;
     color: var(--color-text);
 }
 
+
+/* --- Transporte y botones de capa: 44px --- */
+.secuenciador__icon-btn,
+.secuenciador__global-random {
+    min-width: 44px;
+    min-height: 44px;
+    justify-content: center;
+}
+
+.secuenciador__transport .secuenciador__play {
+    padding: 0 8px;
+}
+
+.secuenciador__mute {
+    color: var(--color-text);
+}
+
+.secuenciador__mute .secuenciador__mute-off,
+.secuenciador__mute[aria-pressed="true"] .secuenciador__mute-on {
+    display: none;
+}
+
+.secuenciador__mute[aria-pressed="true"] .secuenciador__mute-off {
+    display: inline;
+}
+
+.secuenciador__seq.is-muted .secuenciador__grid {
+    opacity: 0.4;
+}
+
+
+/* --- Perillas grandes: 44px de área, 36 de dibujo --- */
+.secuenciador__volume-knob--lg .secuenciador__volume-knob-dial {
+    inset: 4px;
+}
+
+.secuenciador__volume-knob.secuenciador__volume-knob--lg {
+    max-width: none;
+}
+
+
+/* --- Números de la barra, páginas y pasos --- */
+/* El número de cada step, muy sutil, debajo de su segmento */
+.secuenciador__length-segment::after {
+    content: attr(data-step);
+    position: absolute;
+    top: calc(100% + 4px);
+    left: 0;
+    right: 0;
+    font-size: 9px;
+    line-height: 10px;
+    text-align: center;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+    pointer-events: none;
+}
+
+.secuenciador__block {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+}
+
+/* Más de 8 pasos en el celular: dos páginas, con las líneas finas del
+   Manifiesto. Negra, la que se ve; gris, la otra mientras suena */
+.secuenciador__pages {
+    display: flex;
+    gap: 4px;
+    padding: 0 12px;
+}
+
+.secuenciador__pages[hidden] {
+    display: none;
+}
+
+/* Arriba de todo: 44px para tocarla, y enseguida la barra de largo */
+.secuenciador__pages:not([hidden]) + .secuenciador__length-bar {
+    padding-top: 0;
+}
+
+.secuenciador__pages:not([hidden]) + .secuenciador__length-bar .secuenciador__length-track-row {
+    padding-top: 0;
+}
+
+/* En la barra, los steps de la página que no se ve, atenuados; los que no se
+   usan, todavía más */
+.secuenciador__pages[data-page="0"]:not([hidden]) + .secuenciador__length-bar .secuenciador__length-segment:nth-child(n + 9),
+.secuenciador__pages[data-page="1"]:not([hidden]) + .secuenciador__length-bar .secuenciador__length-segment:nth-child(-n + 8) {
+    opacity: 0.45;
+}
+
+.secuenciador__pages:not([hidden]) + .secuenciador__length-bar .secuenciador__length-track .secuenciador__length-segment.secuenciador__cell--inactive {
+    opacity: 0.2;
+}
+
+.secuenciador__pages button {
+    display: flex;
+    align-items: flex-start;
+    flex: 1;
+    height: 44px;
+    padding: 26px 0 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+.secuenciador__page-line {
+    flex: 1;
+    height: 2px;
+    border-radius: 999px;
+    background: var(--color-line);
+    transition: background-color 0.15s ease;
+}
+
+.secuenciador__pages .is-sounding .secuenciador__page-line {
+    background: var(--color-text-faint);
+}
+
+.secuenciador__pages [aria-pressed="true"] .secuenciador__page-line {
+    background: var(--color-text);
+}
+
+
+/* --- Ambiente: el grabador --- */
+.secuenciador__ambient-body {
+    gap: 12px;
+    padding: 16px 12px 12px;
+}
+
+.secuenciador__ambient-wave {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+    height: 72px;
+}
+
+.secuenciador__ambient-wave span {
+    flex: 1;
+    height: 4%;
+    min-height: 2px;
+    background: var(--color-text-faint);
+}
+
+.secuenciador__ambient.is-empty .secuenciador__ambient-wave span {
+    background: var(--color-line);
+}
+
+.secuenciador__ambient-wave .is-past {
+    background: var(--color-text);
+}
+
+.secuenciador__ambient.is-muted .secuenciador__ambient-wave {
+    opacity: 0.4;
+}
+
+.secuenciador__ambient-hint {
+    margin: 0;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-text-muted);
+}
+
+.secuenciador__ambient-hint[hidden] {
+    display: none;
+}
+
+.secuenciador__ambient-actions {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.secuenciador__ambient-time {
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+}
+
+.secuenciador__ambient-rec {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 44px;
+    padding: 0 20px;
+    border: none;
+    border-radius: 0;
+    background: var(--color-inverse-surface);
+    color: var(--color-inverse-text);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.secuenciador__ambient-rec::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.is-recording .secuenciador__ambient-rec::before {
+    border-radius: 0;
+    animation: secuenciador-blink 0.8s ease-in-out infinite alternate;
+}
+
+.secuenciador__ambient button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+/* El punto de cada paso: lleno = prendido, vacío = apagado, negro = suena */
+.secuenciador__step-toggle {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 100%;
+    height: 44px;
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+.secuenciador__step-toggle .secuenciador__volume-led {
+    width: 10px;
+    height: 10px;
+    border-color: var(--color-text-faint);
+    background-color: var(--color-text-faint);
+}
+
+.secuenciador__step-toggle .secuenciador__volume-led.is-active {
+    border-color: var(--color-text);
+    background-color: var(--color-text);
+    transform: scale(1.4);
+}
+
+.secuenciador__step-toggle[aria-pressed="false"] .secuenciador__volume-led {
+    background-color: transparent;
+}
+
+.is-step-off .secuenciador__volume-knob,
+.secuenciador__cell.is-step-off:not(.secuenciador__cell--inactive) {
+    opacity: 0.35;
+}
+
+.is-split[data-page="0"] .secuenciador__block:nth-child(2),
+.is-split[data-page="1"] .secuenciador__block:nth-child(1) {
+    display: none;
+}
+
+.secuenciador__cell.is-sounding {
+    background-color: var(--color-line);
+}
+
+.secuenciador__cell--active.is-sounding {
+    background-color: var(--color-text-faint);
+}
+
+
+/* --- Panel: una fila debajo de la grilla, con los efectos a la derecha --- */
+.secuenciador__panel-stepper .secuenciador__panel-stepper-btn {
+    min-height: 42px;
+}
+
+.secuenciador__fold-btn {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    width: 100%;
+    min-height: 48px;
+    padding: 0 12px;
+    border: none;
+    border-top: 1px solid var(--color-line);
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    color: var(--color-text);
+    cursor: pointer;
+}
+
+.secuenciador__fold-btn .secuenciador__fold-icon {
+    width: 15px;
+    height: 15px;
+}
+
+.secuenciador__fold-btn svg:last-child {
+    width: 18px;
+    height: 18px;
+    transform: rotate(90deg);
+    transition: transform 0.25s ease;
+}
+
+.secuenciador__fold-btn[aria-expanded="true"] svg:last-child {
+    transform: rotate(-90deg);
+}
+
+.secuenciador__fold {
+    display: grid;
+    grid-template-rows: 0fr;
+    transition: grid-template-rows 0.25s ease;
+}
+
+.secuenciador__fold.is-open {
+    grid-template-rows: 1fr;
+}
+
+.secuenciador__fold .secuenciador__seq-panel {
+    min-height: 0;
+    overflow: hidden;
+    border-top: none;
+    padding-block: 0;
+}
+
+.secuenciador__fold .secuenciador__seq-panel::before,
+.secuenciador__fold .secuenciador__seq-panel::after {
+    content: "";
+    width: 100%;
+    height: 0;
+}
+
+.secuenciador__fx {
+    display: flex;
+    justify-content: space-between;
+    width: 100%;
+}
+
+.secuenciador__fx-field {
+    align-items: center;
+}
+
+.secuenciador__fx-field.is-off {
+    opacity: 0.55;
+}
+
+
+/* --- LFO: la onda con Map, rate y depth --- */
+.secuenciador__lfo {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    width: 100%;
+}
+
+.secuenciador__lfo-screen {
+    position: relative;
+    flex: 1;
+    min-width: 0;
+    height: 96px;
+    background: var(--color-inverse-surface);
+    color: var(--color-inverse-text);
+}
+
+.secuenciador__lfo-screen svg {
+    position: absolute;
+    inset: 40px 0 8px;
+    width: 100%;
+    height: 48px;
+}
+
+.secuenciador__lfo-screen path {
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.5;
+    vector-effect: non-scaling-stroke;
+}
+
+.secuenciador__lfo-screen button {
+    position: absolute;
+    top: 0;
+    height: 44px;
+    border: none;
+    background: none;
+    font: inherit;
+    font-size: 14px;
+    color: inherit;
+    cursor: pointer;
+}
+
+.secuenciador__lfo-map {
+    left: 0;
+    padding: 0 12px;
+}
+
+.secuenciador__lfo-screen .secuenciador__lfo-unmap {
+    right: 0;
+    width: 44px;
+    font-size: 18px;
+}
+
+.secuenciador__lfo-screen [hidden],
+.secuenciador__lfo-dot[hidden] {
+    display: none;
+}
+
+.secuenciador__lfo-map::before {
+    content: "";
+    display: inline-block;
+    width: 8px;
+    height: 8px;
+    margin-right: 8px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+}
+
+.secuenciador__lfo:not(.is-off) .secuenciador__lfo-map::before,
+.is-mapping .secuenciador__lfo-map::before {
+    background: currentColor;
+}
+
+.is-mapping .secuenciador__lfo-map::before {
+    animation: secuenciador-blink 0.8s ease-in-out infinite alternate;
+}
+
+@keyframes secuenciador-blink {
+    to {
+        opacity: 0.2;
+    }
+}
+
+.secuenciador__lfo.is-off path {
+    opacity: 0.4;
+}
+
+.secuenciador__lfo-dot {
+    position: absolute;
+    width: 8px;
+    height: 8px;
+    margin: -4px 0 0 -4px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+/* Mientras se mapea: lo que se puede elegir, con borde punteado */
+[data-map] {
+    position: relative;
+}
+
+.is-mapping [data-map] {
+    outline: 1px dashed var(--color-text);
+    outline-offset: 2px;
+    cursor: pointer;
+    opacity: 1;
+}
+
+.is-mapping .secuenciador__grid,
+.is-mapping .secuenciador__lfo .secuenciador__fx-field {
+    opacity: 0.35;
+}
+
+/* El control asignado lleva un punto */
+[data-map].is-mapped::after {
+    content: "";
+    position: absolute;
+    top: -4px;
+    right: 0;
+    width: 6px;
+    height: 6px;
+    border-radius: 50%;
+    background: var(--color-text);
+}
+
+.secuenciador__fx-field.is-mapped {
+    opacity: 1;
+}
+
+.secuenciador__panel-field.is-mapped::after {
+    display: none;
+}
+
+.is-mapped .secuenciador__panel-label {
+    position: relative;
+    align-self: flex-start;
+    color: var(--color-text);
+}
+
+.secuenciador__fx-field.is-mapped .secuenciador__panel-label {
+    align-self: center;
+}
+
+.is-mapped .secuenciador__panel-label::after {
+    content: "";
+    position: absolute;
+    top: 0;
+    left: calc(100% + 2px);
+    width: 5px;
+    height: 5px;
+    border-radius: 50%;
+    background: var(--color-text);
+}
+
+/* Lo que mueve el LFO se marca en negro */
+.secuenciador__volume-knob.is-mod .secuenciador__volume-knob-dial {
+    background: conic-gradient(from 225deg, var(--color-text) 0deg, var(--color-text) calc(var(--volume-pct, 0) * 270deg), var(--color-line) calc(var(--volume-pct, 0) * 270deg), var(--color-line) 270deg, transparent 270deg, transparent 360deg);
+}
+
+.secuenciador__fx-field:has(.is-mod) {
+    opacity: 1;
+}
 
 .secuenciador__error {
     font-size: 15px;
@@ -609,7 +1128,7 @@ RESPONSIVE
     }
 }
 
-/* Pantallas grandes: como la web en compu, el panel al costado y los
+/* Pantallas grandes: los efectos a la derecha de Octave, y los
    textos de Aleatorio / Borrar / Master a la vista */
 @media (min-width: 768px) {
     .secuenciador__global-random span,
@@ -626,22 +1145,40 @@ RESPONSIVE
     }
 
     .secuenciador__seq-body {
-        flex-direction: row;
+        flex-direction: column;
         align-items: stretch;
     }
 
     .secuenciador__seq-panel {
-        flex-direction: column;
-        flex-wrap: nowrap;
-        justify-content: center;
-        width: 120px;
-        gap: 11px;
-        padding: 14px 13px;
+        flex-direction: row;
+        flex-wrap: wrap;
+        justify-content: flex-start;
+        width: 100%;
+        gap: 16px;
         border-top: none;
-        border-left: 1px solid var(--color-line);
+        border-left: none;
     }
 
     .secuenciador__cell {
-        height: 19px;
+        height: 40px;
+    }
+
+    .secuenciador__seq-header {
+        flex-direction: row;
+        align-items: center;
+    }
+
+    .secuenciador__channel-volume {
+        margin-left: 0;
+    }
+
+    .secuenciador__lfo {
+        gap: 16px;
+    }
+
+    .secuenciador__fx {
+        width: auto;
+        gap: 4px;
+        margin-left: auto;
     }
 }

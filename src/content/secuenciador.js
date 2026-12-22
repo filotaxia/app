@@ -16,7 +16,7 @@
 export const SEQUENCER_TEXT = {
   title: "Explorá cómo suena la conversación entre los elementos de un terrario.",
   // El <strong> va aparte para poder marcarlo en negrita
-  leadBefore: "Cada terrario de Filotaxia genera su propia pieza a partir de microfluctuaciones eléctricas reales. Esto es una demostración: seis notas dentro de una escala posible, para que puedas ",
+  leadBefore: "Cada terrario de Filotaxia genera su propia pieza a partir de microfluctuaciones eléctricas reales. Esto es una demostración: cinco notas dentro de una escala posible, para que puedas ",
   leadStrong: "tocar, combinar y escuchar",
   leadAfter: " antes de tener tu propio terrario.",
 };

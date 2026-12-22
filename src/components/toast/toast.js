@@ -6,19 +6,36 @@
 //
 //   toast("Las Flechas se sumó a tu colección");
 
-const DURATION = 2600;
+//   toast("Notas borradas.", { action: "Deshacer", onAction: () => … });
+//
+// Con un botón dura más, para llegar a tocarlo. Devuelve una función para
+// sacarlo antes de tiempo.
 
-export function toast(message) {
+const DURATION = 2600;
+const DURATION_ACTION = 6000;
+
+export function toast(message, { action, onAction } = {}) {
   const region = document.querySelector("[data-toast-region]");
-  if (!region) return;
+  if (!region) return () => {};
 
   const item = document.createElement("p");
   item.className = "toast";
   item.textContent = message;
-  region.appendChild(item);
 
-  setTimeout(() => {
+  const dismiss = () => {
     item.classList.add("is-leaving");
     setTimeout(() => item.remove(), 300);
-  }, DURATION);
+  };
+  if (action) {
+    item.classList.add("toast--action");
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "toast__action";
+    button.textContent = action;
+    button.addEventListener("click", () => { onAction(); dismiss(); }, { once: true });
+    item.append(button);
+  }
+  region.appendChild(item);
+  setTimeout(dismiss, action ? DURATION_ACTION : DURATION);
+  return dismiss;
 }

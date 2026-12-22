@@ -2,7 +2,8 @@
    Store — Photos
    ============================================ */
 
-// Adaptador de fotos sobre IndexedDB (las fotos de la Bitácora).
+// Adaptador de archivos sobre IndexedDB: las fotos de la Bitácora y las
+// grabaciones de ambiente del Secuenciador (store/secuenciador.js).
 //
 // Es el ÚNICO archivo de la app que toca IndexedDB. localStorage guarda
 // unos 5 MB en total y solo texto: no entran fotos. IndexedDB guarda
@@ -10,6 +11,7 @@
 //
 //   const id = await savePhoto(blob)
 //   const url = await photoURL(id)    → "blob:…" para un <img> (o null si no está)
+//   const blob = await photoBlob(id) → el archivo (o null si no está)
 //   URL.revokeObjectURL(url)          → al salir de la pantalla, para liberar memoria
 //   await deletePhoto(id)
 
@@ -44,8 +46,12 @@ export async function savePhoto(blob) {
   return id;
 }
 
+export async function photoBlob(id) {
+  return (await run("readonly", (store) => store.get(id))) ?? null;
+}
+
 export async function photoURL(id) {
-  const blob = await run("readonly", (store) => store.get(id));
+  const blob = await photoBlob(id);
   return blob ? URL.createObjectURL(blob) : null;
 }
 

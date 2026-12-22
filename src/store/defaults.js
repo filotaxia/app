@@ -19,6 +19,8 @@
 //                    { ubicado, escuchado, cuidado } (ver store/journey.js)
 //   manifiesto_seen  true cuando ya vio (o salteó) el Manifiesto del primer escaneo
 //   manifiesto_quote índice de la última cita que mostró el Manifiesto (content/citas.js)
+//   sequencer        cómo quedó el Secuenciador: { tempo, master, terrarios } (store/secuenciador.js;
+//                    las grabaciones van aparte, en IndexedDB)
 //   catalog          la última copia del catálogo bajada de Supabase: { rows, fetched_at }
 //                    (store/catalog.js; así la app abre sin red)
 //   admin_session    solo en el panel (/admin/): la sesión del admin que entró
@@ -33,6 +35,7 @@ export const DEFAULTS = {
   journey: {},
   manifiesto_seen: false,
   manifiesto_quote: null,
+  sequencer: { tempo: 150, master: 4, terrarios: {} },
   catalog: null,
   admin_session: null,
 };
