@@ -89,6 +89,88 @@
     outline-offset: 2px;
 }
 
+/* --- El marcador: deja solo los favoritos; lleno cuando se ven solo esos --- */
+.favorites-filter {
+    flex: none;
+    display: grid;
+    place-items: center;
+    width: var(--size-tap);
+    height: var(--size-tap);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.favorites-filter svg {
+    width: 18px;
+    height: 18px;
+}
+
+.favorites-filter[aria-pressed="true"] svg {
+    fill: currentColor;
+}
+
+/* --- El + de cada terrario: pasa a − cuando está agregado a favoritos --- */
+.favorite-btn {
+    display: grid;
+    place-items: center;
+    width: var(--size-tap);
+    height: var(--size-tap);
+    padding: 0;
+    border: 0;
+    background: none;
+    color: var(--color-text);
+    cursor: pointer;
+    -webkit-tap-highlight-color: transparent;
+}
+
+.favorite-btn svg {
+    width: 18px;
+    height: 18px;
+    transition: transform var(--transition-fast);
+}
+
+.favorite-btn:active svg {
+    transform: scale(0.85);
+}
+
+/* La línea vertical se achica hasta desaparecer: el + queda en − */
+.favorite-btn path:last-child {
+    transform-origin: center;
+    transition: transform var(--transition-fast);
+}
+
+.favorite-btn[aria-pressed="true"] path:last-child {
+    transform: scaleY(0);
+}
+
+.collection__item {
+    position: relative;
+}
+
+/* En la galería, justo antes de la flecha ↗ (22px), centrado con el renglón
+   del código (28px) */
+.collection .favorite-btn {
+    position: absolute;
+    right: 22px;
+    bottom: calc((28px - var(--size-tap)) / 2);
+}
+
+/* En la lista, justo antes de la flecha › */
+.collection-list .favorite-btn {
+    position: absolute;
+    top: calc(50% - var(--size-tap) / 2);
+    right: calc(var(--spacing-md) + 32px);
+}
+
+.collection-empty {
+    margin-top: var(--spacing-xl);
+    color: var(--color-text-muted);
+}
+
 /* --- Galería: una columna (3 desde 640): foto cuadrada a todo el ancho,
    el dato chico (la duración de la pieza) y el código
    del terrario ("TR01") debajo. Todos se pueden abrir. --- */
