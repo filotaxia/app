@@ -10,3 +10,6 @@ inspo/
 # Capturas de pantalla para Figma (se regeneran): no se suben
 screens/
 .reanimate/
+
+# El video para redes (22 MB): se genera con node video/render.mjs
+video/horizonte.mp4

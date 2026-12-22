@@ -32,19 +32,23 @@
     color: var(--color-text-muted);
 }
 
+/* Sin gap: el aire que se ve entre los dos (15px, lo que mide el punto) es el
+   del área tocable del punto */
 .collection-head__tools {
     display: flex;
     align-items: center;
-    gap: var(--spacing-xs);
 }
 
-/* --- El interruptor: una pastilla negra (siempre, como el punto de Ajustes
-   de al lado) con dos íconos (galería a la izquierda, lista a la derecha) y
-   el círculo blanco detrás del que está elegido. Prendido = lista --- */
+/* --- El interruptor galería / lista: pista gris y perilla blanca alargada,
+   sin íconos, del mismo alto que el punto de Ajustes de al lado (15px; el
+   área que se toca es de 44). A la izquierda, galería; a la derecha
+   (prendido), lista --- */
 .view-toggle {
     position: relative;
     display: inline-flex;
     align-items: center;
+    justify-content: flex-end;
+    min-width: var(--size-tap);
     height: var(--size-tap);
     cursor: pointer;
     -webkit-tap-highlight-color: transparent;
@@ -59,54 +63,25 @@
 
 .view-toggle__track {
     position: relative;
-    width: 60px;
-    height: 30px;
+    width: 35px;
+    height: 15px;
     border-radius: 999px;
-    background: var(--color-text);
+    background: var(--color-toggle-track);
 }
 
 .view-toggle__thumb {
     position: absolute;
-    top: 3px;
-    left: 3px;
-    width: 24px;
-    height: 24px;
-    border-radius: 50%;
-    background: var(--color-bg);
+    top: 1px;
+    left: 1px;
+    width: 22px;
+    height: 13px;
+    border-radius: 999px;
+    background: var(--color-toggle-thumb);
     transition: transform 0.3s var(--ease-out);
 }
 
-/* Cada ícono, centrado donde se para el círculo (a la izquierda o a la derecha) */
-.view-toggle__icon {
-    position: absolute;
-    top: 8px;
-    width: 14px;
-    height: 14px;
-    stroke-width: 2;
-    transition: color 0.3s var(--ease-out);
-}
-
-.view-toggle__icon--grid {
-    left: 8px;
-    color: var(--color-text);
-}
-
-/* El que no está elegido queda sobre lo negro: claro y apagado */
-.view-toggle__icon--list {
-    right: 8px;
-    color: color-mix(in srgb, var(--color-bg) 60%, transparent);
-}
-
 .view-toggle input:checked + .view-toggle__track .view-toggle__thumb {
-    transform: translateX(30px);
-}
-
-.view-toggle input:checked + .view-toggle__track .view-toggle__icon--grid {
-    color: color-mix(in srgb, var(--color-bg) 60%, transparent);
-}
-
-.view-toggle input:checked + .view-toggle__track .view-toggle__icon--list {
-    color: var(--color-text);
+    transform: translateX(11px);
 }
 
 .view-toggle input:focus-visible + .view-toggle__track {
@@ -114,13 +89,13 @@
     outline-offset: 2px;
 }
 
-/* --- Galería: grilla de 2 columnas (3 desde 640): ilustración cuadrada,
+/* --- Galería: una columna (3 desde 640): foto cuadrada a todo el ancho,
    el dato chico (la duración de la pieza) y el código
    del terrario ("TR01") debajo. Todos se pueden abrir. --- */
 
 .collection {
     display: grid;
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: minmax(0, 1fr);
     gap: var(--spacing-xl) var(--spacing-lg);
     margin-top: var(--spacing-xl);   /* mismo espacio bajo el header que Formas/Guía */
 }
@@ -141,9 +116,23 @@
     }
 }
 
+/* Debajo de la foto: el código y, a la derecha de todo, la flecha ↗ */
+.collection__row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-top: var(--spacing-xs);
+}
+
+.collection__row .arrow {
+    font-size: 22px;
+}
+
+/* Grande, pero menos que el título de la pantalla (28px) */
 .collection__name {
-    font-size: var(--font-sm-size);
-    line-height: var(--font-sm-line);
+    font-size: 22px;
+    line-height: 28px;
+    letter-spacing: -0.4px;
     font-weight: var(--font-weight-medium);
 }
 

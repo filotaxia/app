@@ -51,14 +51,16 @@ const MORE = `<svg viewBox="0 0 24 24" width="11" height="11" fill="currentColor
 
 // interactive: el teléfono tiene algo que se toca (el botón de sonido), así
 // que no se oculta entero a los lectores de pantalla: solo sus partes de adorno
-export const storyPhone = (video) => ({
+// vertical: el video es 9:16 (el de la pantalla 4) y se ve desde arriba, sin
+// correrlo como a los cuadrados
+export const storyPhone = (video, { vertical = false } = {}) => ({
   loop: 1,
   moves: [],
   interactive: true,
   html: `
     <div class="onb-screen onb-story">
       <div class="onb-story__view" aria-hidden="true">
-        <video class="onb-story__video" src="${video}" muted loop playsinline autoplay></video>
+        <video class="onb-story__video${vertical ? " onb-story__video--vertical" : ""}" src="${video}" muted loop playsinline autoplay></video>
       </div>
       <div class="onb-story__top">
         <span class="onb-story__bar" aria-hidden="true"><span class="onb-story__fill"></span></span>
