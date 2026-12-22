@@ -32,10 +32,11 @@
     color: var(--color-text-muted);
 }
 
+/* Sin gap: el aire que se ve entre los dos (15px, lo que mide el punto) es el
+   del área tocable del punto */
 .collection-head__tools {
     display: flex;
     align-items: center;
-    gap: var(--spacing-xs);
 }
 
 /* --- El interruptor galería / lista: pista gris y perilla blanca alargada,
@@ -46,7 +47,7 @@
     position: relative;
     display: inline-flex;
     align-items: center;
-    justify-content: center;
+    justify-content: flex-end;
     min-width: var(--size-tap);
     height: var(--size-tap);
     cursor: pointer;
