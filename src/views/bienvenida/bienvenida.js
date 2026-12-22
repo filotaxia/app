@@ -7,8 +7,8 @@
 // Instagram (bienvenida-telefonos.js): (1) toda planta tiene actividad
 // eléctrica, (2) convertir una planta en instrumento no es nuevo (el
 // precedente de John Cage), (3) las plantas responden a estímulos de forma
-// medible (el de Miya Masaoka) y (4) un video propio del dueño (todavía
-// placeholder: ver PLACEHOLDER_VIDEO, más abajo). Las cuatro van dentro de
+// medible (el de Miya Masaoka) y (4) el video propio de Filotaxia
+// ("Horizonte", hecho con código: ver video/). Las cuatro van dentro de
 // un teléfono. Debajo, el título, la bajada en gris y un botón de texto
 // abajo ("Siguiente", y "Empezar" en la última). Al final, la pantalla de
 // bienvenida: un terrario grande arriba a la derecha, "Continuar con Google"
@@ -50,9 +50,8 @@ import { takeScanIntent } from "../../utils/scan-intent.js";
 export const title = "Bienvenida";
 export const nav = false;
 
-// Pantalla 4: placeholder hasta que esté el video propio (una grabación del
-// dueño) y su copy; mientras tanto, el de la capa Plantas
-const PLACEHOLDER_VIDEO = "src/assets/videos/capas/capa01-plantas.mp4";
+// Pantalla 4: "Horizonte", el video propio. Lo genera video/render.mjs
+const FILOTAXIA_VIDEO = "src/assets/videos/onboarding/capa-4.mp4";
 
 // phone: el teléfono de arriba (su pantalla y, si tiene, su coreografía)
 const SLIDES = [
@@ -74,12 +73,10 @@ const SLIDES = [
     sub: "Miya Masaoka tradujo esa respuesta en sonido, en tiempo real, con “Pieces for Plants”.",
     phone: MASAOKA_PHONE,
   },
-  // TODO: video definitivo (por ahora, el placeholder de la capa Plantas);
-  // reemplazar PLACEHOLDER_VIDEO cuando llegue.
   {
     title: "Cada terrario de Filotaxia tiene un registro propio.",
     sub: "La electricidad de la planta y el sustrato se registra y se convierte en sonido.",
-    phone: storyPhone(PLACEHOLDER_VIDEO),
+    phone: storyPhone(FILOTAXIA_VIDEO, { vertical: true }),
   },
 ];
 
