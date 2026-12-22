@@ -71,7 +71,11 @@
     /* --- Texto sobre fotos o videos (las capas del Manifiesto): blanco en
        los dos temas, con un velo oscuro suave debajo para que se lea --- */
     --color-on-media: var(--color-white);
+    --color-on-media-muted: rgba(255, 255, 255, 0.72);
+    --color-on-media-track: rgba(255, 255, 255, 0.3);
     --color-media-scrim: rgba(0, 0, 0, 0.3);
+    --color-media-scrim-soft: rgba(0, 0, 0, 0.1);
+    --color-media-scrim-strong: rgba(0, 0, 0, 0.82);   /* detrás de los controles del reproductor */
 
     /* Sin color de acento: como la web, todo es blanco, negro y grises */
 

@@ -122,16 +122,15 @@ const photo = (options, move = 0.03) => (x, t) => {
 const black = () => { ctx.fillStyle = "#000"; ctx.fillRect(0, 0, W, H); };
 
 // La planta hecha de puntos: se sueltan del horizonte y suben
-let dots = null;
-function buildDots() {
-  const source = scene.draw({ ground: HOJAS, plant: P_GRANDE, look: "gris", gain: 1.5 });
+function buildDots(ground, plant) {
+  const source = scene.draw({ ground, plant, look: "gris", gain: 1.5 });
   const flat = document.createElement("canvas");
   flat.width = W; flat.height = H;
   const c = flat.getContext("2d");
   c.drawImage(source, 0, 0);
   const { data } = c.getImageData(0, 0, W, H);
   const rand = random(7);
-  dots = [];
+  const dots = [];
   for (let y = 0; y < H; y += 6) for (let x = 0; x < W; x += 6) {
     const px = Math.floor(x + rand() * 7), py = Math.floor(y + rand() * 7);
     if (px >= W || py >= H) continue;
@@ -139,22 +138,26 @@ function buildDots() {
     if (l < 0.1 || rand() > 0.5 + l) continue;
     dots.push({ x: px, y: py, l, a: rand() * 6.28, v: rand(), late: rand() });
   }
+  return dots;
 }
-function points(x) {
-  if (!dots) buildDots();
-  black();
-  ctx.fillStyle = WHITE;
-  for (const d of dots) {
-    // primero se sueltan los de arriba
-    const go = clamp((x - 0.3 - 0.3 * clamp((d.y - 200) / 1400) - 0.12 * d.late) / 0.5) ** 2;
-    const px = d.x + Math.cos(d.a + x * 3) * go * 170 * d.v;
-    const py = d.y - go * (260 + 620 * d.v);
-    const size = (2.2 + 4.6 * d.l) * (1 - 0.4 * go);
-    ctx.globalAlpha = clamp(0.45 + 1.3 * d.l) * (1 - 0.6 * go);
-    ctx.fillRect(px, py, size, size);
-  }
-  ctx.globalAlpha = 1;
-}
+const points = (ground, plant) => {
+  let dots = null;
+  return (x) => {
+    dots ??= buildDots(ground, plant);
+    black();
+    ctx.fillStyle = WHITE;
+    for (const d of dots) {
+      // primero se sueltan los de arriba
+      const go = clamp((x - 0.3 - 0.3 * clamp((d.y - 200) / 1400) - 0.12 * d.late) / 0.5) ** 2;
+      const px = d.x + Math.cos(d.a + x * 3) * go * 170 * d.v;
+      const py = d.y - go * (260 + 620 * d.v);
+      const size = (2.2 + 4.6 * d.l) * (1 - 0.4 * go);
+      ctx.globalAlpha = clamp(0.45 + 1.3 * d.l) * (1 - 0.6 * go);
+      ctx.fillRect(px, py, size, size);
+    }
+    ctx.globalAlpha = 1;
+  };
+};
 
 // Las cuatro ondas de las hojas, como surcos del planeta
 const WAVES = {
@@ -399,7 +402,7 @@ export const TOMAS = [
   [0.75, "Agujas de metal", photo({ ground: T_METAL, lleno: true, seg: [0, 3.4] }, 0.02), "metal"],
   [0.5, "Planta en trama", photo({ ground: PIEDRA_2, plant: P_ALOE, look: "trama", cell: 17, gain: 1.25 }), "senal"],
   [1.25, "Espiral de filotaxis", phyllotaxis, "filotaxis"],
-  [1, "Planta en puntos", points, "subida"],
+  [1, "Planta en puntos", points(HOJAS, P_GRANDE), "subida"],
   // Música
   [0.25, "Onda senoidal", waves("sine"), "sine"],
   [0.25, "Onda triangular", waves("triangle"), "triangle"],
@@ -410,13 +413,185 @@ export const TOMAS = [
   [1.25, "Partitura", dial, "partitura"],
   [1, "Ráfaga", burst, "rafaga"],
 ];
-// Arma la película con las tomas de `orden`
+
+// ============================================
+// Un video por terrario (el fondo del reproductor)
+// ============================================
+
+// Diez segundos en loop y sin sonido (suena la pieza). Se intercalan las
+// imágenes de ese terrario —entero, su malla, sus plantas y piedras— con las
+// del video de arriba: las capas que se mueven, la señal y sus ondas.
+
+// El terrario entero: la foto de producto (cuadrada) centrada un poco arriba,
+// donde no la tapan los controles; su fondo liso se estira hasta los bordes
+const SIDE = 1000, LEFT = (W - SIDE) / 2, TOP = 330;
+async function wholePhoto(url) {
+  const image = new Image();
+  image.src = url;
+  await image.decode();
+  const page = document.createElement("canvas");
+  page.width = W; page.height = H;
+  const c = page.getContext("2d");
+  c.imageSmoothingQuality = "high";
+  // Cada borde se reduce a ocho colores promedio antes de estirarlo: así
+  // queda un degradado liso, sin rayas
+  const n = image.naturalWidth, edge = 6;
+  const copy = document.createElement("canvas");
+  copy.width = copy.height = n;
+  const source = copy.getContext("2d");
+  source.drawImage(image, 0, 0, n, n);
+  const stretch = (sx, sy, sw, sh, x, y, w, h) => {
+    const small = document.createElement("canvas");
+    small.width = sw > edge ? 8 : 1;
+    small.height = sh > edge ? 8 : 1;
+    const s = small.getContext("2d");
+    const bw = sw / small.width, bh = sh / small.height;
+    for (let j = 0; j < small.height; j++) for (let i = 0; i < small.width; i++) {
+      const { data } = source.getImageData(sx + i * bw, sy + j * bh, bw, bh);
+      const sum = [0, 0, 0];
+      for (let k = 0; k < data.length; k += 4) for (let m = 0; m < 3; m++) sum[m] += data[k + m];
+      s.fillStyle = `rgb(${sum.map((v) => v / (data.length / 4)).join(" ")})`;
+      s.fillRect(i, j, 1, 1);
+    }
+    c.drawImage(small, x, y, w, h);
+  };
+  const right = LEFT + SIDE, bottom = TOP + SIDE;
+  stretch(0, 0, n, edge, 0, 0, W, TOP + 1);
+  stretch(0, n - edge, n, edge, 0, bottom - 1, W, H - bottom + 1);
+  stretch(0, 0, edge, n, 0, TOP, LEFT + 1, SIDE);
+  stretch(n - edge, 0, edge, n, right - 1, TOP, W - right + 1, SIDE);
+  c.drawImage(image, LEFT, TOP, SIDE, SIDE);
+  return page;
+}
+// La malla en blanco sobre negro: la diferencia entre la foto y ella misma
+// desenfocada deja solo las líneas, sin el fondo ni la sombra
+function wire(page) {
+  const lines = document.createElement("canvas");
+  lines.width = W; lines.height = H;
+  const c = lines.getContext("2d");
+  c.filter = "blur(14px)";
+  c.drawImage(page, 0, 0);
+  c.filter = "none";
+  c.globalCompositeOperation = "difference";
+  c.drawImage(page, 0, 0);
+  const out = document.createElement("canvas");
+  out.width = W; out.height = H;
+  const o = out.getContext("2d");
+  o.filter = "grayscale(1) brightness(5) contrast(1.4)";
+  o.drawImage(lines, 60, 60, W - 120, H - 120, 60, 60, W - 120, H - 120);   // sin el borde, que el desenfoque ensucia
+  return out;
+}
+// Pasa por las fotos de `names` en partes iguales, acercándose apenas
+const whole = (pages, names) => (x) => {
+  const page = pages[names[Math.min(names.length - 1, Math.floor(x * names.length))]];
+  const zoom = 1 + 0.05 * x;
+  ctx.save();
+  ctx.translate(CX, TOP + SIDE / 2);
+  ctx.scale(zoom, zoom);
+  ctx.drawImage(page, -CX, -(TOP + SIDE / 2));
+  ctx.restore();
+};
+
+// Las tomas del onboarding que no dependen de una foto
+const FLUJO = (length) => [length, "Sustrato que fluye", photo({ ground: T_FLUJO, lleno: true, seg: [0, 4.9], gain: 1.5 }, 0.02)];
+const PIEDRAS = (length) => [length, "Piedras y sustrato", photo({ ground: ROCAS, cielo: C_FLUJO, seg: [0.4, 2.8], gain: 1.2 })];
+const BROTE = (length) => [length, "Brote que crece", photo({ ground: T_BROTE, lleno: true, seg: [0, 3.35] }, 0.01)];
+const METAL = (length) => [length, "Agujas de metal", photo({ ground: T_METAL, lleno: true, seg: [0, 3.4] }, 0.02)];
+const onda = (type) => [0.25, "Onda", waves(type)];
+const suelo = (length, options) => [length, "Suelo", photo(options)];
+const NIVEL = { look: "curvas", gain: 1.2 };
+const CONTORNO = { look: "contorno", gain: 1.5 };
+const TRAMA = { look: "trama", cell: 17, gain: 1.25 };
+
+const ROCA_1 = { foto: 2, x: 0.18, y: 0.80, zoom: 2.7 };          // la piedra grande del TR01
+const T_ROCA_2 = { foto: 1, x: 0.61, y: 0.84, zoom: 4.6 };        // la del TR02
+const T_GRAVA = { foto: 0, x: 0.55, y: 0.86, zoom: 4.6 };         // la grava del TR03
+
+// Cada terrario, con sus fotos (video/fotos), y las ondas de sus hojas.
+// w: el terrario entero — "foto", "planta" y "piedra" (esa parte en malla), "malla",
+// "lineas" (la malla en blanco sobre negro)
+const TERRARIOS = {
+  "01": (w) => [
+    [0.75, "Entero", w(["foto"])],
+    FLUJO(0.75),
+    suelo(0.5, { ground: T_PIEDRA, lleno: true }),
+    tracked(1, "Puntas", { ground: ROCA_1, plant: P_ROSETA }),
+    BROTE(0.75),
+    [1, "A malla", w(["foto", "planta", "piedra", "malla"])],
+    PIEDRAS(0.75),
+    suelo(0.5, { ground: T_PIEDRA, lleno: true, ...NIVEL }),
+    tracked(0.75, "Puntas", { ground: PIEDRA, plant: P_ROSETA, ...NEG, gain: 1.2 }),
+    METAL(0.75),
+    suelo(0.5, { ground: PIEDRA, plant: P_ROSETA, ...TRAMA }),
+    [0.5, "Malla", w(["lineas"])],
+    [1, "Puntos", points(PIEDRA, P_ROSETA)],
+    onda("triangle"), onda("sine"),
+  ],
+  "02": (w) => [
+    [0.75, "Entero", w(["foto"])],
+    BROTE(0.75),
+    tracked(0.75, "Puntas", { ground: PIEDRA_2, plant: P_ALOE, sky: LIGHT }),
+    PIEDRAS(0.75),
+    suelo(0.5, { ground: T_ROCA_2, lleno: true }),
+    tracked(1, "Puntas", { ground: LAVA, plant: P_VERDE }),
+    FLUJO(0.75),
+    [1, "A malla", w(["foto", "piedra", "planta", "malla"])],
+    METAL(0.75),
+    suelo(0.5, { ground: PIEDRA_2, plant: P_ALOE, ...TRAMA }),
+    [0.5, "Malla", w(["lineas"])],
+    tracked(0.5, "Puntas", { ground: LAVA, plant: P_VERDE, ...CONTORNO }),
+    [1, "Puntos", points(PIEDRA_2, P_ALOE)],
+    onda("sine"), onda("triangle"),
+  ],
+  "03": (w) => [
+    [0.75, "Entero", w(["foto"])],
+    METAL(0.75),
+    suelo(0.5, { ground: T_GRAVA, lleno: true }),
+    tracked(1, "Puntas", { ground: GRAVA, plant: P_CEBRA }),
+    FLUJO(0.75),
+    [1, "A malla", w(["foto", "planta", "piedra", "malla"])],
+    BROTE(0.75),
+    tracked(0.75, "Puntas", { ground: GRAVA, plant: P_CEBRA, ...NEG, gain: 1.2 }),
+    PIEDRAS(0.75),
+    suelo(0.5, { ground: T_GRAVA, lleno: true, ...NIVEL }),
+    [0.5, "Malla", w(["lineas"])],
+    suelo(0.5, { ground: GRAVA, plant: P_CEBRA, ...CONTORNO }),
+    [1, "Puntos", points(GRAVA, P_CEBRA)],
+    onda("sawtooth"), onda("square"),
+  ],
+  "04": (w) => [
+    [0.75, "Entero", w(["foto"])],
+    PIEDRAS(0.75),
+    tracked(1, "Puntas", { ground: HOJAS, plant: P_GRANDE }),
+    FLUJO(0.75),
+    suelo(0.5, { ground: VOLCANICA, luna: true }),
+    tracked(0.75, "Puntas", { ground: VOLCANICA, plant: P_MUNDO }),
+    METAL(0.75),
+    [1, "A malla", w(["foto", "piedra", "planta", "malla"])],
+    BROTE(0.75),
+    tracked(0.75, "Puntas", { ground: HOJAS, plant: P_CURVA, ...CONTORNO }),
+    [0.5, "Malla", w(["lineas"])],
+    suelo(0.25, { ground: T_HOJAS, lleno: true }),
+    [1, "Puntos", points(HOJAS, P_GRANDE)],
+    onda("triangle"), onda("sawtooth"),
+  ],
+};
+async function terrarioShots(id) {
+  const folder = `../src/assets/images/terrarios/finales/TR${id}/tr${id}`;
+  const files = { foto: ".jpg", planta: "-2.webp", piedra: "-3.webp", malla: "-4.webp" };
+  const pages = {};
+  for (const [name, end] of Object.entries(files)) pages[name] = await wholePhoto(folder + end);
+  pages.lineas = wire(pages.malla);
+  return TERRARIOS[id]((names) => whole(pages, names));
+}
+
+// Arma la película con las tomas de `orden` (números de TOMAS, o las tomas mismas)
 export function makeFilm(orden = ORDEN) {
   // [empieza, qué se ve, sonido, puntas]
   const cuts = [];
   let duration = 0;
-  orden.forEach((number) => {
-    const [length, , draw, sound, tips] = TOMAS[number - 1];
+  orden.forEach((toma) => {
+    const [length, , draw, sound, tips] = Array.isArray(toma) ? toma : TOMAS[toma - 1];
     cuts.push([duration, draw, sound, tips]);
     duration += length;
   });
@@ -430,10 +605,10 @@ export function makeFilm(orden = ORDEN) {
 
   return { drawFrame, canvas, DURATION: duration, FPS, audio: () => renderAudio(cuts, duration) };
 }
-window.film = makeFilm();
-
-// En vivo: se repite sola; un clic la pausa. Con ?t=3.2 queda en ese segundo
+// En vivo: se repite sola; un clic la pausa. Con ?t=3.2 queda en ese segundo;
+// con ?terrario=01, el video de ese terrario
 const params = new URLSearchParams(location.search);
+window.film = makeFilm(params.has("terrario") ? await terrarioShots(params.get("terrario")) : ORDEN);
 if (params.has("t")) window.film.drawFrame(Number(params.get("t")));
 else if (!params.has("render") && !document.querySelector("#tomas")) {
   let from = performance.now(), paused = 0;
