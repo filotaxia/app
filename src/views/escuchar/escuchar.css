@@ -3,7 +3,7 @@
    ============================================ */
 
 /* Reproductor como la pantalla "reproduciendo" de Spotify: la primera
-   pantalla es la portada cuadrada (foto o video) con los controles abajo;
+   pantalla es la portada cuadrada (o el video, a pantalla completa) con los controles abajo;
    al bajar aparecen los bloques (escuchar-bloques.js) y una barra chica arriba. */
 
 .player {
@@ -14,18 +14,31 @@
 /* La primera vista mide justo una pantalla (alto fijo, no mínimo): la
    portada necesita un alto definido para calcular su cuadrado (cqh) */
 .player[data-player] {
+    position: relative;
+    isolation: isolate;        /* el video (z-index: -1) queda detrás de los controles, no de la hoja */
     height: 100dvh;
+    border-radius: inherit;    /* las esquinas de la hoja mientras se arrastra */
 }
 
-/* --- Portada: la foto (vista audio) o el video (vista video), en un
-   cuadrado, como en Spotify (sin degradados).
+/* Con el video de fondo todo pasa a blanco, en los dos temas: se cambian los
+   alias acá y los controles los toman solos */
+.player[data-mode="video"] {
+    --color-text: var(--color-on-media);
+    --color-text-muted: var(--color-on-media-muted);
+    --color-track: var(--color-on-media-track);
+    --color-inverse-bg: var(--color-on-media);
+    --color-inverse-text: var(--color-black);
+    --color-focus: var(--color-on-media);
+    color: var(--color-text);
+}
+
+/* --- Portada: la foto, en un cuadrado, como en Spotify (sin degradados).
    .player__art ocupa todo el alto que queda entre "← Mi terrario" y los
    controles (flex: 1) y es un contenedor (container-type: size): así el
    cuadrado mide lo que entre, el ancho o el alto que sobra (cqw / cqh),
    el que sea menor. En un celular alto va a todo el ancho; en uno bajo se
    achica para que los controles entren sin scroll.
-   La foto y el video están siempre, uno encima del otro; data-mode decide
-   cuál se ve, con un fundido. --- */
+   Con el video se va, con un fundido (data-mode); el lugar queda. --- */
 .player__art {
     flex: 1;
     min-height: 200px;
@@ -42,13 +55,12 @@
     aspect-ratio: 1;
     overflow: hidden;
     background: var(--color-block-bg);
+    transition: opacity 0.6s var(--ease-standard);
 }
 
-.player__photo,
-.player__video {
+.player__photo {
     position: absolute;
     inset: 0;
-    transition: opacity 0.6s var(--ease-standard);
 }
 
 .player__photo .terrarium-art {
@@ -57,8 +69,25 @@
     border-radius: 0;
 }
 
-.player__video {
+.player[data-mode="video"] .player__cover {
     opacity: 0;
+}
+
+/* --- Video: toda la primera pantalla, de borde a borde (sale del margen de
+   la columna) y también detrás de la barra de estado del celular --- */
+.player__video {
+    position: absolute;
+    inset: 0 calc(-1 * var(--gutter));
+    z-index: -1;
+    overflow: hidden;
+    border-radius: inherit;
+    background: var(--color-black);
+    opacity: 0;
+    transition: opacity 0.6s var(--ease-standard);
+}
+
+.player[data-mode="video"] .player__video {
+    opacity: 1;
 }
 
 .player__video video {
@@ -67,12 +96,15 @@
     object-fit: cover;
 }
 
-.player[data-mode="video"] .player__photo {
-    opacity: 0;
-}
-
-.player[data-mode="video"] .player__video {
-    opacity: 1;
+/* El velo: suave arriba y fuerte abajo, para que se lean los controles */
+.player__video::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    background:
+        linear-gradient(to bottom, var(--color-media-scrim), transparent 20%),
+        linear-gradient(to top, var(--color-media-scrim-strong) 22%, transparent 62%),
+        linear-gradient(var(--color-media-scrim-soft), var(--color-media-scrim-soft));
 }
 
 /* --- Arriba: "← Mi terrario" a la izquierda, el punto de Ajustes a la derecha --- */
@@ -123,6 +155,11 @@
     display: inline-flex;
 }
 
+/* Sobre el video, vidrio oscuro */
+.player[data-mode="video"] .player__view {
+    background: var(--color-media-scrim);
+}
+
 /* Nombre + "Filotaxia", como el tema y el artista; compartir a la derecha */
 .player__track {
     display: flex;
@@ -131,12 +168,31 @@
     gap: var(--gap-md);
 }
 
+/* La foto chica al lado del nombre: solo con el video, que tapa la portada */
+.player__thumb {
+    display: none;
+    flex-shrink: 0;
+    width: 56px;
+    height: 56px;
+}
+
+.player__thumb .terrarium-art {
+    height: 100%;
+    aspect-ratio: auto;
+    border-radius: 0;
+}
+
+.player[data-mode="video"] .player__thumb {
+    display: block;
+}
+
 .player__share {
     flex-shrink: 0;
     margin-right: calc(var(--spacing-md) * -1);   /* el ícono se alinea con el borde */
 }
 
 .player__info {
+    flex: 1;
     display: flex;
     flex-direction: column;
     min-width: 0;
@@ -720,6 +776,7 @@
 }
 
 .player--empty .player__info {
+    flex: none;
     gap: var(--gap-xs);
 }
 
@@ -731,7 +788,7 @@
 /* Menos movimiento: la partitura salta en vez de deslizarse */
 @media (prefers-reduced-motion: reduce) {
     .score__track,
-    .player__photo,
+    .player__cover,
     .player__video {
         transition: none;
     }

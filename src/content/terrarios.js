@@ -27,8 +27,8 @@
 //   specs    { ecosistema, recipiente, medidas }
 //   plants   nombres de las plantas (los de content/plantas.js, que suma foto, hoja y onda)
 //   waves    formas de onda de su pieza ("triangle", "sine"...); por defecto, seno
-//   video    video del terrario para el fondo del reproductor ("Cambiar a video");
-//            si no hay, el reproductor usa el video de la capa Plantas de filotaxia.com
+//   video    video del terrario para el fondo del reproductor ("Cambiar a video"),
+//            si se subió uno en el panel; si no, videoOf() da el de la app
 //   midi     las dos secuencias MIDI grabadas con los Biodata: { plantas, sustrato }
 //            plantas = Biodata 02 (suculentas); sustrato = Biodata 01 (sustrato,
 //            gravas, piedra pómez y ambient). Se ven en la Partitura del reproductor
@@ -58,4 +58,18 @@ export function getTerrarioByQr(code) {
 // El código corto del terrario, como en filotaxia.com: "TR01"
 export function codeOf(terrario) {
   return terrario.model ?? `TR${terrario.id}`;
+}
+
+// Los videos hechos para la app, uno por terrario: 10 s en loop, verticales y
+// sin sonido (se generan con node video/render.mjs --terrario 01)
+const VIDEOS = {
+  "01": "src/assets/videos/terrarios/tr01.mp4",
+  "02": "src/assets/videos/terrarios/tr02.mp4",
+  "03": "src/assets/videos/terrarios/tr03.mp4",
+  "04": "src/assets/videos/terrarios/tr04.mp4",
+};
+
+// El video del terrario: el subido en el panel o el de la app (null si no hay)
+export function videoOf(terrario) {
+  return terrario.video ?? VIDEOS[terrario.id] ?? null;
 }

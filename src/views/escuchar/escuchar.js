@@ -7,10 +7,12 @@
 //   Arriba de todo   "← Terrario" (cierra la hoja, a Mi terrario) y el punto de Ajustes
 //   Portada          la foto del terrario, cuadrada y a todo el ancho de la
 //                    columna (como la portada del disco en Spotify, sin
-//                    degradados); "Cambiar a video" la cambia, en el mismo
-//                    cuadrado, por el video del terrario (terrario.video;
-//                    mientras no haya videos propios, el de la capa Plantas
-//                    de filotaxia.com)
+//                    degradados)
+//   Video            "Cambiar a video" la cambia por el video del terrario
+//                    (videoOf, content/terrarios.js), que ocupa la pantalla
+//                    entera detrás de los controles, como en Spotify: los
+//                    controles pasan a blanco y la foto queda chica al lado
+//                    del nombre
 //   Abajo            nombre + "Filotaxia" (como el artista) y, a la derecha,
 //                    compartir (components/share-sheet, como en Spotify);
 //                    barra de progreso y −15 s · play/pausa · +15 s
@@ -29,7 +31,7 @@
 //
 // Teclado: espacio = play/pausa · ← / → = −15 / +15 s (fuera de la barra).
 
-import { TERRARIOS, getTerrario, codeOf } from "../../content/terrarios.js";
+import { TERRARIOS, getTerrario, codeOf, videoOf } from "../../content/terrarios.js";
 import { LAYERS } from "../../content/ayuda.js";
 import { linkedIds } from "../../store/collection.js";
 import { myTerrarioId } from "../../store/my-terrario.js";
@@ -58,7 +60,7 @@ export const nav = false;
 
 const SKIP = 15;
 
-// Video de fondo mientras no haya videos propios de cada terrario
+// Para un terrario nuevo que todavía no tiene su video: el de la capa Plantas
 const FALLBACK_VIDEO = LAYERS[0][3];
 
 export async function render(root, { params, from }) {
@@ -95,6 +97,8 @@ async function renderPlayer(root, terrario, from) {
   root.innerHTML = `
     <div class="player-sheet" data-sheet>
     <section class="screen player" data-mode="audio" data-player>
+      <div class="player__video" data-video aria-hidden="true"></div>
+
       <div class="player__top">
         <a class="back-link" href="#/mi-terrario" data-sheet-close>${arrow("left")} Terrario</a>
         ${settingsLink()}
@@ -103,7 +107,6 @@ async function renderPlayer(root, terrario, from) {
       <div class="player__art reveal" aria-hidden="true">
         <div class="player__cover">
           <div class="player__photo" data-art>${terrariumArt({ photo: terrario.photo })}</div>
-          <div class="player__video" data-video></div>
         </div>
       </div>
 
@@ -114,6 +117,7 @@ async function renderPlayer(root, terrario, from) {
         </button>
 
         <div class="player__track reveal-stagger">
+          <div class="player__thumb" aria-hidden="true">${terrariumArt({ size: "sm", photo: terrario.photo })}</div>
           <div class="player__info">
             <h1 class="player__name" tabindex="-1">${name}</h1>
             <p class="player__meta">Filotaxia</p>
@@ -268,8 +272,8 @@ function mountPlayer(root, terrario, lanes) {
   };
 }
 
-// "Cambiar a video" / "Cambiar a audio": cambia el fondo entre la foto y el
-// video (data-mode en la pantalla; el CSS hace el fundido). El video recién
+// "Cambiar a video" / "Cambiar a audio": cambia entre la foto y el video a
+// pantalla completa (data-mode en la pantalla; el CSS hace el fundido). El video recién
 // se carga la primera vez que se pide, así no se baja si nadie lo mira.
 function bindView(root, terrario) {
   const screen = root.querySelector("[data-player]");
@@ -279,7 +283,7 @@ function bindView(root, terrario) {
   button.addEventListener("click", () => {
     const toVideo = screen.dataset.mode === "audio";
     if (toVideo && !box.firstChild) {
-      box.innerHTML = `<video src="${terrario.video || FALLBACK_VIDEO}" muted loop playsinline autoplay></video>`;
+      box.innerHTML = `<video src="${videoOf(terrario) ?? FALLBACK_VIDEO}" muted loop playsinline autoplay></video>`;
     }
     box.querySelector("video")?.[toVideo ? "play" : "pause"]();
     screen.dataset.mode = toVideo ? "video" : "audio";

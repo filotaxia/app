@@ -9,7 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { TERRARIOS, setCatalog } from "../src/content/terrarios.js";
+import { TERRARIOS, setCatalog, videoOf } from "../src/content/terrarios.js";
 import { rowToTerrario } from "../src/utils/catalog.js";
 import { PLANTAS, LEAVES, WAVE_NAMES, getPlanta } from "../src/content/plantas.js";
 import { QUOTES, nextQuoteIndex } from "../src/content/citas.js";
@@ -89,6 +89,15 @@ test("la Guía: el proceso tiene sus tres etapas y cada foto del slider existe",
     assert.ok(alt, image);
     assert.ok(exists(image), `falta ${image}`);
   }
+});
+
+test("cada terrario tiene su video para el reproductor", () => {
+  for (const id of ["01", "02", "03", "04"]) {
+    assert.ok(exists(videoOf({ id, video: null })), `falta el video del ${id}`);
+  }
+  // el que se sube en el panel tiene prioridad; uno nuevo todavía no tiene
+  assert.equal(videoOf({ id: "01", video: "https://x/video.mp4" }), "https://x/video.mp4");
+  assert.equal(videoOf({ id: "99", video: null }), null);
 });
 
 test("las cuatro capas tienen su video local (MP4 liviano, no un GIF enlazado)", () => {
