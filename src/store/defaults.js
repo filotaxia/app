@@ -13,6 +13,7 @@
 //   care_log         cuidados hechos: [{ id, terrario_id, type: "riego" | "ventilacion", date }]
 //   bitacora         notas de cada terrario: [{ id, terrario_id, date, created_at, note, photo_id }]
 //                    (las fotos van aparte, en IndexedDB: store/photos.js)
+//   favorites        terrarios marcados como favoritos: [{ terrario_id, created_at }] (store/favorites.js)
 //   prefs            ajustes: notificaciones, apariencia ("system" | "light" | "dark"; claro por defecto)
 //                    y cómo se ve Colección (collection_view: "gallery" | "list")
 //   journey          pasos del recorrido que no se deducen de otros datos:
@@ -29,6 +30,7 @@ export const DEFAULTS = {
   my_terrario: null,
   care_log: [],
   bitacora: [],
+  favorites: [],
   prefs: { notifications: true, theme: "light", collection_view: "gallery" },
   journey: {},
   manifiesto_seen: false,
