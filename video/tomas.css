@@ -1,0 +1,162 @@
+/* ============================================
+   Video — Elegir las tomas
+   ============================================ */
+
+.tomas-page {
+  padding: 16px;
+}
+
+.preview {
+  display: grid;
+  gap: 8px;
+  max-width: 260px;
+  margin: 0 auto 24px;
+}
+
+.preview canvas {
+  display: block;
+  width: 100%;
+  aspect-ratio: 9 / 16;
+  background: #000;
+}
+
+.tomas-head h1 {
+  font-size: 28px;
+  line-height: 32px;
+}
+
+.tomas-head p {
+  color: var(--color-text-muted);
+}
+
+/* contents: así la barra queda fija mientras se recorren todas las tomas */
+.tomas-head {
+  display: contents;
+}
+
+.tomas-bar {
+  position: sticky;
+  z-index: 1;
+  top: 0;
+  padding: 8px 0;
+  background: var(--color-bg);
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  margin-top: 16px;
+}
+
+.tomas-bar #count {
+  color: var(--color-text);
+}
+
+.tomas-bar__actions {
+  display: flex;
+  gap: 8px;
+}
+
+.tomas-button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-line);
+  background: var(--color-bg);
+  color: var(--color-text);
+  font: inherit;
+  cursor: pointer;
+}
+
+.tomas-button--main {
+  border-color: var(--color-inverse-bg);
+  background: var(--color-inverse-bg);
+  color: var(--color-inverse-text);
+}
+
+.tomas-button:disabled {
+  opacity: 0.5;
+}
+
+.tomas-result {
+  min-height: 22px;
+  margin: 8px 0 16px;
+  user-select: text;
+}
+
+.tomas {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px 8px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.toma {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  line-height: 18px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.toma canvas {
+  display: block;
+  width: 100%;
+  margin-bottom: 6px;
+  aspect-ratio: 9 / 16;
+  background: #000;
+}
+
+.toma span {
+  display: block;
+}
+
+.toma__state {
+  color: var(--color-text-muted);
+}
+
+.toma[aria-pressed="false"] canvas {
+  opacity: 0.18;
+}
+
+.toma[aria-pressed="false"] .toma__name {
+  color: var(--color-text-muted);
+  text-decoration: line-through;
+}
+
+/* ============================================
+RESPONSIVE
+============================================ */
+
+@media (min-width: 768px) {
+  .tomas-page {
+    display: grid;
+    grid-template-columns: 260px minmax(0, 1fr);
+    gap: 32px;
+    padding: 32px;
+  }
+
+  .preview {
+    position: sticky;
+    top: 32px;
+    align-self: start;
+    margin: 0;
+  }
+
+  .tomas {
+    grid-template-columns: repeat(5, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1280px) {
+  .tomas {
+    grid-template-columns: repeat(7, minmax(0, 1fr));
+  }
+}

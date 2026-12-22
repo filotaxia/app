@@ -39,6 +39,8 @@
     --color-line: light-dark(var(--color-gray-200), var(--color-gray-700));         /* entre filas, bordes suaves */
     --color-line-strong: var(--color-text);                                         /* esquinas del visor QR, foco */
     --color-track: light-dark(var(--color-gray-300), var(--color-gray-600));      /* barra vacía, switch apagado */
+    --color-toggle-track: light-dark(color-mix(in srgb, var(--color-gray-400) 65%, var(--color-gray-300)), var(--color-gray-600)); /* interruptor de Colección */
+    --color-toggle-thumb: var(--color-white);
 
     /* --- Ilustración del terrario: luz arriba a la izquierda --- */
     --color-art-light: light-dark(var(--color-gray-50), var(--color-gray-700));

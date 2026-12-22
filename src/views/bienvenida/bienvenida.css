@@ -329,6 +329,14 @@
     transform: translateY(-120px);
 }
 
+/* Vertical (pantalla 4): entero de ancho, para no cortar el texto; de alto
+   llega justo hasta donde el teléfono se funde con el fondo */
+.onb-story__video--vertical {
+    height: auto;
+    aspect-ratio: 9 / 16;
+    transform: none;
+}
+
 .onb-story__top {
     position: absolute;
     z-index: 1;
@@ -581,14 +589,13 @@
     margin-top: 46px;
 }
 
-/* Botón de pastilla, como en la referencia (el resto de la app es rectangular) */
+/* Rectangular, como todos los botones de la app */
 .onb-btn {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
     height: var(--size-tap);
-    border-radius: 22px;
     background: var(--color-onb-button-bg);
     color: var(--color-onb-button-text);
     font-size: 17px;
