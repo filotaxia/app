@@ -9,7 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { TERRARIOS, setCatalog, videoOf } from "../src/content/terrarios.js";
+import { TERRARIOS, setCatalog, videoOf, welcomeArtOf } from "../src/content/terrarios.js";
 import { rowToTerrario } from "../src/utils/catalog.js";
 import { PLANTAS, LEAVES, WAVE_NAMES, getPlanta } from "../src/content/plantas.js";
 import { QUOTES, nextQuoteIndex } from "../src/content/citas.js";
@@ -21,6 +21,17 @@ const exists = (path) => existsSync(new URL(path, root));
 // El catálogo de terrarios vive en Supabase; acá se prueba la copia del repo
 const { rows } = JSON.parse(readFileSync(new URL("catalogo.json", root), "utf8"));
 setCatalog(rows.map((row) => rowToTerrario(row, "")));
+
+test("bienvenida: cada terrario muestra su propia imagen, y uno nuevo la general", () => {
+  for (const id of ["01", "02", "03", "04"]) {
+    const art = welcomeArtOf({ id });
+    assert.equal(art.id, id);
+    assert.ok(exists(art.claro), art.claro);
+    assert.ok(exists(art.oscuro), art.oscuro);
+  }
+  assert.equal(welcomeArtOf({ id: "99" }).id, "04");
+  assert.equal(welcomeArtOf(null).id, "04");
+});
 
 test("catalogo.json: qr_code con formato válido y sin repetir", () => {
   assert.ok(TERRARIOS.length > 0, "catalogo.json sin terrarios");

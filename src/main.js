@@ -19,6 +19,8 @@
 import { get, subscribe } from "./store/store.js";
 import { applyTheme } from "./utils/theme.js";
 import { loadCatalog } from "./store/catalog.js";
+import { finishGoogleSignIn } from "./store/auth.js";
+import { toast } from "./components/toast/toast.js";
 import { mountPlayerDock } from "./layout/player-dock/player-dock.js";
 import { mountBottomNavTips } from "./layout/bottom-nav/bottom-nav.js";
 import { startRouter } from "./router.js";
@@ -27,6 +29,17 @@ applyTheme((await get("prefs")).theme);
 subscribe("prefs", (prefs) => applyTheme(prefs.theme));
 
 mountBottomNavTips();
+
+// Si se vuelve de elegir la cuenta de Google: antes del router, porque el
+// hash trae los tokens y no una pantalla. El aviso espera a que se vaya el loader
+const google = await finishGoogleSignIn();
+if (google) {
+  window.addEventListener("filotaxia:boot-out", () => toast(
+    google.ok ? "Cuenta de Google confirmada."
+      : google.code === "signup_disabled" ? "Esa cuenta de Google todavía no está habilitada."
+        : "No se pudo entrar con Google. Probá de nuevo."
+  ), { once: true });
+}
 
 await loadCatalog();
 await mountPlayerDock();

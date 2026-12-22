@@ -166,6 +166,7 @@ export function bindBoot(root) {
     cancelAnimationFrame(raf);
     boot.addEventListener("transitionend", () => boot.classList.add("boot--done"), { once: true });
     boot.classList.add("boot--out");
+    window.dispatchEvent(new Event("filotaxia:boot-out"));   // main.js: los avisos que esperan
   }
 
   function maybeFinish() {

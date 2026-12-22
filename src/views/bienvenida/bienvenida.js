@@ -41,10 +41,10 @@
 
 import { STORY_PHONE, LAYER_PHONE, MASAOKA_PHONE, storyPhone, bindStory, playPhone } from "./bienvenida-telefonos.js";
 import { get, set } from "../../store/store.js";
-import { googleSignInURL } from "../../store/auth.js";
+import { startGoogleSignIn } from "../../store/auth.js";
 import { myTerrarioId } from "../../store/my-terrario.js";
 import { connectScanned } from "../../store/collection.js";
-import { getTerrario } from "../../content/terrarios.js";
+import { getTerrario, welcomeArtOf } from "../../content/terrarios.js";
 import { takeScanIntent } from "../../utils/scan-intent.js";
 
 export const title = "Bienvenida";
@@ -130,24 +130,27 @@ const slideHTML = (slide, i) => `
   </article>`;
 
 // El terrario de la bienvenida, en el lugar del disco de la referencia:
-// grande, arriba a la derecha y cortado por los bordes. Es un render del
-// vaso con sus capas dibujadas como malla, uno para cada tema (claro sobre
-// blanco, oscuro sobre negro): el CSS muestra el que corresponde y lo
-// funde con el fondo (bienvenida.css, .onb-terrario)
-const TERRARIO_ART = ["claro", "oscuro"].map((tema) =>
-  `<img class="onb-terrario onb-terrario--${tema}" src="src/assets/images/bienvenida/terrario-${tema}.webp" width="800" height="710" alt="" aria-hidden="true" decoding="async">`
-).join("");
+// grande y cortado por los bordes. Es el que se escaneó (welcomeArtOf, en
+// content/terrarios.js): su vaso con las plantas y piedras en malla, uno
+// para cada tema (claro sobre blanco, oscuro sobre negro): el CSS muestra el
+// que corresponde y lo funde con el fondo (bienvenida.css, .onb-terrario)
+function terrarioArt(terrario) {
+  const art = welcomeArtOf(terrario);
+  return ["claro", "oscuro"].map((tema) =>
+    `<img class="onb-terrario onb-terrario--${tema}" data-art="${art.id}" src="${art[tema]}" width="800" height="710" alt="" aria-hidden="true" decoding="async">`
+  ).join("");
+}
 
 export async function render(root, { params, from }) {
   // Adónde se va al salir: la ficha del terrario escaneado; abierta desde
   // Ajustes, Ajustes; si no, Mi terrario (si ya tiene uno) o Conectar
   const terrario = params.id ? getTerrario(params.id) : null;
+  const ownId = await myTerrarioId();
   const exitHref = terrario
     ? `#/terrario/${terrario.id}`
     : from === "ajustes"
       ? "#/ajustes"
-      : (await myTerrarioId()) ? "#/mi-terrario" : "#/escanear";
-  const googleHref = googleSignInURL(location.origin + location.pathname + exitHref);
+      : ownId ? "#/mi-terrario" : "#/escanear";
 
   root.innerHTML = `
     <div class="onb">
@@ -170,13 +173,13 @@ export async function render(root, { params, from }) {
       </section>
 
       <section class="onb-welcome" hidden aria-labelledby="onb-welcome-title">
-        ${TERRARIO_ART}
+        ${terrarioArt(terrario ?? getTerrario(ownId))}
         <div class="onb-welcome__body">
           <span class="onb-welcome__logo" aria-hidden="true"></span>
           <h1 class="onb-welcome__title" id="onb-welcome-title" tabindex="-1">Esto es Filotaxia</h1>
           <p class="onb-welcome__sub">Armonía en plantas</p>
           <div class="onb-welcome__actions">
-            <a class="onb-btn" href="${googleHref}" data-google>${G_ICON}Continuar con Google</a>
+            <button class="onb-btn" type="button" data-google>${G_ICON}Continuar con Google</button>
             <a class="onb-btn onb-btn--ghost" href="${exitHref}" data-leave>Seguir sin cuenta</a>
           </div>
           <p class="onb-welcome__legal">Al continuar, aceptás los Términos del servicio y la Política de privacidad.</p>
@@ -320,11 +323,9 @@ export async function render(root, { params, from }) {
   root.querySelectorAll("[data-leave]").forEach((link) => link.addEventListener("click", leave));
 
   // Google recarga la página: el terrario escaneado se conecta antes de irse
-  root.querySelector("[data-google]").addEventListener("click", async (event) => {
-    if (!terrario || !takeScanIntent(terrario.id)) return;
-    event.preventDefault();
-    await connectScanned(terrario.id);
-    location.href = googleHref;
+  root.querySelector("[data-google]").addEventListener("click", async () => {
+    if (terrario && takeScanIntent(terrario.id)) await connectScanned(terrario.id);
+    await startGoogleSignIn(exitHref);
   });
 
   // --- El botón: apagado mientras se aprieta, como en la referencia ---

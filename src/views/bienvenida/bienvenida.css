@@ -430,6 +430,93 @@
     opacity: 1;
 }
 
+/* El ícono es chico, pero se toca en 44px */
+.onb-story__sound::after {
+    content: "";
+    position: absolute;
+    inset: calc((22px - var(--size-tap)) / 2);
+}
+
+/* --- El cursor que señala el botón de sonido (pantalla 1, al empezar):
+   espera 0,8 s, entra desde abajo, hace dos clics (se achica y sale un
+   aro del parlante), se queda un momento y se va. Una sola vez. --- */
+
+/* Un punto en el centro del parlante: ahí apunta la flecha */
+.onb-hint {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    z-index: 1;
+    width: 0;
+    height: 0;
+    pointer-events: none;
+}
+
+.onb-story__sound .onb-hint__cursor {
+    position: absolute;
+    top: 3px;
+    left: 2px;
+    max-width: none;
+    fill: var(--color-wf-dark-text);
+    stroke: var(--color-wf-dark);
+    stroke-width: 1.5;
+    stroke-linejoin: round;
+    transform-origin: 0 0;
+    opacity: 0;
+    transition: none;
+    animation: onb-hint-cursor 5s 0.8s linear both;
+}
+
+.onb-hint__ring {
+    position: absolute;
+    top: -16px;
+    left: -16px;
+    width: 32px;
+    height: 32px;
+    border: 1.5px solid var(--color-wf-dark-text);
+    border-radius: 50%;
+    opacity: 0;
+    animation: onb-hint-ring 5s 0.8s linear both;
+}
+
+/* Al abrir la app desde el QR, el loader (layout/boot) tapa todo unos
+   segundos: el cursor espera a que se vaya para empezar */
+body:has(.boot:not(.boot--out)) .onb-hint > * {
+    animation-play-state: paused;
+}
+
+@keyframes onb-hint-cursor {
+    0% { opacity: 0; transform: translate(-50px, 90px); animation-timing-function: var(--ease-out); }
+    6% { opacity: 1; }
+    20%, 24% { opacity: 1; transform: none; }
+    27% { transform: scale(0.8); }
+    30%, 38% { transform: none; }
+    41% { transform: scale(0.8); }
+    44%, 92% { opacity: 1; transform: none; }
+    100% { opacity: 0; transform: none; }
+}
+
+@keyframes onb-hint-ring {
+    0%, 26% { opacity: 0; transform: scale(0.4); }
+    27% { opacity: 1; transform: scale(0.4); animation-timing-function: var(--ease-out); }
+    38% { opacity: 0; transform: scale(1); }
+    40% { opacity: 0; transform: scale(0.4); }
+    41% { opacity: 1; transform: scale(0.4); animation-timing-function: var(--ease-out); }
+    52%, 100% { opacity: 0; transform: scale(1); }
+}
+
+/* Con "reducir movimiento": el cursor quieto, hasta que se toca o se pasa */
+@media (prefers-reduced-motion: reduce) {
+    .onb-story__sound .onb-hint__cursor {
+        opacity: 1;
+        animation: none;
+    }
+
+    .onb-hint__ring {
+        animation: none;
+    }
+}
+
 /* Barra de estado clara, sobre el video */
 .onb-status--light {
     color: var(--color-wf-dark-text);
@@ -518,6 +605,12 @@
     -webkit-mask-composite: source-in;
 }
 
+/* TR04 tiene la planta a la izquierda y se corta a la derecha, como el disco;
+   los otros la tienen a la derecha: van más centrados, así se ve entera */
+.onb-terrario:not([data-art="04"]) {
+    right: -50px;
+}
+
 /* Uno por tema. El de claro tiene fondo blanco: "multiply" lo vuelve el
    color de la pantalla; el de oscuro, fondo negro, que "screen" borra.
    Así no se ve el borde de la imagen */
@@ -589,13 +682,14 @@
     margin-top: 46px;
 }
 
-/* Rectangular, como todos los botones de la app */
+/* Rectangular, con el alto y el padding de los botones de la app (.btn) */
 .onb-btn {
     display: flex;
     align-items: center;
     justify-content: center;
     gap: 8px;
-    height: var(--size-tap);
+    min-height: var(--size-btn);
+    padding: 0 var(--spacing-xl);
     background: var(--color-onb-button-bg);
     color: var(--color-onb-button-text);
     font-size: 17px;
