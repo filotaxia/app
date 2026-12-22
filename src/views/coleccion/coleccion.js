@@ -51,10 +51,12 @@ export async function render(root) {
     <header class="collection-head">
       <div>
         <h1 class="collection-head__title" tabindex="-1">Colección</h1>
-        <p class="collection-head__subtitle" data-count role="status"></p>
+        <div class="collection-head__count">
+          <p class="collection-head__subtitle" data-count role="status"></p>
+          <button class="favorites-filter" type="button" data-only-favorites aria-pressed="false" aria-label="Ver solo favoritos">${icon("bookmark")}</button>
+        </div>
       </div>
       <div class="collection-head__tools">
-        <button class="favorites-filter" type="button" data-only-favorites aria-pressed="false" aria-label="Ver solo favoritos">${icon("bookmark")}</button>
         <label class="view-toggle">
           <input type="checkbox" role="switch" data-view-toggle aria-label="Ver en lista" ${view === "list" ? "checked" : ""} />
           <span class="view-toggle__track" aria-hidden="true">

@@ -32,6 +32,17 @@
     color: var(--color-text-muted);
 }
 
+/* "4 terrarios" y, al lado, el marcador que deja solo los favoritos */
+.collection-head__count {
+    display: flex;
+    align-items: center;
+    margin-top: var(--spacing-xs);
+}
+
+.collection-head__count .collection-head__subtitle {
+    margin-top: 0;   /* el aire lo pone el renglón: así el ícono queda centrado con el texto */
+}
+
 /* Sin gap: el aire que se ve entre los dos (15px, lo que mide el punto) es el
    del área tocable del punto */
 .collection-head__tools {
@@ -96,6 +107,8 @@
     place-items: center;
     width: var(--size-tap);
     height: var(--size-tap);
+    /* se toca en 44px, pero no agranda el renglón ni separa el ícono del texto */
+    margin: calc(var(--spacing-md) * -1) 0 calc(var(--spacing-md) * -1) calc(var(--spacing-xs) * -1);
     padding: 0;
     border: 0;
     background: none;
@@ -105,8 +118,8 @@
 }
 
 .favorites-filter svg {
-    width: 18px;
-    height: 18px;
+    width: 16px;
+    height: 16px;
 }
 
 .favorites-filter[aria-pressed="true"] svg {
