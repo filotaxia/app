@@ -22,6 +22,17 @@
         "4181"
       ],
       "port": 4181
+    },
+    {
+      "name": "video",
+      "runtimeExecutable": "npx",
+      "runtimeArgs": [
+        "serve",
+        ".",
+        "-l",
+        "4182"
+      ],
+      "port": 4182
     }
   ]
 }

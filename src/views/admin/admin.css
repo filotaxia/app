@@ -339,6 +339,18 @@
     color: var(--color-text-muted);
 }
 
+/* La grilla es la de Colección (coleccion.css), pero acá va de a dos */
+.collection.admin-gallery {
+    grid-template-columns: repeat(2, 1fr);
+}
+
+/* De a dos por fila, el código va chico */
+.admin-gallery .collection__name {
+    font-size: var(--font-sm-size);
+    line-height: var(--font-sm-line);
+    letter-spacing: inherit;
+}
+
 /* La galería: código y estado en la misma línea, el estado pegado a la derecha */
 .admin-tile__row {
     display: flex;
@@ -819,6 +831,10 @@ RESPONSIVE
 }
 
 @media (min-width: 640px) {
+    .collection.admin-gallery {
+        grid-template-columns: repeat(3, 1fr);
+    }
+
     .admin-blocks {
         display: grid;
         grid-template-columns: repeat(2, 1fr);

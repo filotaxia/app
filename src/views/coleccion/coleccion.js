@@ -12,7 +12,7 @@
 // Un terrario retirado solo aparece si este teléfono ya lo tenía conectado.
 //
 // El encabezado es propio (header: false): "Colección" y cuántos hay;
-// a la derecha, el interruptor galería / lista (dos íconos) y el punto de
+// a la derecha, el interruptor galería / lista (sin íconos) y el punto de
 // Ajustes. Debajo, la colección: en galería (grilla de fotos) o en lista
 // (una fila por terrario, en orden (TR01, TR02…): fecha de grabación, foto,
 // nombre, la duración de su pieza y, a la derecha, ›). En las dos vistas
@@ -34,7 +34,7 @@ import { terrariumArt } from "../../components/terrarium-art/terrarium-art.js";
 import { settingsLink } from "../../components/settings-link/settings-link.js";
 import { formatTime } from "../../utils/format.js";
 import { escapeHTML } from "../../utils/html.js";
-import { icon } from "../../utils/icons.js";
+import { arrow, icon } from "../../utils/icons.js";
 
 export const title = "Colección";
 
@@ -59,8 +59,6 @@ export async function render(root) {
           <input type="checkbox" role="switch" data-view-toggle aria-label="Ver en lista" ${view === "list" ? "checked" : ""} />
           <span class="view-toggle__track" aria-hidden="true">
             <span class="view-toggle__thumb"></span>
-            ${icon("layout-grid", "view-toggle__icon view-toggle__icon--grid")}
-            ${icon("list", "view-toggle__icon view-toggle__icon--list")}
           </span>
         </label>
         ${settingsLink()}
@@ -129,13 +127,16 @@ export async function render(root) {
 
 // Cada tarjeta pasa el terrario a "Mi terrario" y abre esa pantalla (como
 // escanear su QR); desde ahí, la card "Pieza" lleva a escucharlo. Solo el
-// nombre acá (sin la duración: la lista sí la muestra, ver row())
+// nombre, el + y la flecha ↗ acá (sin la duración: la lista sí la muestra, ver row())
 function tile(terrario, isFavorite) {
   return `
     <li class="collection__item">
       <a class="collection__tile" href="#/mi-terrario" data-terrario-id="${terrario.id}">
         ${terrariumArt({ size: "sm", photo: terrario.photo })}
-        <span class="collection__name">${escapeHTML(codeOf(terrario))}</span>
+        <span class="collection__row">
+          <span class="collection__name">${escapeHTML(codeOf(terrario))}</span>
+          ${arrow("up-right")}
+        </span>
       </a>
       ${favoriteButton(terrario, isFavorite)}
     </li>

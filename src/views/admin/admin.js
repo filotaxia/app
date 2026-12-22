@@ -244,8 +244,6 @@ async function renderList() {
           <input type="checkbox" role="switch" data-view-toggle aria-label="Ver en lista" ${view === "list" ? "checked" : ""} />
           <span class="view-toggle__track" aria-hidden="true">
             <span class="view-toggle__thumb"></span>
-            ${icon("layout-grid", "view-toggle__icon view-toggle__icon--grid")}
-            ${icon("list", "view-toggle__icon view-toggle__icon--list")}
           </span>
         </label>
         ${settingsLink()}
@@ -258,7 +256,7 @@ async function renderList() {
 
   const list = root.querySelector("[data-admin-list]");
   const paint = () => {
-    list.className = view === "list" ? "admin-list" : "collection";
+    list.className = view === "list" ? "admin-list" : "collection admin-gallery";
     list.innerHTML = view === "list" ? rows.map(listRow).join("") : rows.map(tile).join("");
 
     // Los QR chiquitos de cada fila (solo en lista), cuando carga la librería
