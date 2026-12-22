@@ -52,15 +52,16 @@ const cards = order.map((number) => {
 });
 
 function update() {
-  let clock = 1;
+  let clock = 0;
   cards.forEach(({ number, button, length, state }) => {
     const isIn = !out.has(number);
     button.setAttribute("aria-pressed", String(isIn));
     state.textContent = isIn ? `En ${seconds(clock)} · dura ${seconds(length)}` : "No va";
     if (isIn) clock += length;
   });
-  $("#count").textContent = `${TOMAS.length - out.size} de ${TOMAS.length} tomas · ${seconds(clock + 5.5)}`;
+  $("#count").textContent = `${TOMAS.length - out.size} de ${TOMAS.length} tomas · ${seconds(clock)}`;
   $("#result").textContent = "";
+  play.disabled = clock === 0;
   history.replaceState(null, "", `#fuera=${sorted().join(",")}`);
 }
 const sorted = () => [...out].sort((a, b) => a - b);
@@ -104,10 +105,11 @@ $("#copy").addEventListener("click", async () => {
 });
 
 update();
+play.disabled = true;                           // hasta que estén las miniaturas
 for (const card of cards) {                     // de a una, para no trabar la página
   card.draw(0.8);
   await new Promise(requestAnimationFrame);
 }
-makeFilm(selection()).drawFrame(0);
-play.disabled = false;
+if (selection().length) makeFilm(selection()).drawFrame(0);
 stop();
+update();

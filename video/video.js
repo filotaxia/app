@@ -2,9 +2,9 @@
    Video — Horizonte
    ============================================ */
 
-// Unos 28 s verticales, en loop: las diez fotos de terrarios y los videos de las
+// Unos 15 s verticales, en loop: las diez fotos de terrarios y los videos de las
 // cuatro capas, todo cortado por el mismo arco. Cambia todo menos ese
-// horizonte: materia → planta → señal → música → la marca. Para que no quede
+// horizonte: materia → planta → señal → ondas. Para que no quede
 // vacío arriba, muchas tomas llenan la pantalla (`lleno`) o tienen otra
 // textura de cielo (`cielo`); el planeta solo sobre negro queda para la luna. Cada cuadro depende solo del segundo `t`, así se
 // puede ver en vivo (video/index.html) o renderizar (node video/render.mjs).
@@ -12,8 +12,7 @@
 import { createScene, W, H, APEX, R } from "./escena.js";
 import { buildScore, seedFrom } from "../src/audio/score.js";
 import { random } from "../src/utils/random.js";
-import { renderAudio, TIP_STEP, TIP_STEP_END } from "./sonido.js";
-
+import { renderAudio, TIP_STEP } from "./sonido.js";
 
 // Las tomas que van y en qué orden, por su número (el de la lista TOMAS; se
 // ven en video/tomas.html). La que no está acá, no va; la duración y el
@@ -91,7 +90,6 @@ const C_ROCAS = { capa: "piedras", x: 0.5, y: 0.98, zoom: 3.9 };
 
 const clamp = (x, a = 0, b = 1) => Math.min(b, Math.max(a, x));
 const ease = (x) => 1 - (1 - clamp(x)) ** 3;
-const inOut = (x) => ((x = clamp(x)), x * x * (3 - 2 * x));
 
 const canvas = document.querySelector("#video");
 const ctx = canvas.getContext("2d");
@@ -367,79 +365,6 @@ function dial(x) {
 // El final: la pantalla LCD, el texto y la marca
 // ============================================
 
-const LOOP_IN = 1;                       // el principio es la cola del final
-const END_LENGTH = 5.5;                  // cuánto dura el final
-// Cada barrido de la lectura trae otro terrario; el último es el primero
-const WORLDS = [
-  { ground: GRAVA, plant: { ...P_CURVA, zoom: 0.8, x: 0.42 } },
-  { ground: VOLCANICA, plant: { ...P_GRANDE, zoom: 0.7, x: 0.50, y: 0.80 } },
-  { ground: LAVA, plant: { ...P_CEBRA, zoom: 0.8, x: 0.40 } },
-];
-export const SCANS = [1.0, 2.35, 3.7];   // segundos, desde que empieza el final
-const SCAN_TIME = 0.8;
-
-// `s`: segundos desde que empieza la toma final (sigue después del loop)
-function lcd(s, t) {
-  const total = END_LENGTH + LOOP_IN;
-  const cell = Math.max(9, Math.round(30 - 21 * ease(s / 0.8)));   // los píxeles se afinan
-  const zoom = 1 + 0.02 * s;
-  const passed = SCANS.filter((at) => s >= at).length;
-  const x = passed ? (s - SCANS[passed - 1]) / SCAN_TIME : 9;
-  const line = 380 + 1700 * x;                                     // por dónde va la lectura
-  const world = (index) => {
-    const { ground, plant } = WORLDS[index % WORLDS.length];
-    return scene.draw({
-      ground: { ...ground, zoom: ground.zoom * zoom },
-      plant: { ...plant, zoom: plant.zoom * zoom },
-      look: "lcd", cell, gain: [1.15, 1.6, 1.3][index % 3],
-      spin: 0.016 * (s - total / 2),
-      scan: x < 1 ? line - APEX : -9999,
-      time: t,
-    });
-  };
-  ctx.drawImage(world(passed), 0, 0);
-  // cada terrario que llega queda marcado, al ritmo de su melodía
-  const { plant } = WORLDS[passed % WORLDS.length];
-  const since = s - (passed ? SCANS[passed - 1] : 0.2) - 0.1;
-  marks({ ...plant, zoom: plant.zoom * zoom }, since, TIP_STEP_END, { size: 40 });
-  if (x < 1) {
-    ctx.globalAlpha = 1;
-    ctx.drawImage(world(passed - 1), 0, line, W, H - line, 0, line, W, H - line);
-    ctx.fillStyle = WHITE;
-    ctx.fillRect(0, line - 2, W, 4);
-  }
-}
-
-function words(s) {
-  ctx.fillStyle = WHITE;
-  ctx.textAlign = "left";
-  ctx.font = '104px "PP Neue Montreal"';
-  ctx.letterSpacing = "-1.5px";
-  const first = "Cada terrario", second = "suena distinto.";
-  if (s < 3.1) {
-    // entra letra por letra, como una lectura
-    const n = Math.floor(clamp((s - 0.15) / 0.7) * (first.length + second.length));
-    ctx.fillText(first.slice(0, n), 120, 300);
-    ctx.fillText(second.slice(0, Math.max(0, n - first.length)), 262, 408);
-  } else {
-    // la marca: isotipo + nombre; el nombre se borra antes del loop
-    const gone = clamp((s - 4.85) / 0.35);
-    const name = "Filotaxia".slice(0, Math.ceil(9 * (1 - gone)));
-    const full = ctx.measureText("Filotaxia").width;
-    const w = 128, h = (w * isotipo.height) / isotipo.width;
-    const shown = full * (1 - inOut(gone)) + (gone < 1 ? 26 * (1 - gone) : 0);
-    const x = CX - (w + shown) / 2;
-    ctx.globalAlpha = 1 - clamp((s - 5.3) / 0.12);
-    ctx.save();
-    ctx.filter = "invert(1)";
-    ctx.drawImage(isotipo, x, 377 - h / 2 - 30, w, h);
-    ctx.restore();
-    if (name && gone < 1) ctx.fillText(name, x + w + 26, 377);
-    ctx.globalAlpha = 1;
-  }
-  ctx.letterSpacing = "0px";
-}
-
 // ============================================
 // El montaje
 // ============================================
@@ -488,27 +413,22 @@ export const TOMAS = [
 // Arma la película con las tomas de `orden`
 export function makeFilm(orden = ORDEN) {
   // [empieza, qué se ve, sonido, puntas]
-  const cuts = [[0, null, "grave"]];
-  let clock = LOOP_IN;
+  const cuts = [];
+  let duration = 0;
   orden.forEach((number) => {
     const [length, , draw, sound, tips] = TOMAS[number - 1];
-    cuts.push([clock, draw, sound, tips]);
-    clock += length;
+    cuts.push([duration, draw, sound, tips]);
+    duration += length;
   });
-  const endAt = clock;
-  const duration = endAt + END_LENGTH;
-  cuts.push([endAt, null, "final"]);
 
   function drawFrame(t) {
     const index = cuts.findLastIndex(([start]) => t >= start - 1e-6);
     const [start, draw] = cuts[index];
-    if (draw) draw((t - start) / (cuts[index + 1][0] - start), t);
-    else if (index === 0) lcd(END_LENGTH + t, t + duration);
-    else { lcd(t - endAt, t); words(t - endAt); }
+    const end = cuts[index + 1]?.[0] ?? duration;
+    draw((t - start) / (end - start), t);
   }
 
-  const melodies = SCANS.map((at, i) => [at, TIPS[WORLDS[(i + 1) % WORLDS.length].plant.foto]]);
-  return { drawFrame, canvas, DURATION: duration, FPS, audio: () => renderAudio(cuts, duration, melodies) };
+  return { drawFrame, canvas, DURATION: duration, FPS, audio: () => renderAudio(cuts, duration) };
 }
 window.film = makeFilm();
 

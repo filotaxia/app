@@ -16,12 +16,11 @@ const SCALE = [0, 3, 5, 7, 10];
 const LEVEL = { sine: 1, triangle: 0.9, square: 0.28, sawtooth: 0.34 };
 
 export const TIP_STEP = 0.0625;       // cada cuánto se marca una punta en el montaje
-export const TIP_STEP_END = 0.125;    // y en el final, más lento
 
 // La altura de la hoja (0 = arriba de la foto) → qué tan aguda es su nota
 const tipNote = (y) => Math.round(21 - y * 16);
 
-export async function renderAudio(cuts, duration, scans) {
+export async function renderAudio(cuts, duration) {
   const ctx = new OfflineAudioContext(2, RATE * duration * 2, RATE);
   const { root } = buildScore({ seed: seedFrom("01"), duration: 251 });
   const rand = random(seedFrom("01"));
@@ -83,10 +82,12 @@ export async function renderAudio(cuts, duration, scans) {
     source.start(when, rand() * 0.8, 0.07);
   }
 
-  // Drone: raíz + quinta, dos octavas, para que se oiga en un teléfono
+  // Drone: raíz + quinta, dos octavas, para que se oiga en un teléfono. La
+  // frecuencia se ajusta apenas para que entren ciclos enteros: así el loop
+  // no hace clic
   for (const [k, g] of [[1, 0.10], [2, 0.09], [3, 0.045], [4.01, 0.02]]) {
     const osc = ctx.createOscillator();
-    osc.frequency.value = root * k;
+    osc.frequency.value = Math.round(root * k * duration) / duration;
     const amp = ctx.createGain();
     amp.gain.value = g;
     osc.connect(amp).connect(master);
@@ -130,7 +131,7 @@ export async function renderAudio(cuts, duration, scans) {
   const LEAVES = [10, 12, 13, 15, 14, 17];
   for (let turn = 0; turn < 2; turn++) {
     let leaf = 0, stone = 0;
-    for (let b = 1; b < cuts.at(-1)[0]; b += 0.5) thump(b + turn * duration, b < 6 ? 0.22 : 0.38);
+    for (let b = 0; b <= duration - 0.5; b += 0.5) thump(b + turn * duration, b < 5 ? 0.22 : 0.38);
     cuts.forEach(([start, , sound, tips]) => {
       const t = start + turn * duration;
       if (sound === "grava") {
@@ -176,14 +177,6 @@ export async function renderAudio(cuts, duration, scans) {
         note(t, step(5), { type: sound, length: 0.32, gain: 0.26 });
       } else if (sound === "partitura") {
         [15, 12, 17, 14, 19].forEach((n, i) => note(t + i * 0.22, step(n), { gain: 0.2, length: 1.4, pan: (i % 3 - 1) * 0.4 }));
-      } else if (sound === "final") {
-        for (const n of [0, 5, 8, 10, 12, 15]) note(t, step(n), { type: n < 9 ? "sine" : "triangle", length: 4.6, gain: 0.17, attack: 0.02, pan: (n % 3 - 1) * 0.3 });
-        // cada barrido trae otro terrario, y cada uno suena distinto
-        const TYPES = ["sawtooth", "sine", "triangle"];
-        scans.forEach(([at, points], i) => {
-          sweep(t + at, 0.8, 4000, 500, 0.12);
-          points.forEach(([x, y], k) => note(t + at + 0.1 + k * TIP_STEP_END, step(tipNote(y) - 3), { type: TYPES[i], length: 1.2, gain: 0.24, pan: k / points.length * 1.2 - 0.6 }));
-        });
       } else note(t, step(5), { type: "sine", length: 1.6, gain: 0.3 });
     });
   }

@@ -25,8 +25,7 @@
   line-height: 32px;
 }
 
-.tomas-head p,
-.tomas-note {
+.tomas-head p {
   color: var(--color-text-muted);
 }
 
@@ -130,10 +129,6 @@
 .toma[aria-pressed="false"] .toma__name {
   color: var(--color-text-muted);
   text-decoration: line-through;
-}
-
-.tomas-note {
-  margin: 24px 0;
 }
 
 /* ============================================
