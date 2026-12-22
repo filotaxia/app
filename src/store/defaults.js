@@ -24,6 +24,8 @@
 //                    las grabaciones van aparte, en IndexedDB)
 //   catalog          la última copia del catálogo bajada de Supabase: { rows, fetched_at }
 //                    (store/catalog.js; así la app abre sin red)
+//   auth_return      la pantalla a la que se vuelve después de Google (store/auth.js);
+//                    null si no hay un ingreso a medias
 //   admin_session    solo en el panel (/admin/): la sesión del admin que entró
 //                    { access_token, refresh_token, expires_at, email } (store/admin.js)
 
@@ -39,5 +41,6 @@ export const DEFAULTS = {
   manifiesto_quote: null,
   sequencer: { tempo: 150, master: 4, terrarios: {} },
   catalog: null,
+  auth_return: null,
   admin_session: null,
 };

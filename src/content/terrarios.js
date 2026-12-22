@@ -69,6 +69,19 @@ const VIDEOS = {
   "04": "src/assets/videos/terrarios/tr04.mp4",
 };
 
+// Los terrarios con imagen propia en la bienvenida del onboarding: el vaso
+// real con sus plantas y piedras en malla, una por tema
+// (src/assets/images/bienvenida/tr01-claro.webp y tr01-oscuro.webp)
+const WELCOME_ART = ["01", "02", "03", "04"];
+const WELCOME_FALLBACK = "04";   // uno nuevo sin la suya, o ninguno escaneado
+
+// → { id, claro, oscuro }
+export function welcomeArtOf(terrario) {
+  const id = WELCOME_ART.includes(terrario?.id) ? terrario.id : WELCOME_FALLBACK;
+  const path = (tema) => `src/assets/images/bienvenida/tr${id}-${tema}.webp`;
+  return { id, claro: path("claro"), oscuro: path("oscuro") };
+}
+
 // El video del terrario: el subido en el panel o el de la app (null si no hay)
 export function videoOf(terrario) {
   return terrario.video ?? VIDEOS[terrario.id] ?? null;
