@@ -41,13 +41,8 @@
     text-align: center;
 }
 
-.secuenciador__lead strong {
-    font-weight: 500;
-    color: var(--color-text);
-}
 
-
-/* --- Terrario: la foto y ‹ TR01 › --- */
+/* --- Terrario: la imagen --- */
 /* Más cerca de la bajada que en la web (allá 90px) */
 .secuenciador__terrario {
     margin-top: var(--spacing-3xl);
@@ -64,45 +59,9 @@
     object-fit: cover;
 }
 
-.secuenciador__terrario-slider {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    gap: 20px;
-    margin-top: 16px;
-}
-
-.secuenciador__terrario-current {
-    min-width: 72px;
-    font-size: 26px;
-    letter-spacing: 0.02em;
-    color: var(--color-text);
-    text-align: center;
-}
-
-.secuenciador__terrario-chevron {
-    display: flex;
-    align-items: center;
-    justify-content: center;
-    padding: 0;
-    background: none;
-    border: none;
-    color: var(--color-text-faint);
-    cursor: pointer;
-    transition: color 0.15s ease;
-    min-width: 44px;
-    min-height: 44px;
-}
-
-.secuenciador__terrario-chevron svg {
-    width: 22px;
-    height: 22px;
-}
-
 
 /* --- Transporte: Play, bpm, Aleatorio, Borrar, Master --- */
-/* Más cerca del ‹ TR01 › que en la web (allá 90px), igual que la foto
-   con la bajada */
+/* A la misma distancia de la foto que la foto de la bajada */
 .secuenciador__sequencer {
     margin-top: var(--spacing-3xl);
 }
@@ -233,6 +192,66 @@
     flex-direction: column;
 }
 
+/* --- Elegir la planta: foto y onda, en una fila que llega a los bordes --- */
+.secuenciador__plants {
+    position: relative;   /* offsetLeft de cada una, para centrar la elegida */
+    display: flex;
+    gap: 8px;
+    margin: 0 calc(var(--gutter) * -1) 20px;
+    padding-inline: var(--gutter);
+    overflow-x: auto;
+    overscroll-behavior-x: contain;
+    scrollbar-width: none;
+}
+
+.secuenciador__plants[hidden] {
+    display: none;
+}
+
+.secuenciador__plants::-webkit-scrollbar {
+    display: none;
+}
+
+.secuenciador__plant {
+    display: flex;
+    flex: none;
+    flex-direction: column;
+    align-items: center;
+    gap: 4px;
+    width: 72px;
+    padding: 0 0 6px;
+    border: none;
+    border-bottom: 2px solid transparent;
+    background: none;
+    color: var(--color-text-faint);
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.secuenciador__plant img {
+    display: block;
+    width: 72px;
+    height: 72px;
+    object-fit: contain;
+    background: var(--color-block-bg);
+}
+
+.secuenciador__plant svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* La elegida: su onda en negro y la línea fina */
+.secuenciador__plant[aria-pressed="true"] {
+    border-bottom-color: var(--color-text);
+    color: var(--color-text);
+}
+
+.secuenciador__plant:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: -2px;
+}
+
 .secuenciador__seq-header {
     display: flex;
     flex-wrap: wrap;
@@ -244,6 +263,8 @@
 }
 
 .secuenciador__seq-title {
+    display: flex;
+    align-items: baseline;
     font-size: 15px;
     letter-spacing: 0.02em;
     color: var(--color-text);
@@ -254,6 +275,47 @@
     font-size: 12px;
     text-transform: lowercase;
     color: var(--color-text);
+}
+
+/* El dibujo de su onda, al lado del nombre */
+.secuenciador__seq-wave {
+    align-self: center;
+    display: block;
+    width: 20px;
+    height: 20px;
+    margin-left: 8px;
+}
+
+.secuenciador__seq-wave svg {
+    display: block;
+}
+
+/* Si no entra (nombre largo en un celular angosto), el nombre se corta */
+.secuenciador__seq-name {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+}
+
+.secuenciador__seq-title-caption,
+.secuenciador__seq-wave {
+    flex: none;
+}
+
+/* ‹ › para cambiar de planta, a la derecha de todo. 44px para tocarlas, que
+   crecen hacia arriba (hay aire) para no agrandar la fila ni tapar el volumen;
+   los costados se comen el aire del ícono */
+.secuenciador__plant-arrows {
+    display: flex;
+    flex: none;
+    align-self: flex-end;
+    margin: -22px -13px 0 auto;
+}
+
+.secuenciador__plant-arrows .secuenciador__icon-btn {
+    align-items: flex-end;
+    padding-bottom: 2px;
 }
 
 .secuenciador__seq-toolbar {
@@ -290,7 +352,7 @@
 }
 
 
-/* --- Barra de largo (1 … 16) --- */
+/* --- Barra de largo (de a 8 pasos: 1 … 8 o 9 … 16) --- */
 .secuenciador__length-bar {
     display: flex;
     flex-direction: column;
@@ -644,7 +706,7 @@
     gap: 4px;
 }
 
-/* Más de 8 pasos en el celular: dos páginas, con las líneas finas del
+/* Siempre 8 pasos a la vista, en dos páginas, con las líneas finas del
    Manifiesto. Negra, la que se ve; gris, la otra mientras suena */
 .secuenciador__pages {
     display: flex;
@@ -652,30 +714,7 @@
     padding: 0 12px;
 }
 
-.secuenciador__pages[hidden] {
-    display: none;
-}
-
-/* Arriba de todo: 44px para tocarla, y enseguida la barra de largo */
-.secuenciador__pages:not([hidden]) + .secuenciador__length-bar {
-    padding-top: 0;
-}
-
-.secuenciador__pages:not([hidden]) + .secuenciador__length-bar .secuenciador__length-track-row {
-    padding-top: 0;
-}
-
-/* En la barra, los steps de la página que no se ve, atenuados; los que no se
-   usan, todavía más */
-.secuenciador__pages[data-page="0"]:not([hidden]) + .secuenciador__length-bar .secuenciador__length-segment:nth-child(n + 9),
-.secuenciador__pages[data-page="1"]:not([hidden]) + .secuenciador__length-bar .secuenciador__length-segment:nth-child(-n + 8) {
-    opacity: 0.45;
-}
-
-.secuenciador__pages:not([hidden]) + .secuenciador__length-bar .secuenciador__length-track .secuenciador__length-segment.secuenciador__cell--inactive {
-    opacity: 0.2;
-}
-
+/* 44px para tocarla, y enseguida la barra de largo */
 .secuenciador__pages button {
     display: flex;
     align-items: flex-start;
@@ -685,6 +724,11 @@
     border: none;
     background: none;
     cursor: pointer;
+}
+
+.secuenciador__pages + .secuenciador__length-bar,
+.secuenciador__pages + .secuenciador__length-bar .secuenciador__length-track-row {
+    padding-top: 0;
 }
 
 .secuenciador__page-line {
@@ -701,6 +745,23 @@
 
 .secuenciador__pages [aria-pressed="true"] .secuenciador__page-line {
     background: var(--color-text);
+}
+
+/* "1/2" · "2/2", al lado del volumen: solo referencia */
+.secuenciador__page-label {
+    margin: 0 0 0 auto;
+    font-size: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+}
+
+/* Follow (es un .secuenciador__icon-btn): gris apagado, negro prendido */
+.secuenciador__follow[aria-pressed="true"] {
+    color: var(--color-text);
+}
+
+.secuenciador__follow + .secuenciador__channel-volume {
+    margin-left: 0;
 }
 
 
@@ -828,8 +889,8 @@
     opacity: 0.35;
 }
 
-.is-split[data-page="0"] .secuenciador__block:nth-child(2),
-.is-split[data-page="1"] .secuenciador__block:nth-child(1) {
+.secuenciador__grid[data-page="0"] .secuenciador__block:nth-child(2),
+.secuenciador__grid[data-page="1"] .secuenciador__block:nth-child(1) {
     display: none;
 }
 
@@ -915,6 +976,104 @@
 
 .secuenciador__fx-field.is-off {
     opacity: 0.55;
+}
+
+
+/* --- La onda: su dibujo (la pantalla es la del LFO), las 4 básicas y las
+   barras de los armónicos, alineadas con las 8 columnas de la grilla --- */
+.secuenciador__wave {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+}
+
+.secuenciador__wave .secuenciador__lfo-screen {
+    flex: none;
+}
+
+.secuenciador__wave-name {
+    position: absolute;
+    top: 12px;
+    left: 12px;
+    font-size: 14px;
+    line-height: 20px;
+}
+
+.secuenciador__wave-shapes {
+    display: flex;
+    justify-content: space-between;
+}
+
+/* Gris; negra, la elegida (como los demás íconos) */
+.secuenciador__wave-shapes .secuenciador__icon-btn {
+    flex: 1;
+    height: 52px;
+}
+
+.secuenciador__wave-shapes .secuenciador__icon-btn svg {
+    width: 24px;
+    height: 24px;
+}
+
+.secuenciador__wave-shapes [aria-pressed="true"] {
+    color: var(--color-text);
+}
+
+.secuenciador__wave-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+/* Gris; negro, cuando la onda está modificada y hay algo que restablecer */
+.secuenciador__wave-reset {
+    min-height: 44px;
+    padding: 0 0 0 12px;
+    border: none;
+    background: none;
+    font-size: 12px;
+    color: var(--color-text);
+    cursor: pointer;
+    transition: color 0.15s ease;
+}
+
+.secuenciador__wave-reset[aria-disabled="true"] {
+    color: var(--color-text-faint);
+    cursor: default;
+}
+
+.secuenciador__wave-bars {
+    display: flex;
+    gap: 4px;
+    height: 88px;
+    margin-top: 6px;
+    cursor: ns-resize;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.secuenciador__wave-bar {
+    flex: 1;
+    background: linear-gradient(to top, var(--color-text) var(--level), var(--color-bg) var(--level));
+}
+
+.secuenciador__wave-bar:focus-visible {
+    outline: 2px solid var(--color-text);
+    outline-offset: 2px;
+}
+
+
+/* --- Ruido: el tipo, a lo ancho, y la perilla de la cantidad --- */
+.secuenciador__noise {
+    display: flex;
+    align-items: flex-end;
+    gap: 12px;
+    width: 100%;
+}
+
+.secuenciador__noise .secuenciador__panel-field:first-child {
+    flex: 1;
 }
 
 
@@ -1095,7 +1254,7 @@ RESPONSIVE
 
 /* Hover solo con mouse (en el celular quedaría pegado después del toque) */
 @media (hover: hover) {
-    .secuenciador__terrario-chevron:hover,
+    .secuenciador__plant:hover,
     .secuenciador__icon-btn:hover {
         color: var(--color-text);
     }

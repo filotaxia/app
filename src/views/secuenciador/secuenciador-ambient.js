@@ -17,7 +17,7 @@
 //   toggle(capa)       el play de una capa
 //   refresh()          repinta los play (y para, si no quedó ninguna capa)
 //   undo(texto, fn)    el aviso con "Deshacer"
-//   save(estado)       guarda el estado en su terrario
+//   save(estado)       guarda el estado
 
 import { saveRecording, recordingBlob, deleteRecording } from "../../store/secuenciador.js";
 import { LEVEL_MAX } from "../../utils/sequencer.js";

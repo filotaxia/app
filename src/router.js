@@ -27,7 +27,7 @@
 //                            mostrando esa planta (adonde lleva la card
 //                            "Plantas.", con la planta del terrario)
 //   #/secuenciador           el secuenciador de filotaxia.com (la página
-//                            Experimento): desde "Explorar Secuenciador" en Formas
+//                            Experimento): desde "Explorar" en Formas
 //   #/manifiesto/04          introducción, una sola vez tras el primer escaneo
 //   #/manifiesto             la misma, desde la barra (termina en Mi terrario)
 //

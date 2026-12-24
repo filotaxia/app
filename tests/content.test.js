@@ -12,6 +12,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { TERRARIOS, setCatalog, videoOf, welcomeArtOf } from "../src/content/terrarios.js";
 import { rowToTerrario } from "../src/utils/catalog.js";
 import { PLANTAS, LEAVES, WAVE_NAMES, getPlanta } from "../src/content/plantas.js";
+import { SEQUENCER_IMAGE, SEQUENCER_LAYERS } from "../src/content/secuenciador.js";
 import { QUOTES, nextQuoteIndex } from "../src/content/citas.js";
 import { INSIDE_TERRARIUM, LAYERS, FEATURES, HOW_IT_WORKS, PROCESS, PROCESS_PHOTOS, STEPS } from "../src/content/ayuda.js";
 
@@ -31,6 +32,13 @@ test("bienvenida: cada terrario muestra su propia imagen, y uno nuevo la general
   }
   assert.equal(welcomeArtOf({ id: "99" }).id, "04");
   assert.equal(welcomeArtOf(null).id, "04");
+});
+
+test("secuenciador: planta, piedras y sustrato; la planta existe y las demás tienen onda", () => {
+  assert.deepEqual(SEQUENCER_LAYERS.map(({ caption }) => caption), ["planta", "piedras", "sustrato"]);
+  assert.ok(getPlanta(SEQUENCER_LAYERS[0].plant).wave);
+  for (const { wave } of SEQUENCER_LAYERS.slice(1)) assert.ok(WAVE_NAMES[wave]);
+  assert.ok(exists(SEQUENCER_IMAGE.src), SEQUENCER_IMAGE.src);
 });
 
 test("catalogo.json: qr_code con formato válido y sin repetir", () => {
