@@ -3,7 +3,7 @@
    ============================================ */
 
 // La parte del Secuenciador que no es ni pantalla ni sonido: el patrón
-// aleatorio, la onda del LFO y la revisión de lo que estaba guardado en el
+// aleatorio, la onda de cada capa, la del LFO y la revisión de lo que estaba guardado en el
 // teléfono. Funciones puras, con tests (tests/sequencer.test.js).
 
 export const ROWS = 5;          // notas por capa
@@ -19,6 +19,9 @@ export const SWINGS = [0, 10, 20, 30, 40, 50, 60];
 export const FX_KEYS = ["reverb", "eco", "filtro", "paneo", "tremolo", "tono"];
 export const LFO_TARGETS = ["octave", "volumen", ...FX_KEYS];
 export const LFO_RATE_COUNT = 4;
+export const WAVES = ["triangle", "sine", "sawtooth", "square"];
+export const NOISES = ["white", "pink", "brown"];
+export const HARMONICS = 8;     // las barras que cambian el timbre
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
 
@@ -66,6 +69,40 @@ export const lfoOctave = (base, wave, amount) =>
 export const lfoLevel = (base, wave, amount) => clamp(base + wave * amount, 0, LEVEL_MAX);
 
 /* ---------------------------------------- */
+/* La onda de la capa */
+/* ---------------------------------------- */
+
+// Toda onda es una suma de armónicos (senos 1, 2, 3… veces más rápidos). Lo
+// que vale cada uno en las básicas; el signo solo cambia el dibujo
+const HARMONIC_OF = {
+  sine: (n) => (n === 1 ? 1 : 0),
+  triangle: (n) => (n % 2 === 0 ? 0 : (n % 4 === 1 ? 1 : -1) / n ** 2),
+  sawtooth: (n) => 1 / n,
+  square: (n) => (n % 2 === 0 ? 0 : 1 / n),
+};
+const eachHarmonic = (fn) => Array.from({ length: HARMONICS }, (_, i) => fn(i + 1));
+
+// El nivel de las barras (0 a 100) es la raíz del valor real: si no, los
+// armónicos agudos, muy chicos, no se verían ni se podrían tocar
+export const harmonicsOf = (base) => eachHarmonic((n) => Math.round(Math.sqrt(Math.abs(HARMONIC_OF[base](n))) * 100));
+
+// Las barras → los "partials" de Tone.js
+export const partialsOf = ({ base, harmonics }) => harmonics.map((level, i) => {
+  const sign = HARMONIC_OF[base](i + 1) < 0 ? -1 : 1;
+  return level ? sign * (level / 100) ** 2 : 0;
+});
+
+// Una vuelta de la onda en `count` puntos, de -1 a 1, para dibujarla
+export function wavePoints(wave, count) {
+  const times = Array.from({ length: count }, (_, i) => i / count);
+  if (!wave.harmonics) return times.map(LFO_SHAPES[wave.base]);
+  const partials = partialsOf(wave);
+  const points = times.map((t) => partials.reduce((sum, p, i) => sum + p * Math.sin(2 * Math.PI * (i + 1) * t), 0));
+  const peak = Math.max(...points.map(Math.abs));
+  return peak ? points.map((y) => y / peak) : points;
+}
+
+/* ---------------------------------------- */
 /* Lo guardado */
 /* ---------------------------------------- */
 
@@ -77,7 +114,16 @@ const list = (value, length, valid, fallback) =>
   (Array.isArray(value) && value.length === length && value.every(valid) ? [...value] : [...fallback]);
 const isBool = (value) => typeof value === "boolean";
 
-export function cleanLayer(saved, original) {
+function cleanWave(saved, original) {
+  if (!WAVES.includes(saved?.base)) return structuredClone(original);
+  const good = Array.isArray(saved.harmonics) && saved.harmonics.length === HARMONICS
+    && saved.harmonics.every((v) => Number.isInteger(v) && v >= 0 && v <= 100);
+  return { base: saved.base, harmonics: good ? [...saved.harmonics] : null };
+}
+
+// plants: los nombres de las plantas que se pueden elegir. La onda básica
+// de la capa de la planta es la de su hoja: la vista descarta otra guardada
+export function cleanLayer(saved, original, plants = []) {
   const s = saved && typeof saved === "object" ? saved : {};
   const goodPattern = Array.isArray(s.pattern) && s.pattern.length === ROWS
     && s.pattern.every((row) => Array.isArray(row) && row.length === MAX_STEPS && row.every(isBool));
@@ -87,11 +133,18 @@ export function cleanLayer(saved, original) {
     stepOn: list(s.stepOn, MAX_STEPS, isBool, original.stepOn),
     channelLevel: int(s.channelLevel, 0, LEVEL_MAX, original.channelLevel),
     muted: bool(s.muted, original.muted),
+    follow: bool(s.follow, original.follow),
     resolution: oneOf(s.resolution, PULSES, original.resolution),
     length: int(s.length, 1, MAX_STEPS, original.length),
     swing: oneOf(s.swing, SWINGS, original.swing),
     octave: int(s.octave, -OCTAVE_LIMIT, OCTAVE_LIMIT, original.octave),
     fx: Object.fromEntries(FX_KEYS.map((key) => [key, int(s.fx?.[key], 0, LEVEL_MAX, original.fx[key])])),
+    plant: original.plant && oneOf(s.plant, plants, original.plant),
+    wave: cleanWave(s.wave, original.wave),
+    noise: {
+      type: oneOf(s.noise?.type, NOISES, original.noise.type),
+      amount: int(s.noise?.amount, 0, LEVEL_MAX, original.noise.amount),
+    },
     lfo: {
       target: oneOf(s.lfo?.target, ["", ...LFO_TARGETS], original.lfo.target),
       rate: int(s.lfo?.rate, 1, LFO_RATE_COUNT, original.lfo.rate),

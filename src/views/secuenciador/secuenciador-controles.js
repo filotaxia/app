@@ -33,6 +33,15 @@ export const PLAY_PAUSE_SVG = `
     <rect x="15" y="4" width="4" height="16"></rect>
   </svg>`;
 
+// Follow: el cabezal del play (la línea con su punta arriba) que avanza
+export const FOLLOW_SVG = `
+  <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+    <path d="M3.5 3h7L7 7.5z" fill="currentColor"></path>
+    <line x1="7" y1="7.5" x2="7" y2="21"></line>
+    <line x1="11.5" y1="14" x2="20.5" y2="14"></line>
+    <polyline points="17 10.5 20.5 14 17 17.5"></polyline>
+  </svg>`;
+
 export const CHEVRON_LEFT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>`;
 export const CHEVRON_RIGHT = `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>`;
 

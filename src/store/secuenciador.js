@@ -4,12 +4,16 @@
 
 // Cómo quedó el Secuenciador en este teléfono. Un solo objeto:
 //
-//   { tempo, master, terrarios: { "04": { layers: [capa, capa, capa], ambient } } }
+//   { tempo, master, layers: [planta, piedras, sustrato], ambient }
 //
-// Cada capa: notas, volúmenes, pasos apagados, mute, pulse, steps, swing,
-// octave, efectos y LFO (utils/sequencer.js → cleanLayer). ambient: el
-// volumen, el mute y el id de la grabación. El audio va aparte, en IndexedDB
-// (store/photos.js), y no sale del teléfono.
+// Cada capa: la planta elegida o la onda, notas, volúmenes, pasos apagados,
+// mute, pulse, steps, swing, octave, efectos y LFO (utils/sequencer.js →
+// cleanLayer). ambient: el volumen, el mute y el id de la grabación. El audio
+// va aparte, en IndexedDB (store/photos.js), y no sale del teléfono. layers y
+// ambient son null mientras nadie cambió nada.
+//
+// Antes se guardaba uno por terrario de Colección (`terrarios`): se sigue con
+// el primero que haya, y lo demás queda guardado sin usarse.
 
 import { get, set } from "./store.js";
 import { savePhoto, photoBlob, deletePhoto } from "./photos.js";
@@ -17,9 +21,16 @@ import { cleanGlobals } from "../utils/sequencer.js";
 
 export async function loadSequencer() {
   const saved = await get("sequencer");
+  const isObject = (value) => Boolean(value) && typeof value === "object" && !Array.isArray(value);
   const { terrarios } = saved ?? {};
-  const isObject = terrarios && typeof terrarios === "object" && !Array.isArray(terrarios);
-  return { ...cleanGlobals(saved), terrarios: isObject ? terrarios : {} };
+  const first = isObject(terrarios) ? terrarios[Object.keys(terrarios).sort()[0]] : null;
+  const last = saved?.layers !== undefined ? saved : first;
+  return {
+    ...cleanGlobals(saved),
+    layers: Array.isArray(last?.layers) ? last.layers : null,
+    ambient: isObject(last?.ambient) ? last.ambient : null,
+    ...(isObject(terrarios) && { terrarios }),
+  };
 }
 
 export const saveSequencer = (data) => set("sequencer", data);

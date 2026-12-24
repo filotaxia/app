@@ -7,6 +7,23 @@ Estado: aprobado e implementado (falta probarlo en un celular real). Pantalla: `
 Que alguien lo pruebe un rato y la pase bien: suena bien enseguida, se toca
 fácil con el dedo y nada se pierde. No es una herramienta para componer.
 
+## Un terrario propio (24/12/2026)
+
+Antes, ‹ TR01 › recorría los terrarios de Colección. Nicolás lo sacó: esos ya tienen su
+pieza, y acá la idea es jugar a crear uno propio.
+
+- **Siempre las mismas capas:** planta, piedras, sustrato y Ambient.
+- **La planta se elige** entre las 13 del catálogo, en una fila que se desliza arriba de su
+  secuenciador: la foto y, debajo, su onda; van agrupadas por forma de hoja.
+  **Oculta por ahora** (`SHOW_PLANT_PICKER`), para que las tres capas se vean iguales;
+  se cambia con las flechas ‹ › a la derecha del nombre, en el mismo orden, y da la vuelta.
+- **La onda, a la vista:** su dibujo va al lado del nombre de cada capa.
+- **Su onda es siempre la de su hoja** (4 formas de hoja = 4 ondas, la regla de la
+  marca): se modulan sus armónicos, pero no se cambia por otra. Elegir otra planta cambia el sonido y conserva las notas.
+- **Arriba, una imagen fija** (por ahora).
+- Se guarda una sola creación. Lo que hubiera guardado por terrario: se sigue con el
+  primero, y el resto queda en el teléfono sin usarse.
+
 ## Enfoques
 
 1. **Simple, con "Más":** los controles secundarios plegados. Más corto, pero
@@ -33,14 +50,14 @@ cerrado.
 | Grilla | Celdas de 40 px de alto. Tocar o pintar arrastrando de costado; arrastrar hacia arriba o abajo mueve la página. La columna que suena se ilumina. Se usa con teclado. |
 | Volumen por paso | Sigue de 1 a 5, con el mismo arrastre suave. |
 | Punto de cada paso | Además de marcar el paso que suena, ahora lo prende o apaga. Lleno: prendido. Vacío: apagado, no suena y su columna se atenúa, pero conserva las notas. Borrar y Aleatorio no lo cambian. |
-| Steps | De 1 a 16 (hoy llega a 32), en el desplegable y en la barra de largo, que siempre muestra los 16, con el número de cada step debajo, chico y en gris (9 px); los que no se usan, atenuados. En el celular, con más de 8, la grilla se divide en dos páginas, "1 – 8" y "9 – 16", como en los secuenciadores de hardware: se ve una por vez, con sus volúmenes, y se cambia tocando dos líneas finas, como las del Manifiesto, arriba de todo en el panel de la capa: negra la que se ve, gris la otra cuando está sonando. En la barra de largo, los steps de la página que no se ve quedan atenuados, y los que no se usan, todavía más. La página no cambia sola mientras suena, para no mover la grilla al editar. En pantalla grande siguen en una sola. |
+| Steps | De 1 a 16 (hoy llega a 32), en el desplegable y en la barra de largo, con el número de cada step debajo, chico y en gris (9 px); los que no se usan, atenuados. Nunca hay más de 8 steps a la vista, tampoco en pantalla grande: se cambia tocando dos líneas finas, como las del Manifiesto, arriba de todo en el panel de la capa (steps 1 a 8 y 9 a 16: cambian la barra, la grilla y sus volúmenes) y están siempre: negra la que se ve, gris la otra cuando está sonando. Al lado del volumen, "1/2" o "2/2" dice cuál se ve (no se toca). Para sumar steps más allá del 8 se pasa a la segunda página y se toca la barra. La página no cambia sola mientras suena, para no mover la grilla al editar, salvo que se prenda **Follow** (un ícono al lado del "1/2": el cabezal del play con una flecha; por capa, apagado de entrada, se guarda): ahí sigue al play, menos mientras se pinta o se arrastra el largo. Cambiar de página a mano mientras suena lo apaga. |
 | Pulse, Swing | Mismas opciones. Los tres desplegables miden 44 px de alto. |
 | Octave | De −2 a +2, botones de 44 px, con el mismo fondo y borde que Pulse, Steps y Swing. |
 
 Además:
 
-- **Guardado automático** por terrario, en el teléfono: notas, volúmenes, pasos apagados, mute,
-  pulse, steps, swing, octave, efectos y LFO. Tempo y master se guardan una vez para todos.
+- **Guardado automático** en el teléfono: planta, notas, volúmenes, pasos apagados, mute, Follow,
+  pulse, steps, swing, octave, onda, ruido, efectos y LFO. Tempo y master se guardan una vez para todos.
 - **Sin "Volver al original":** estuvo en el prototipo y Nicolás lo sacó.
 - **Un solo audio:** al darle play al Secuenciador se pausa el reproductor de
   abajo, y al revés.
@@ -71,6 +88,37 @@ haría casi lo mismo que Paneo) y Buses (es una forma de conectar, no un efecto)
 bajan a la siguiente (las 6 perillas entran en una línea). En pantalla grande el
 panel hoy es una columna angosta al costado de la grilla; pasa a ser una fila
 debajo, para que los efectos queden de verdad a la derecha de Octave.
+
+## Onda (nuevo)
+
+En las tres capas se modula moviendo sus armónicos. La básica de la planta es siempre la
+de su hoja (Puntiaguda → Triangular…); las piedras y el sustrato no tienen hoja, así que
+eligen entre las 4. Como en
+https://tonejs.github.io/examples/oscillator. Va arriba de todo en el panel
+plegable: arriba de la grilla la empujaría hacia abajo.
+
+- **Pantalla:** la misma del LFO, con dos vueltas de la onda y su nombre: "Triangular,
+  por su hoja puntiaguda" (en la planta), "Cuadrada", "Cuadrada, modificada".
+- **Las 4 básicas** (piedras y sustrato): un ícono cada una, gris; negra, la elegida. Tocarla la deja pura
+  (así se vuelve a la original).
+- **Armónicos:** 8 barras, una por columna de la grilla, que se arrastran como dibujando.
+  Son los `partials` de Tone.js: le cambian el timbre y el dibujo al momento.
+- **Restablecer** (planta): vuelve a la onda pura de su hoja; gris si no hay nada que
+  restablecer. Elegir otra planta también arranca con la suya pura.
+- **Se escucha al cambiarla:** si la capa no está sonando, toca su nota raíz.
+- El LFO sigue la onda básica elegida, sin los armónicos.
+
+## Ruido (24/12/2026)
+
+En las tres capas, debajo de la onda: el tipo (blanco, rosa o marrón, como en
+https://tonejs.github.io/examples/noises) y la cantidad, de 0 a 5. Arranca en 0.
+
+- Se suma a cada nota, con su misma envolvente, duración y volumen de paso: es parte del
+  sonido, no un fondo. En un paso con varias notas suena una sola vez.
+- Pasa por el volumen, el mute y los efectos de la capa.
+- Los tres tipos suenan parejos; en 5 se nota bien, sin tapar la nota.
+- No cambia la onda: la de la planta sigue siendo la de su hoja.
+- **Se escucha al cambiarlo**, igual que la onda, si la capa no está sonando.
 
 ## LFO (nuevo)
 
@@ -112,7 +160,7 @@ capa más del terrario.
 - **Sin filtros de llamada:** se piden apagadas la reducción de ruido, la
   cancelación de eco y la ganancia automática, que borrarían justo el agua o el
   viento. El volumen se nivela al terminar.
-- **Una por terrario.** Grabar de nuevo la reemplaza y borrar la saca; las dos se
+- **Una sola.** Grabar de nuevo la reemplaza y borrar la saca; las dos se
   pueden deshacer.
 - **Queda en el teléfono:** se guarda en IndexedDB, como las fotos de la Bitácora.
   No se sube a ningún lado.
@@ -122,7 +170,7 @@ capa más del terrario.
 **Plegado:** se abre y cierra tocando una fila con un ícono de controles
 deslizantes y una flecha, sin texto a la vista ("Controles y efectos" queda para
 el lector de pantalla), también en pantalla grande. Cerrado, los ajustes siguen actuando. Cada capa se abre por
-separado y queda así al cambiar de terrario; al volver a entrar arranca cerrada.
+separado; al volver a entrar arranca cerrada.
 
 ## Tamaños
 
@@ -130,9 +178,8 @@ Todos los botones y perillas de volumen tienen un área táctil de 44 px, aunque
 el dibujo sea más chico. Para que entren, en el celular el nombre de la capa va
 en una línea y sus botones en la de abajo.
 
-En el celular nunca hay más de 8 columnas a lo ancho: celdas y perillas por paso
-miden unos 37 px. Con 9 a 16 pasos solo se suman las líneas de página, que
-se tocan en 44 px de alto. Se probaron y descartaron las dos mitades una debajo de la otra: la capa
+Nunca hay más de 8 columnas a lo ancho: en el celular, celdas y perillas por paso
+miden unos 37 px. Las líneas de página se tocan en 44 px de alto. Se probaron y descartaron las dos mitades una debajo de la otra: la capa
 quedaba demasiado larga.
 
 ## Cómo se hace
@@ -162,7 +209,7 @@ tempo, compartir, grabar lo que suena y cargar el MIDI de la pieza.
 
 - Tests de `src/utils/sequencer.js`.
 - En el navegador, a 375 px y en pantalla grande, en claro y oscuro: pausar y
-  seguir, pintar, deshacer, mute, cambiar de terrario y volver, recargar, y que
+  seguir, pintar, deshacer, mute, cambiar de planta, recargar, y que
   no suenen dos audios a la vez. Cada efecto, solo y los seis juntos.
 - En un celular real: arrastrar perillas y pintar sin que se mueva la página, y que
   con los efectos prendidos en las tres capas no se corte el sonido. Grabar ambiente en

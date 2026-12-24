@@ -14,9 +14,9 @@
 // 3 etapas" (de vuelta acá, antes vivía en la Guía): frase grande, slider
 // de fotos con una línea que se llena y las tres etapas (ver bindSlider
 // más abajo). Debajo, "Arte y música experimental" (cta-mesh): el bloque
-// negro de la página Manifiesto de filotaxia.com, tal cual, con su mismo
+// negro de la página Manifiesto de filotaxia.com, más bajo y sin el párrafo gris, con su mismo
 // fondo animado (components/ocean-particles, bindOceanParticles) — su
-// botón, "Explorar Secuenciador", lleva a #/secuenciador. Después, el
+// botón, "Explorar", lleva a #/secuenciador. Después, el
 // nombre de la planta que se está mostrando ("Planta" de bajada, eyebrow)
 // y components/particles: la hoja
 // hecha de puntos (se puede empujar y hacer explotar tocando); las flechas
@@ -104,7 +104,6 @@ export function render(root, ctx) {
         </div>
         <div>
           <p class="cta-mesh__subtitle">${escapeHTML(CTA_MESH.subtitle)}</p>
-          <p class="cta-mesh__text">${escapeHTML(CTA_MESH.text)}</p>
         </div>
       </div>
     </section>

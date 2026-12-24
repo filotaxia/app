@@ -153,17 +153,17 @@
 
 /* --- Arte y música experimental --- el bloque negro de la página
    Manifiesto de filotaxia.com (manifiesto__cta-mesh), copiado con las
-   medidas de la web en el celular (allá 1rem = 20px): 85vh de alto, 10px
-   de margen a los bordes de la pantalla, textos 16/22 sin tracking. El
+   medidas de la web en el celular (allá 1rem = 20px), pero más bajo (55vh;
+   allá 85vh): 10px de margen a los bordes de la pantalla, textos 16/22 sin tracking. El
    título, en cambio, del mismo tamaño que los otros títulos de la app
    (--font-xl). Con su mismo fondo animado (components/ocean-particles):
    siempre negro, no sigue al tema. Arriba el título y el botón;
-   abajo la bajada y el texto (space-between, como allá). */
+   abajo la bajada (space-between, como allá). */
 .cta-mesh {
     position: relative;
     overflow: hidden;
     display: flex;
-    height: 85vh;
+    height: 55vh;
     margin: var(--spacing-4xl) calc(10px - var(--gutter)) 0;
     padding: 20px 15px;
     background: var(--color-black);
@@ -189,7 +189,7 @@
     color: var(--color-white);
 }
 
-/* "Explorar Secuenciador": el botón terciario de la web (texto, flecha a la
+/* "Explorar": el botón terciario de la web (texto, flecha a la
    derecha y una línea fina blanca debajo de todo, de punta a punta). Allá
    es un <button>, que no hereda la tipografía de la página: sale en la del
    sistema (por eso la flecha es más larga); acá igual, a propósito. */
@@ -222,16 +222,9 @@
 }
 
 .cta-mesh__subtitle {
-    margin-bottom: 16px;
     font-size: 16px;
     line-height: 22px;
     color: var(--color-white);
-}
-
-.cta-mesh__text {
-    font-size: 16px;
-    line-height: 22px;
-    color: var(--color-gray-600);
 }
 
 /* Debajo del Proceso, el nombre de la planta que se está mostrando y
