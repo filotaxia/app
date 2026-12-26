@@ -4,13 +4,13 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WAVES, harmonicsOf, partialsOf, wavePoints, randomPattern, lfoWave, lfoOctave, lfoLevel, cleanLayer, cleanAmbient, cleanGlobals } from "../src/utils/sequencer.js";
+import { WAVES, ROWS, SCALES, DIRECTIONS, sharedValue, harmonicsOf, partialsOf, wavePoints, randomPattern, stepOrder, stepAt, lfoWave, lfoOctave, lfoLevel, cleanLayer, cleanAmbient, cleanGlobals } from "../src/utils/sequencer.js";
 
 const ORIGINAL = {
   pattern: Array.from({ length: 5 }, (_, r) => Array.from({ length: 16 }, (_, c) => r === 4 && c === 0)),
   stepVolume: new Array(16).fill(3),
   stepOn: new Array(16).fill(true),
-  channelLevel: 4, muted: false, follow: false, resolution: "8n", length: 8, swing: 0, octave: 0,
+  channelLevel: 4, muted: false, follow: false, resolution: "8n", length: 8, direction: "forward", scale: "pentatonic-major", swing: 0, octave: 0,
   fx: { reverb: 2, eco: 0, filtro: 0, paneo: 0, tremolo: 0, tono: 0 },
   plant: null, wave: { base: "triangle", harmonics: null }, noise: { type: "white", amount: 0 },
   lfo: { target: "", rate: 2, amount: 3 },
@@ -41,6 +41,33 @@ test("randomPattern: más notas en los tiempos fuertes", () => {
   assert.ok(strong > weak * 2);
 });
 
+test("stepOrder: una vuelta en cada dirección", () => {
+  assert.deepEqual(stepOrder("forward", 4), [0, 1, 2, 3]);
+  assert.deepEqual(stepOrder("backward", 4), [3, 2, 1, 0]);
+  assert.deepEqual(stepOrder("pingpong", 4), [0, 1, 2, 3, 2, 1]);   // las puntas suenan una sola vez
+  assert.deepEqual(stepOrder("pingpong", 2), [0, 1]);
+  for (const direction of DIRECTIONS) assert.deepEqual(stepOrder(direction, 1), [0]);
+});
+
+test("stepAt: random sortea entre los steps en uso; las otras siguen su orden", () => {
+  assert.equal(stepAt("backward", [3, 2, 1, 0], 1, () => 0.99), 2);
+  assert.equal(stepAt("random", [0, 1, 2, 3], 1, () => 0), 0);
+  assert.equal(stepAt("random", [0, 1, 2, 3], 1, () => 0.99), 3);
+});
+
+test("SCALES: 5 notas cada una, desde la raíz, de grave a aguda y dentro de la octava", () => {
+  for (const [name, intervals] of Object.entries(SCALES)) {
+    assert.equal(intervals.length, ROWS, name);
+    assert.equal(intervals[0], 0, name);
+    assert.ok(intervals.every((n, i) => Number.isInteger(n) && n < 12 && (i === 0 || n > intervals[i - 1])), name);
+  }
+});
+
+test("sharedValue: el valor si las capas coinciden, vacío si no", () => {
+  assert.equal(sharedValue(["random", "random", "random"]), "random");
+  assert.equal(sharedValue(["random", "forward", "random"]), "");
+});
+
 test("lfoWave: cada onda va de -1 a 1 y se repite en cada vuelta", () => {
   for (const shape of ["sine", "triangle", "sawtooth", "square"]) {
     for (let t = 0; t < 2; t += 0.05) {
@@ -62,7 +89,7 @@ test("lfoOctave y lfoLevel: no se pasan de los límites", () => {
 
 test("cleanLayer: lo guardado bien vuelve igual", () => {
   const saved = structuredClone(ORIGINAL);
-  Object.assign(saved, { channelLevel: 0, muted: true, follow: true, resolution: "16n", length: 13, swing: 30, octave: -2 });
+  Object.assign(saved, { channelLevel: 0, muted: true, follow: true, resolution: "16n", length: 13, direction: "pingpong", scale: "hirajoshi", swing: 30, octave: -2 });
   saved.pattern[0][12] = true;
   saved.stepOn[3] = false;
   saved.lfo = { target: "eco", rate: 4, amount: 5 };
@@ -74,7 +101,7 @@ test("cleanLayer: lo que no sirve vuelve al original, campo por campo", () => {
   assert.deepEqual(cleanLayer(undefined, ORIGINAL), ORIGINAL);
   assert.deepEqual(cleanLayer("roto", ORIGINAL), ORIGINAL);
   const broken = {
-    pattern: [[true]], stepVolume: [9], stepOn: null, channelLevel: 80, muted: "si", follow: 1, resolution: "3n", length: 32, swing: 7,
+    pattern: [[true]], stepVolume: [9], stepOn: null, channelLevel: 80, muted: "si", follow: 1, resolution: "3n", length: 32, direction: "diagonal", scale: "toString", swing: 7,
     octave: 1.5, fx: { reverb: -1, eco: 4 }, wave: { base: "ruido", harmonics: [1] }, noise: { type: "violeta", amount: 6 }, lfo: { target: "tempo", rate: 9, amount: null },
   };
   assert.deepEqual(cleanLayer(broken, ORIGINAL), { ...ORIGINAL, fx: { ...ORIGINAL.fx, eco: 4 } });

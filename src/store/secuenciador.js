@@ -4,13 +4,14 @@
 
 // Cómo quedó el Secuenciador en este teléfono. Un solo objeto:
 //
-//   { tempo, master, layers: [planta, piedras, sustrato], ambient }
+//   { tempo, master, layers: [planta, piedras, sustrato], ambient, scenes, piece }
 //
 // Cada capa: la planta elegida o la onda, notas, volúmenes, pasos apagados,
-// mute, pulse, steps, swing, octave, efectos y LFO (utils/sequencer.js →
+// mute, direction, scale, pulse, steps, swing, octave, efectos y LFO (utils/sequencer.js →
 // cleanLayer). ambient: el volumen, el mute y el id de la grabación. El audio
 // va aparte, en IndexedDB (store/photos.js), y no sale del teléfono. layers y
-// ambient son null mientras nadie cambió nada.
+// ambient son null mientras nadie cambió nada. scenes y piece: las escenas y
+// la pieza armada con ellas (utils/pieza.js); no están hasta guardar la primera.
 //
 // Antes se guardaba uno por terrario de Colección (`terrarios`): se sigue con
 // el primero que haya, y lo demás queda guardado sin usarse.
@@ -29,6 +30,8 @@ export async function loadSequencer() {
     ...cleanGlobals(saved),
     layers: Array.isArray(last?.layers) ? last.layers : null,
     ambient: isObject(last?.ambient) ? last.ambient : null,
+    ...(Array.isArray(saved?.scenes) && { scenes: saved.scenes }),
+    ...(Array.isArray(saved?.piece) && { piece: saved.piece }),
     ...(isObject(terrarios) && { terrarios }),
   };
 }
