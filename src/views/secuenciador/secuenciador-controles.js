@@ -127,6 +127,15 @@ export function createKnob({ min, max, defaultValue, ariaLabel, extraClass, form
   return {
     el: knob,
     setValue: apply,
+    // Muestra un valor que ya cambió en otro lado (el fader), sin avisar. La
+    // perilla dice el entero más cercano
+    show(next) {
+      value = next;
+      paint(value);
+      valueEl.textContent = formatValue(Math.round(value));
+      knob.setAttribute("aria-valuenow", String(value));
+      if (formatTitle) knob.title = formatTitle(value);
+    },
     showMod(v) { knob.classList.add("is-mod"); paint(v); },
     clearMod() { knob.classList.remove("is-mod"); paint(value); },
   };

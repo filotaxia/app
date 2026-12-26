@@ -63,6 +63,7 @@
 /* --- Transporte: Play, bpm, Aleatorio, Borrar, Master --- */
 /* A la misma distancia de la foto que la foto de la bajada */
 .secuenciador__sequencer {
+    min-height: 100dvh;   /* así la barra queda arriba también en Mixer, que es corta */
     margin-top: var(--spacing-3xl);
 }
 
@@ -72,7 +73,7 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    margin-bottom: var(--spacing-3xl);   /* en la web, 76px */
+    margin-bottom: 20px;
 }
 
 .secuenciador__icon-btn {
@@ -592,6 +593,23 @@
     letter-spacing: 0.02em;
     text-transform: lowercase;
     color: var(--color-text-faint);
+}
+
+/* Direction y Escala, a lo ancho como Ruido: en cada capa y, para las tres a
+   la vez, debajo del transporte */
+.secuenciador__tuning {
+    display: flex;
+    gap: 12px;
+    width: 100%;
+}
+
+.secuenciador__tuning .secuenciador__panel-field:last-child {
+    flex: 1;
+    min-width: 0;
+}
+
+.secuenciador__tuning--global {
+    margin-bottom: 12px;
 }
 
 .secuenciador__panel-select {
@@ -1248,6 +1266,395 @@
 }
 
 
+/* --- Barra: transporte y pestañas, siempre a la vista --- */
+.secuenciador__bar {
+    position: sticky;
+    top: 0;
+    z-index: 5;
+    margin: 0 calc(var(--gutter) * -1) 20px;
+    padding: env(safe-area-inset-top) var(--gutter) 0;
+    background: var(--color-bg);
+}
+
+.secuenciador__bar .secuenciador__transport {
+    margin-bottom: 0;
+}
+
+.secuenciador__tabs {
+    display: flex;
+    border-bottom: 1px solid var(--color-line);
+}
+
+.secuenciador__tabs button {
+    flex: 1;
+    min-height: var(--size-tap);
+    margin-bottom: -1px;
+    padding: 0;
+    border: none;
+    border-bottom: 1px solid transparent;
+    border-radius: 0;
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.secuenciador__tabs button[aria-selected="true"] {
+    border-bottom-color: var(--color-text);
+    color: var(--color-text);
+}
+
+.secuenciador [role="tabpanel"][hidden],
+.pieza [hidden] {
+    display: none;
+}
+
+.secuenciador__save-scene {
+    margin-bottom: 40px;
+}
+
+
+/* --- Mixer: un fader por canal --- */
+.mixer {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 8px;
+}
+
+.mixer__channel {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 8px;
+    min-width: 0;
+}
+
+.mixer__name,
+.mixer__value {
+    font-size: 14px;
+    line-height: 20px;
+    white-space: nowrap;
+}
+
+.mixer__value {
+    font-variant-numeric: tabular-nums;
+}
+
+/* --level y --meter: de 0 a 1 (secuenciador-mixer.js) */
+.mixer__fader {
+    --thumb: 28px;
+    position: relative;
+    width: 100%;
+    max-width: 96px;
+    height: 280px;
+    background: var(--color-block-bg);
+    cursor: ns-resize;
+    touch-action: none;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.mixer__track {
+    position: absolute;
+    top: calc(var(--thumb) / 2);
+    bottom: calc(var(--thumb) / 2);
+    left: calc(50% - 1px);
+    width: 2px;
+    background: var(--color-track);
+}
+
+.mixer__thumb {
+    position: absolute;
+    bottom: calc((100% - var(--thumb)) * var(--level, 0));
+    left: calc(50% - 20px);
+    width: 40px;
+    height: var(--thumb);
+    background: var(--color-text);
+}
+
+/* La raya del medio marca el valor justo */
+.mixer__thumb::after {
+    content: "";
+    position: absolute;
+    top: calc(50% - 0.5px);
+    right: 6px;
+    left: 6px;
+    height: 1px;
+    background: var(--color-bg);
+}
+
+.mixer__meter {
+    position: absolute;
+    top: calc(var(--thumb) / 2);
+    right: 6px;
+    bottom: calc(var(--thumb) / 2);
+    width: 3px;
+    background: var(--color-track);
+}
+
+.mixer__meter span {
+    position: absolute;
+    inset: 0;
+    background: var(--color-text);
+    transform: scaleY(var(--meter, 0));
+    transform-origin: bottom;
+}
+
+.mixer__channel.is-muted .mixer__thumb {
+    background: var(--color-text-faint);
+}
+
+.mixer__channel.is-empty .mixer__name,
+.mixer__channel.is-empty .mixer__fader {
+    opacity: 0.35;
+}
+
+
+/* --- Pieza: las escenas --- */
+.pieza__hint {
+    margin-bottom: 16px;
+    font-size: 14px;
+    line-height: 20px;
+    color: var(--color-text-muted);
+}
+
+.pieza__scenes {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.pieza__scenes:empty {
+    display: none;
+}
+
+.pieza__scene {
+    display: flex;
+    border: 1px solid var(--color-line);
+}
+
+.pieza__pad {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 8px;
+    min-width: 0;
+    padding: 10px;
+    border: none;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 14px;
+    line-height: 20px;
+    text-align: left;
+    cursor: pointer;
+}
+
+.pieza__drawing {
+    display: block;
+    width: 100%;
+    fill: currentColor;
+}
+
+.pieza__drawing path {
+    stroke: currentColor;
+    stroke-width: 0.25;
+    opacity: 0.35;
+}
+
+.pieza__drawing .is-off {
+    opacity: 0.25;
+}
+
+.pieza__add {
+    flex: none;
+    width: var(--size-tap);
+    padding: 0;
+    border: none;
+    border-left: 1px solid var(--color-line);
+    background: none;
+    color: var(--color-text);
+    font-size: 20px;
+    cursor: pointer;
+}
+
+/* La que suena, al revés del tema */
+.pieza__scene.is-current {
+    border-color: var(--color-inverse-surface);
+}
+
+.pieza__scene.is-current .pieza__pad {
+    background: var(--color-inverse-surface);
+    color: var(--color-inverse-text);
+}
+
+/* La que espera el próximo compás */
+.pieza__scene.is-waiting {
+    border-color: var(--color-text);
+}
+
+.pieza__scene.is-waiting .pieza__pad {
+    animation: secuenciador-blink 0.3s ease-in-out infinite alternate;
+}
+
+.pieza__row {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 8px;
+    margin-bottom: 8px;
+}
+
+.pieza button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+
+/* --- Pieza: la lista --- */
+.pieza__piece {
+    margin-top: 40px;
+}
+
+.pieza__head {
+    display: flex;
+    align-items: center;
+    gap: 16px;
+    min-height: var(--size-tap);
+}
+
+.pieza__head .secuenciador__play {
+    min-height: var(--size-tap);
+}
+
+.pieza__stop {
+    min-height: var(--size-tap);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+.pieza__time {
+    margin-left: auto;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* Un tramo por bloque, tan largo como dura. Se toca en 44px de alto */
+.pieza__line {
+    display: flex;
+    gap: 2px;
+}
+
+.pieza__line button {
+    display: flex;
+    flex: 1 1 0;
+    align-items: center;
+    min-width: 0;
+    height: var(--size-tap);
+    padding: 0;
+    border: none;
+    background: none;
+    cursor: pointer;
+}
+
+.pieza__line span {
+    width: 100%;
+    height: 2px;
+    background: linear-gradient(var(--color-text), var(--color-text)) no-repeat left / calc(var(--fill, 0) * 100%) 100% var(--color-track);
+}
+
+.pieza__block {
+    display: flex;
+    align-items: center;
+    border-bottom: 1px solid var(--color-line);
+    font-size: 14px;
+}
+
+.pieza__block.is-current .pieza__block-name {
+    color: var(--color-text);
+    text-decoration: underline;
+    text-underline-offset: 4px;
+}
+
+.pieza__block-name {
+    flex: 1;
+    min-width: 0;
+    white-space: nowrap;
+    color: var(--color-text);
+}
+
+.pieza__block-time {
+    min-width: 34px;
+    color: var(--color-text);
+    font-variant-numeric: tabular-nums;
+    text-align: center;
+}
+
+.pieza__block button {
+    display: flex;
+    flex: none;
+    align-items: center;
+    justify-content: center;
+    width: var(--size-tap);
+    height: var(--size-tap);
+    padding: 0;
+    border: none;
+    background: none;
+    color: var(--color-text);
+    font-size: 18px;
+    cursor: pointer;
+}
+
+.pieza__block svg {
+    width: 16px;
+    height: 16px;
+}
+
+.pieza__fit {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    margin-top: 16px;
+}
+
+.pieza__fit button {
+    flex: 1;
+    min-height: var(--size-tap);
+    padding: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 0;
+    background: none;
+    color: var(--color-text);
+    font: inherit;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+.pieza__live {
+    margin-top: 24px;
+}
+
+.pieza__live:not(:disabled)::before {
+    content: "";
+    width: 8px;
+    height: 8px;
+    border-radius: 50%;
+    background: currentColor;
+}
+
+.is-recording .pieza__live::before {
+    border-radius: 0;
+    animation: secuenciador-blink 0.8s ease-in-out infinite alternate;
+}
+
+
 /* ============================================
 RESPONSIVE
 ============================================ */
@@ -1287,8 +1694,8 @@ RESPONSIVE
     }
 }
 
-/* Pantallas grandes: los efectos a la derecha de Octave, y los
-   textos de Aleatorio / Borrar / Master a la vista */
+/* Pantallas grandes: los efectos a la derecha de Octave, los textos de
+   Aleatorio / Borrar / Master a la vista, y cuatro escenas por fila */
 @media (min-width: 768px) {
     .secuenciador__global-random span,
     .secuenciador__master-volume-label {
@@ -1339,5 +1746,16 @@ RESPONSIVE
         width: auto;
         gap: 4px;
         margin-left: auto;
+    }
+
+    /* Mixer y Pieza no se estiran de más: quedan centrados */
+    .mixer,
+    .pieza {
+        max-width: 640px;
+        margin-inline: auto;
+    }
+
+    .pieza__scenes {
+        grid-template-columns: repeat(4, 1fr);
     }
 }

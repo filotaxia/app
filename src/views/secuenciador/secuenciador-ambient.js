@@ -18,9 +18,10 @@
 //   refresh()          repinta los play (y para, si no quedó ninguna capa)
 //   undo(texto, fn)    el aviso con "Deshacer"
 //   save(estado)       guarda el estado
+//   onChannel()        cambió el volumen, el mute o la grabación (para el mixer)
 
 import { saveRecording, recordingBlob, deleteRecording } from "../../store/secuenciador.js";
-import { LEVEL_MAX } from "../../utils/sequencer.js";
+import { LEVEL_MAX, roundLevel } from "../../utils/sequencer.js";
 import { makeLoop, BARS } from "../../utils/loop.js";
 import { PLAY_PAUSE_SVG, TRASH_SVG, MUTE_SVG, createIconButton, createKnob } from "./secuenciador-controles.js";
 
@@ -60,6 +61,7 @@ export function createAmbient(host, saved) {
   let capture = null;     // lo que hay abierto mientras graba
   let player = null;
   let volumeNode = null;
+  let meter = null;       // el nivel que suena, para el mixer
   let startedAt = null;   // null = no está sonando
   let offset = 0;         // por dónde iba al pausar
   const db = () => (muted ? -Infinity : host.levelToDb(level, LEVEL_MAX));
@@ -71,12 +73,27 @@ export function createAmbient(host, saved) {
   muteBtn.classList.add("secuenciador__mute");
   const volumeGroup = document.createElement("div");
   volumeGroup.className = "secuenciador__channel-volume";
-  volumeGroup.append(createKnob({
+  const volumeKnob = createKnob({
     min: 0, max: LEVEL_MAX, defaultValue: level, ariaLabel: "Volumen — Ambient",
     extraClass: "secuenciador__volume-knob--lg",
     formatTitle: (value) => `Volumen — Ambient: ${value}/5`,
-    onChange: (value) => { level = value; if (volumeNode) volumeNode.volume.value = db(); },
-  }).el);
+    onChange: (value) => { level = value; applyChannel(); },
+  });
+  volumeGroup.append(volumeKnob.el);
+  function applyChannel() {
+    if (volumeNode) volumeNode.volume.value = db();
+    host.onChannel();
+  }
+  // Por si había bajado al final de la pieza
+  function restoreVolume(time) {
+    volumeNode.volume.cancelScheduledValues(time);
+    volumeNode.volume.setValueAtTime(db(), time);
+  }
+  function setMuted(next) {
+    muted = next;
+    applyChannel();
+    paint();
+  }
   toolbar.append(playLayerBtn, clearBtn, muteBtn, volumeGroup);
 
   const position = () => (startedAt === null ? offset : (offset + Tone.now() - startedAt) % recording.buffer.duration);
@@ -110,11 +127,12 @@ export function createAmbient(host, saved) {
     requestAnimationFrame(moveHead);
   }
 
-  function silence() {
+  // time: cuándo, en el reloj del audio (el cambio de escena lo avisa antes)
+  function silence(time = Tone.now()) {
     if (startedAt === null) return;
-    offset = position();
+    offset = Math.max(0, offset + time - startedAt) % recording.buffer.duration;
     startedAt = null;
-    player.stop();
+    player.stop(time);
   }
   function dropPlayer() {
     silence();
@@ -228,6 +246,7 @@ export function createAmbient(host, saved) {
     self.playing = Boolean(next) && host.hasActiveLayers();   // se suma a lo que suena o está en pausa
     self.sync();
     paint();
+    host.onChannel();
   }
 
   // Cambia la grabación y la guarda en el teléfono. De a una por vez: la
@@ -266,7 +285,7 @@ export function createAmbient(host, saved) {
   }
 
   recBtn.addEventListener("click", () => (mode === "recording" ? self.finishRecording() : record()));
-  muteBtn.addEventListener("click", () => { muted = !muted; if (volumeNode) volumeNode.volume.value = db(); paint(); });
+  muteBtn.addEventListener("click", () => setMuted(!muted));
   clearBtn.addEventListener("click", () => {
     const before = recording;
     replaceRecording(null);
@@ -284,14 +303,36 @@ export function createAmbient(host, saved) {
     play() { this.playing = true; this.sync(); },
     pause() { this.playing = false; this.sync(); },
     paintPlay: paint,
+    // Lo prende o apaga una escena, justo en ese momento
+    setOn(on, time) {
+      this.playing = on && Boolean(recording);
+      this.sync(time);
+      if (startedAt !== null) restoreVolume(time);
+    },
+    // El final de la pieza: baja de a poco
+    fade(seconds, time) { if (startedAt !== null) volumeNode.volume.rampTo(-60, seconds, time); },
+    channel: {
+      name: "Ambient",
+      get level() { return level; },
+      get muted() { return muted; },
+      get empty() { return !recording; },
+      setLevel(value) { level = roundLevel(value); volumeKnob.show(level); applyChannel(); },
+      setMuted,
+      meter: () => (meter ? meter.getValue() : -Infinity),
+    },
     // Suena solo si está prendida la capa y el play general
-    sync() {
+    sync(time = Tone.now()) {
       const should = Boolean(recording) && host.isPlaying() && this.playing;
-      if (!should) { silence(); return; }
+      if (!should) { silence(time); return; }
       if (startedAt !== null) return;
-      volumeNode ??= new Tone.Volume(db()).connect(host.master());
+      if (!volumeNode) {
+        volumeNode = new Tone.Volume(db()).connect(host.master());
+        meter = new Tone.Meter({ smoothing: 0.75 });
+        volumeNode.connect(meter);
+      }
+      restoreVolume(time);
       player ??= new Tone.Player({ url: recording.buffer, loop: true, fadeIn: 0.2, fadeOut: 0.2 }).connect(volumeNode);
-      startedAt = Tone.now();
+      startedAt = time;
       player.start(startedAt, offset);
       requestAnimationFrame(moveHead);
     },
@@ -301,6 +342,8 @@ export function createAmbient(host, saved) {
       dropPlayer();
       volumeNode?.dispose();
       volumeNode = null;
+      meter?.dispose();
+      meter = null;
     },
   };
   return self;

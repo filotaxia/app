@@ -8,22 +8,29 @@
 //
 // Cada persona arma su propio terrario (no los de Colección, que ya tienen su
 // pieza). Arriba el título, la bajada y una imagen; después el transporte
-// (Play, bpm, Aleatorio, Borrar, volumen Master) y las capas, siempre las
+// (Play, bpm, Aleatorio, Borrar, volumen Master), Direction y Escala para las
+// tres capas a la vez, y las capas, siempre las
 // mismas: la planta, las piedras y el sustrato (un secuenciador cada una) y
 // Ambient (el grabador, secuenciador-ambient.js). La planta se elige
 // (secuenciador-plantas.js) y trae su onda: la de su hoja, que no se cambia.
 //
 // Cada secuenciador: play, aleatorio, borrar, mute y volumen; la barra de
-// largo (1 a 16 pasos); la grilla de 5 notas (la raíz de la planta + la
-// pentatónica mayor), siempre con 8 pasos a la vista (dos páginas); por
+// largo (1 a 16 pasos); la grilla de 5 notas (la raíz de la capa + su
+// escala), siempre con 8 pasos a la vista (dos páginas); por
 // paso, una perilla de volumen y un punto que lo prende o apaga; y, plegado,
-// la onda (secuenciador-onda.js), el ruido, Pulse · Steps · Swing · Octave, seis
-// efectos y un LFO.
+// la onda (secuenciador-onda.js), el ruido, Direction · Escala · Pulse ·
+// Steps · Swing · Octave, seis efectos y un LFO.
 //
 // El sonido es Tone.js (desde jsDelivr, al abrir la página). Cada capa:
 // sintetizador con la onda de la planta → su volumen → sus efectos → el
 // volumen master; y un reverb compartido, al que cada una le manda lo que
 // diga su perilla. Al salir de la página se apaga y se desarma todo.
+//
+// Debajo del transporte, tres pestañas: Capas (todo lo de arriba), Mixer
+// (secuenciador-mixer.js) y Pieza (secuenciador-pieza.js): escenas guardadas
+// que, en orden, arman la pieza del terrario. Cómo entra una escena justo en
+// su compás está en "Escenas", más abajo
+// (docs/superpowers/specs/2026-12-26-mixer-pieza-design.md).
 //
 // Todo queda guardado en el teléfono (store/secuenciador.js),
 // 400 ms después de cada cambio y al salir.
@@ -36,14 +43,17 @@ import { arrow } from "../../utils/icons.js";
 import { settingsLink } from "../../components/settings-link/settings-link.js";
 import { toast } from "../../components/toast/toast.js";
 import {
-  MAX_STEPS, LEVEL_MAX, LEVEL_DEFAULT, OCTAVE_LIMIT, TEMPO_MIN, TEMPO_MAX, SWINGS, FX_KEYS,
-  randomPattern, partialsOf, lfoWave, lfoOctave, lfoLevel, cleanLayer, cleanAmbient,
+  MAX_STEPS, LEVEL_MAX, LEVEL_DEFAULT, OCTAVE_LIMIT, TEMPO_MIN, TEMPO_MAX, SWINGS, SCALES, FX_KEYS,
+  randomPattern, stepOrder, stepAt, sharedValue, partialsOf, lfoWave, lfoOctave, lfoLevel, roundLevel, cleanLayer, cleanAmbient,
 } from "../../utils/sequencer.js";
+import { sceneLayer, sameLayers, cleanScenes, cleanPiece } from "../../utils/pieza.js";
 import {
   SHUFFLE_SVG, TRASH_SVG, PLAY_PAUSE_SVG, CONTROLS_SVG, MUTE_SVG, FOLLOW_SVG, CHEVRON_LEFT, CHEVRON_RIGHT,
   createIconButton, createKnob, createPanelSelect,
 } from "./secuenciador-controles.js";
 import { createAmbient } from "./secuenciador-ambient.js";
+import { createMixer } from "./secuenciador-mixer.js";
+import { createPieza } from "./secuenciador-pieza.js";
 import { createWaveEditor, waveIcon } from "./secuenciador-onda.js";
 import { createPlantPicker, plantBeside } from "./secuenciador-plantas.js";
 
@@ -61,17 +71,39 @@ const PULSE_OPTIONS = [
   { value: "16n", label: "1/16" },
   { value: "32n", label: "1/32" },
 ];
+// Hacia dónde se recorren los steps (utils/sequencer.js → stepOrder)
+const DIRECTION_OPTIONS = [
+  { value: "forward", label: "Forward" },
+  { value: "backward", label: "Backward" },
+  { value: "pingpong", label: "Ping-pong" },
+  { value: "random", label: "Random" },
+];
+// Las notas de cada una están en utils/sequencer.js → SCALES
+const SCALE_OPTIONS = [
+  { value: "pentatonic-major", label: "Pentatónica mayor" },
+  { value: "pentatonic-minor", label: "Pentatónica menor" },
+  { value: "major", label: "Mayor" },
+  { value: "minor", label: "Menor" },
+  { value: "suspended", label: "Suspendida" },
+  { value: "hirajoshi", label: "Hirajoshi" },
+  { value: "insen", label: "Insen" },
+];
 // Pasos de arranque: 16 como en la web; en el celular 8, para que cada
 // celda sea más grande y fácil de tocar (se elige al abrir la página)
 const DESKTOP_STEPS = 16;
 const MOBILE_STEPS = 8;
 const PAGE_STEPS = 8;                             // pasos a la vista: siempre 8, en dos páginas (1/2 y 2/2)
-const PENTATONIC_INTERVALS = [0, 2, 4, 7, 9];   // raíz + 4 grados de la pentatónica mayor
 const DRAG_PIXELS_PER_BPM = 3;
 const STEP_VOLUME_MIN = 1;                       // perillas por paso: 1 a 5
 const STEP_VOLUME_DEFAULT = 3;
 const WAVE_DELAY = 80;                           // ms entre un cambio de la onda y el sonido nuevo
 const SHOW_PLANT_PICKER = false;                 // la fila de fotos para elegir la planta: oculta por ahora (están las flechas)
+const RING_TIME = 3000;                          // ms que sigue sonando lo de la escena anterior (ecos y finales de nota)
+const SCENE_MARGIN = 0.25;                       // segundos: con menos que esto hasta el compás, la escena espera al otro
+const LOOK_AHEAD = 0.1;                          // segundos de anticipación con que se programa el sonido (lo normal de Tone.js)…
+const PIECE_LOOK_AHEAD = 0.2;                    // …y en la pieza: más, para que un teléfono lento llegue a cada cambio
+const PIECE_FADE = 2;                            // segundos en que baja Ambient al final de la pieza
+const TABS = [{ key: "capas", label: "Capas" }, { key: "mixer", label: "Mixer" }, { key: "pieza", label: "Pieza" }];
 const SAVE_DELAY = 400;                          // ms sin cambios antes de guardar
 
 // Efectos por capa: perilla de 0 (apagado) a 5. El orden es el de la cadena;
@@ -136,6 +168,7 @@ export async function render(root) {
     </section>
 
     <section class="secuenciador__sequencer" aria-label="Secuenciador">
+      <div class="secuenciador__bar">
       <div class="secuenciador__transport">
         <button class="secuenciador__icon-btn secuenciador__play" data-play type="button" aria-label="Reproducir" title="Reproducir">
           ${PLAY_PAUSE_SVG}
@@ -155,7 +188,18 @@ export async function render(root) {
         </div>
       </div>
 
-      <div class="secuenciador__sequencers" data-sequencers></div>
+      <div class="secuenciador__tabs" role="tablist" aria-label="Vistas del secuenciador">
+        ${TABS.map(({ key, label }, i) => `<button type="button" role="tab" id="tab-${key}" data-tab="${key}" aria-controls="panel-${key}" aria-selected="${i === 0}" tabindex="${i === 0 ? 0 : -1}">${label}</button>`).join("")}
+      </div>
+      </div>
+
+      <div role="tabpanel" id="panel-capas" aria-labelledby="tab-capas">
+        <div class="secuenciador__tuning secuenciador__tuning--global" data-tuning role="group" aria-label="Direction y escala de las 3 capas"></div>
+        <div class="secuenciador__save-scene" data-save-scene></div>
+        <div class="secuenciador__sequencers" data-sequencers></div>
+      </div>
+      <div role="tabpanel" id="panel-mixer" aria-labelledby="tab-mixer" hidden></div>
+      <div role="tabpanel" id="panel-pieza" aria-labelledby="tab-pieza" hidden></div>
     </section>
     </div>
   `;
@@ -180,9 +224,9 @@ export async function render(root) {
   const transport = Tone.getTransport();
   const draw = Tone.getDraw();
 
-  // --- Escala de cada planta: 5 notas, de la más aguda (arriba) a la más grave ---
-  const buildScale = (rootNote) =>
-    Tone.Frequency(rootNote).harmonize(PENTATONIC_INTERVALS).map((f) => f.toNote()).reverse();
+  // --- Las 5 notas de una capa, de la más aguda (arriba) a la más grave ---
+  const buildScale = (rootNote, scale) =>
+    Tone.Frequency(rootNote).harmonize(SCALES[scale]).map((f) => f.toNote()).reverse();
 
   const levelToDb = (level, max) => (level <= 0 ? -Infinity : Tone.gainToDb(level / max));
 
@@ -213,6 +257,33 @@ export async function render(root) {
 
   let sequencers = [];
   let ambient = null;   // el grabador
+  let mixer = null;
+  let pieza = null;
+  let tab = "capas";
+  const layersVisible = () => tab === "capas";
+
+  // --- Direction y Escala generales: cambian las tres capas a la vez. No se
+  // guardan aparte: muestran lo que comparten las capas, o "Varias" ---
+  function createGlobalSelect({ label, options, change }) {
+    const { el, select } = createPanelSelect({
+      label,
+      ariaLabel: `${label} de las 3 capas`,
+      options: [{ value: "", label: "Varias" }, ...options],
+      defaultValue: "",
+      onChange: (value) => sequencers.forEach((s) => change(s, value)),
+    });
+    select.options[0].disabled = select.options[0].hidden = true;   // solo informa: no se elige
+    $("[data-tuning]").append(el);
+    return select;
+  }
+  const globalDirection = createGlobalSelect({ label: "Direction", options: DIRECTION_OPTIONS, change: (s, value) => s.setDirection(value) });
+  const globalScale = createGlobalSelect({ label: "Escala", options: SCALE_OPTIONS, change: (s, value) => s.setScale(value) });
+  function paintGlobals() {
+    if (!sequencers.length) return;   // todavía se están armando
+    globalDirection.value = sharedValue(sequencers.map((s) => s.direction));
+    globalScale.value = sharedValue(sequencers.map((s) => s.scale));
+  }
+
   // Todo lo que arranca y para con el play general
   const layers = () => (ambient?.recording ? [...sequencers, ambient] : sequencers);
 
@@ -229,14 +300,20 @@ export async function render(root) {
   function setPlaying(next, { stop = false } = {}) {
     playing = next;
     if (next) { transport.bpm.value = tempo; transport.start(); }
-    else if (stop) transport.stop();
-    else transport.pause();
+    else if (stop) {
+      transport.stop();
+      clearQueue();
+      origin = 0;
+      pieza?.cancelWaiting();
+    } else transport.pause();
     if (next) {
       ambient?.finishRecording();
       announceAudio();
     }
     ambient?.sync();
     setPlayBtnState(next);
+    mixer?.paint();
+    pieza?.paint();
   }
 
   function pauseAll() {
@@ -264,12 +341,15 @@ export async function render(root) {
 
   function saveNow() {
     clearTimeout(saveTimer);
-    if (!ambient) return;   // todavía se está armando
+    if (!pieza) return;   // todavía se está armando
     data.tempo = tempo;
     data.master = masterLevel;
+    const { scenes, piece } = pieza.getState();
+    if (scenes.length) Object.assign(data, { scenes, piece });
+    else { delete data.scenes; delete data.piece; }
     // Sin cambios no se guardan las capas: así, si cambia el patrón inicial
     // en content/, se ve el nuevo
-    const state = { layers: sequencers.map((s) => s.getState()), ambient: ambient.getState() };
+    const state = { layers: workspace(), ambient: ambient.getState() };
     const untouched = JSON.stringify(state) === JSON.stringify({ layers: originals, ambient: cleanAmbient(null) });
     Object.assign(data, untouched ? { layers: null, ambient: null } : state);
     writeData();
@@ -287,9 +367,188 @@ export async function render(root) {
   // Todo cambio llega por un toque, una tecla o un desplegable
   ["pointerup", "click", "keyup", "change"].forEach((type) => $(".secuenciador").addEventListener(type, scheduleSave));
 
+  // --- Escenas ---
+  // Una escena entra justo al empezar un compás. Durante el compás anterior
+  // se prepara, una capa por tiempo para no trabar el teléfono: su sonido y
+  // su secuencia, que ya queda programada. Un tick antes se cambian los datos
+  // (enterScene) y las secuencias viejas dejan de tocar; no se frenan, porque
+  // frenarlas se come alguna nota. La pantalla se pinta después.
+  const BAR = transport.PPQ * 4;
+  let origin = 0;        // el tick donde empiezan las secuencias que suenan
+  let coming = null;     // la que entra: { scene, bar, onEnter }
+  let events = [];       // lo programado para eso en el transporte
+  let endTimer = 0;
+  const at = (tick, fn) => events.push(transport.schedule(fn, `${Math.round(tick)}i`));
+
+  function clearQueue() {
+    events.forEach((id) => transport.clear(id));
+    events = [];
+    clearTimeout(endTimer);
+    coming = null;
+    sequencers.forEach((s) => { s.unqueue(); s.endAt(Infinity); });
+  }
+
+  // El próximo compás al que se llega con tiempo
+  const nextBar = () => Math.floor((transport.ticks + SCENE_MARGIN * (tempo / 60) * transport.PPQ) / BAR) + 1;
+
+  function queueScene(scene, bar, onEnter = () => {}) {
+    clearQueue();
+    coming = { scene, bar, onEnter };
+    const end = bar * BAR;
+    sequencers.forEach((s) => s.endAt(end));
+    const from = Math.max(end - BAR + transport.PPQ / 32, transport.ticks + transport.PPQ / 8);   // apenas después de las notas del tiempo
+    const gap = Math.min(transport.PPQ, (end - from) / 4);
+    sequencers.forEach((s, i) => at(from + gap * i, () => s.queue(scene.layers[i], scene.on[i], end)));
+    at(end - 1, enterScene);
+  }
+
+  // La llama el aviso de un tick antes o, si llega primero, la primera nota
+  // de la escena nueva (el orden entre los dos no está asegurado)
+  function enterScene(time) {
+    if (!coming) return;
+    const { scene, bar, onEnter } = coming;
+    coming = null;
+    origin = bar * BAR;
+    sequencers.forEach((s, i) => {
+      if (!s.isQueued()) s.queue(scene.layers[i], scene.on[i], origin);
+      s.enter();
+    });
+    ambient.setOn(scene.on[3], time);
+    // No con Tone.Draw: con la app en segundo plano lo descarta, y al volver
+    // se vería la escena anterior
+    setTimeout(paintScene, Math.max(0, time - Tone.immediate()) * 1000);
+    onEnter(bar);
+    scheduleSave();
+  }
+  function paintScene() {
+    sequencers.forEach((s, i) => setTimeout(() => {
+      s.paintScene();
+      s.paintPlay();
+      if (i === sequencers.length - 1) paintGlobals();
+    }, i * 40));
+    ambient.paintPlay();
+  }
+
+  // Todo termina en ese compás; las colas suenan un rato más
+  function endPiece(bar, onEnd) {
+    clearQueue();
+    const end = bar * BAR;
+    sequencers.forEach((s) => s.endAt(end));
+    at(end - 1, (time) => {
+      ambient.fade(PIECE_FADE, time);
+      endTimer = setTimeout(onEnd, (PIECE_FADE + 1) * 1000);
+    });
+  }
+
+  // Cómo suenan las capas ahora. Si nada suena ni sonó, cuentan las que tienen notas
+  function captureScene() {
+    const used = layers().some((s) => s.playing);
+    return {
+      layers: sequencers.map((s) => sceneLayer(s.getState())),
+      on: [
+        ...sequencers.map((s) => !s.channel.muted && (used ? s.playing : s.hasNotes())),
+        !ambient.channel.muted && Boolean(ambient.recording) && (used ? ambient.playing : true),
+      ],
+    };
+  }
+
+  // Mientras suena la pieza o se graba en vivo, lo que había en Capas espera acá
+  let held = null;   // { layers, playing: [3], ambient }
+  // Lo de Capas para guardar: si está apartado, con el volumen, el mute y
+  // Follow de ahora
+  function workspace() {
+    const now = sequencers.map((s) => s.getState());
+    if (!held) return now;
+    return held.layers.map((layer, i) => ({ ...layer, channelLevel: now[i].channelLevel, muted: now[i].muted, follow: now[i].follow }));
+  }
+
+  // Lo que la pestaña Pieza necesita de esta página (ver secuenciador-pieza.js)
+  const piezaHost = {
+    tempo: () => tempo,
+    capture: captureScene,
+    isOriginal: (states) => sameLayers(states, originals),
+    async start(scene) {
+      await startAudio();
+      setPlaying(false, { stop: true });
+      Tone.getContext().lookAhead = held ? PIECE_LOOK_AHEAD : LOOK_AHEAD;
+      sequencers.forEach((s, i) => {
+        s.pause();
+        s.setState(scene.layers[i]);
+        if (scene.on[i]) { s.ensureSynth(); s.play(); }
+      });
+      ambient.setOn(scene.on[3]);
+      setPlaying(true);
+      layers().forEach((s) => s.paintPlay());
+    },
+    queue: queueScene,
+    end: endPiece,
+    nextBar,
+    position: () => (transport.state === "stopped" ? 0 : Math.max(0, transport.getTicksAtTime(Tone.immediate())) / BAR),
+    isPlaying: () => playing,
+    setPlaying(next) {
+      setPlaying(next);
+      layers().forEach((s) => s.paintPlay());
+    },
+    hold() {
+      dismissUndo();
+      held ??= { layers: sequencers.map((s) => s.getState()), playing: sequencers.map((s) => s.playing), ambient: ambient.playing };
+    },
+    release() {
+      dismissUndo();
+      setPlaying(false, { stop: true });
+      Tone.getContext().lookAhead = LOOK_AHEAD;
+      if (!held) return;
+      const { layers: before, playing: were, ambient: ambientWas } = held;
+      held = null;
+      sequencers.forEach((s, i) => {
+        s.pause();
+        s.setState(sceneLayer(before[i]));
+        if (were[i]) { s.ensureSynth(); s.play(); }
+      });
+      ambient.setOn(ambientWas);
+      layers().forEach((s) => s.paintPlay());
+    },
+    load(scene) { sequencers.forEach((s, i) => { s.pause(); s.setState(scene.layers[i]); }); },
+    undo,
+    dismissUndo: () => dismissUndo(),
+    notify: (message) => toast(message),
+    save: () => scheduleSave(),
+  };
+
+  // --- Pestañas: cambiar de una a otra no corta el sonido ---
+  const tabs = [...root.querySelectorAll("[data-tab]")];
+  function showTab(key) {
+    tab = key;
+    tabs.forEach((btn) => {
+      const on = btn.dataset.tab === key;
+      btn.setAttribute("aria-selected", String(on));
+      btn.tabIndex = on ? 0 : -1;
+      $(`#panel-${btn.dataset.tab}`).hidden = !on;
+    });
+    if (layersVisible()) {
+      sequencers.forEach((s) => s.flushPaint());
+      paintGlobals();
+    }
+    mixer?.setVisible(key === "mixer");
+    pieza?.setVisible(key === "pieza");
+    // Si la barra estaba pegada arriba, la vista nueva arranca desde su principio
+    const section = $(".secuenciador__sequencer");
+    if (section.getBoundingClientRect().top < 0) section.scrollIntoView({ block: "start" });
+  }
+  tabs.forEach((btn, i) => {
+    btn.addEventListener("click", () => showTab(btn.dataset.tab));
+    btn.addEventListener("keydown", (e) => {
+      const step = { ArrowRight: 1, ArrowLeft: -1 }[e.key];
+      if (!step) return;
+      const next = tabs[(i + step + tabs.length) % tabs.length];
+      showTab(next.dataset.tab);
+      next.focus();
+    });
+  });
+
   // Un secuenciador por capa: su grilla, sus controles y su Tone.Sequence
   function createSequencer(layer) {
-    const notes = buildScale(layer.note);
+    const notes = buildScale(layer.note, "pentatonic-major");
     const pattern = notes.map(() => new Array(MAX_STEPS).fill(false));
     // El patrón inicial está pensado para 16 pasos: con 8 (celular) se
     // pliega en los primeros 8 (columna 8 → 0, 11 → 3…) para no perder notas
@@ -297,9 +556,11 @@ export async function render(root) {
     const stepVolume = new Array(MAX_STEPS).fill(STEP_VOLUME_DEFAULT);
     const stepOn = new Array(MAX_STEPS).fill(true);   // el punto de cada paso: apagado = no suena
 
-    // Su sintetizador (el oscilador de su onda) → su volumen → el reverb
-    let plantSynth = null;
-    let channelVolumeNode = null;
+    // Su sonido, armado (createStrip): null hasta el primer Play
+    let strip = null;
+    const ringing = new Set();   // los de antes, que están terminando de sonar
+    let meter = null;            // el nivel que suena, para el mixer
+    let queued = null;           // la escena que entra en un próximo compás: { state, on, at, strip, run }
     let channelLevel = LEVEL_DEFAULT;
     let muted = false;
     const fxLevels = { ...FX_DEFAULTS };
@@ -308,61 +569,78 @@ export async function render(root) {
     let plant = layer.plant ?? null;
     let wave = { base: plant ? getPlanta(plant).wave : layer.wave, harmonics: null };
     const noise = { ...NOISE_DEFAULTS };
-    let noiseNodes = null;   // { source, envelope, gain }: se crean al subir la cantidad
-    const fxNodes = {};
-    let fxOut = null;
-    let reverbSend = null;
     const channelDb = () => (muted ? -Infinity : levelToDb(channelLevel, LEVEL_MAX));
 
+    const currentSound = () => ({ wave, noise, fx: fxLevels, lfo });
+    // Lo que obliga a armar otra tira al cambiar de escena
+    const soundKey = ({ wave, noise, fx, lfo }) => JSON.stringify([wave.base, wave.harmonics, noise.type, noise.amount, FX_KEYS.map((key) => fx[key]), lfo.target]);
+
+    // La "tira" de la capa: sintetizador (el oscilador de su onda) y ruido →
+    // volumen → efectos → la salida, y de ahí al master y al reverb
+    function createStrip(sound) {
+      const next = { volume: new Tone.Volume(channelDb()), fx: {}, noise: null, synth: null };
+      next.out = new Tone.Gain(0.92).connect(ensureMasterVolume());
+      meter ??= new Tone.Meter({ smoothing: 0.75 });
+      next.out.connect(meter);
+      next.reverb = new Tone.Gain(sound.fx.reverb * REVERB_STEP).connect(ensureReverb());
+      next.out.connect(next.reverb);
+      next.volume.connect(next.out);
+      applyFx(next, sound);
+      next.synth = createSynth(next, sound.wave);
+      applyNoise(next, sound.noise);
+      return next;
+    }
+    function disposeStrip(old) {
+      ringing.delete(old);
+      [old.synth, ...Object.values(old.noise ?? {}), old.volume, ...Object.values(old.fx), old.out, old.reverb].forEach((node) => node.dispose());
+    }
+    // La tira que se va termina sus notas y sus ecos, y después se desarma
+    function retireStrip(old) {
+      if (!old) return;
+      ringing.add(old);
+      setTimeout(() => { if (ringing.has(old)) disposeStrip(old); }, RING_TIME);
+    }
+
     // Crea los efectos prendidos, saca los apagados y rearma la cadena
-    function applyFx() {
-      if (!channelVolumeNode) return;
-      reverbSend.gain.rampTo(fxLevels.reverb * REVERB_STEP, 0.05);
+    function applyFx(target = strip, sound = currentSound()) {
+      if (!target) return;
+      target.reverb.gain.rampTo(sound.fx.reverb * REVERB_STEP, 0.05);
       let changed = false;
       const removed = [];
       FX.forEach(({ key, make, param, step }) => {
-        const level = fxLevels[key];
-        const used = level > 0 || lfo.target === key;   // el LFO puede mover un efecto en 0
-        if (used && !fxNodes[key]) { fxNodes[key] = make(Tone); changed = true; }
-        if (!used && fxNodes[key]) { removed.push(fxNodes[key]); delete fxNodes[key]; changed = true; }
-        if (fxNodes[key]) param(fxNodes[key]).rampTo(level * step, 0.05);
+        const level = sound.fx[key];
+        const used = level > 0 || sound.lfo.target === key;   // el LFO puede mover un efecto en 0
+        if (used && !target.fx[key]) { target.fx[key] = make(Tone); changed = true; }
+        if (!used && target.fx[key]) { removed.push(target.fx[key]); delete target.fx[key]; changed = true; }
+        if (target.fx[key]) param(target.fx[key]).rampTo(level * step, 0.05);
       });
       if (!changed) return;
-      const active = FX.map(({ key }) => fxNodes[key]).filter(Boolean);
-      [channelVolumeNode, ...active].forEach((node) => node.disconnect());
-      channelVolumeNode.chain(...active, fxOut);
+      const active = FX.map(({ key }) => target.fx[key]).filter(Boolean);
+      [target.volume, ...active].forEach((node) => node.disconnect());
+      target.volume.chain(...active, target.out);
       removed.forEach((node) => node.dispose());
     }
-    function ensureSynth() {
-      if (plantSynth) return;
-      channelVolumeNode = new Tone.Volume(channelDb());
-      fxOut = new Tone.Gain(0.92).connect(ensureMasterVolume());
-      reverbSend = new Tone.Gain(fxLevels.reverb * REVERB_STEP).connect(ensureReverb());
-      fxOut.connect(reverbSend);
-      channelVolumeNode.connect(fxOut);
-      applyFx();
-      plantSynth = createSynth();
-      applyNoise();
-    }
-    const createSynth = () => new Tone.PolySynth(Tone.Synth, {
-      oscillator: wave.harmonics ? { type: "custom", partials: partialsOf(wave) } : { type: wave.base },
+    function ensureSynth() { strip ??= createStrip(currentSound()); }
+    const createSynth = (target, sound) => new Tone.PolySynth(Tone.Synth, {
+      oscillator: sound.harmonics ? { type: "custom", partials: partialsOf(sound) } : { type: sound.base },
       envelope: ENVELOPE,
-    }).connect(channelVolumeNode);
+    }).connect(target.volume);
 
-    // El ruido está siempre andando, y su envolvente lo abre en cada nota
-    function applyNoise() {
-      if (!channelVolumeNode) return;
-      if (!noiseNodes) {
-        if (!noise.amount) return;
-        noiseNodes = {
-          source: new Tone.Noise(noise.type).start(),
+    // El ruido está siempre andando, y su envolvente lo abre en cada nota. Se
+    // arma recién al subir la cantidad
+    function applyNoise(target = strip, sound = noise) {
+      if (!target) return;
+      if (!target.noise) {
+        if (!sound.amount) return;
+        target.noise = {
+          source: new Tone.Noise(sound.type).start(),
           envelope: new Tone.AmplitudeEnvelope(ENVELOPE),
           gain: new Tone.Gain(0),
         };
-        noiseNodes.source.chain(noiseNodes.envelope, noiseNodes.gain, channelVolumeNode);
+        target.noise.source.chain(target.noise.envelope, target.noise.gain, target.volume);
       }
-      noiseNodes.source.type = noise.type;
-      noiseNodes.gain.gain.rampTo(noiseGain(noise), 0.05);
+      target.noise.source.type = sound.type;
+      target.noise.gain.gain.rampTo(noiseGain(sound), 0.05);
     }
 
     // Otra onda: un sintetizador nuevo. El viejo termina las notas que tenía
@@ -371,9 +649,9 @@ export async function render(root) {
     function renewSynth() {
       clearTimeout(waveTimer);
       waveTimer = 0;
-      if (!plantSynth) return;
-      const old = plantSynth;
-      plantSynth = createSynth();
+      if (!strip) return;
+      const old = strip.synth;
+      strip.synth = createSynth(strip, wave);
       setTimeout(() => old.dispose(), 5000);
     }
     // Una nota para escuchar el cambio, si la capa no está sonando
@@ -384,8 +662,8 @@ export async function render(root) {
       if (!seqEl.isConnected) return;
       ensureSynth();
       if (waveTimer) renewSynth();
-      plantSynth.triggerAttackRelease(notes[notes.length - 1], "8n");
-      noiseNodes?.envelope.triggerAttackRelease("8n");
+      strip.synth.triggerAttackRelease(notes[notes.length - 1], "8n");
+      strip.noise?.envelope.triggerAttackRelease("8n");
     }
 
     const seqEl = document.createElement("div");
@@ -420,7 +698,12 @@ export async function render(root) {
       muted = next;
       muteBtn.setAttribute("aria-pressed", String(muted));
       seqEl.classList.toggle("is-muted", muted);
-      if (channelVolumeNode) channelVolumeNode.volume.value = channelDb();
+      applyChannel();
+    }
+    // El volumen y el mute del canal, también para lo que está terminando de sonar
+    function applyChannel() {
+      [strip, queued?.strip, ...ringing].forEach((target) => { if (target) target.volume.volume.value = channelDb(); });
+      mixer?.paint();
     }
     setMuted(false);
     muteBtn.addEventListener("click", () => setMuted(!muted));
@@ -438,9 +721,15 @@ export async function render(root) {
       formatTitle: (value) => `Volumen — ${layer.caption}: ${value}/5`,
       onChange: (value) => {
         channelLevel = value;
-        if (channelVolumeNode) channelVolumeNode.volume.value = channelDb();
+        applyChannel();
       },
     });
+    // Desde el fader del mixer: de a 0,1
+    function setChannelLevel(value) {
+      channelLevel = roundLevel(value);
+      channelVolumeKnob.show(channelLevel);
+      applyChannel();
+    }
     channelVolumeGroup.appendChild(channelVolumeKnob.el);
     // "1/2" o "2/2": qué página de pasos se ve (solo referencia, no se toca)
     const pageLabel = document.createElement("span");
@@ -515,7 +804,7 @@ export async function render(root) {
     }
     seqMain.append(pagesEl, lengthBar, gridEl);
 
-    // Panel: Pulse, Steps, Swing (desplegables) y Octave (− n +)
+    // Panel: Direction, Escala, Pulse, Steps, Swing (desplegables) y Octave (− n +)
     const seqPanel = document.createElement("div");
     seqPanel.className = "secuenciador__seq-panel";
     const pulseField = createPanelSelect({
@@ -532,6 +821,23 @@ export async function render(root) {
       defaultValue: String(DEFAULT_STEPS),
       onChange: (value) => changeLength(Number(value)),
     });
+    const directionField = createPanelSelect({
+      label: "Direction",
+      ariaLabel: `Direction — ${layer.caption}`,
+      options: DIRECTION_OPTIONS,
+      defaultValue: "forward",
+      onChange: (value) => controller.setDirection(value),
+    });
+    const scaleField = createPanelSelect({
+      label: "Escala",
+      ariaLabel: `Escala — ${layer.caption}`,
+      options: SCALE_OPTIONS,
+      defaultValue: "pentatonic-major",
+      onChange: (value) => controller.setScale(value),
+    });
+    const tuning = document.createElement("div");
+    tuning.className = "secuenciador__tuning";
+    tuning.append(directionField.el, scaleField.el);
     const swingField = createPanelSelect({
       label: "Swing",
       ariaLabel: `Swing — ${layer.caption}`,
@@ -715,20 +1021,21 @@ export async function render(root) {
       const base = target === "volumen" ? channelLevel : fxLevels[target];
       const level = lfoLevel(base, swing, lfo.amount);
       if (target === "volumen") result.gain = base > 0 ? level / base : 0;
-      else if (target === "reverb") reverbSend.gain.rampTo(level * REVERB_STEP, stepDuration, time);
+      else if (target === "reverb") strip.reverb.gain.rampTo(level * REVERB_STEP, stepDuration, time);
       else {
         const fx = FX.find(({ key }) => key === target);
-        if (fxNodes[target]) fx.param(fxNodes[target]).rampTo(level * fx.step, stepDuration, time);
+        if (strip.fx[target]) fx.param(strip.fx[target]).rampTo(level * fx.step, stepDuration, time);
       }
       draw.schedule(() => { if (lfo.target === target && controller.playing) modKnob().showMod(level); }, time);
       return result;
     }
 
     function setWave(next) {
+      const same = next.base === wave.base && String(next.harmonics) === String(wave.harmonics);
       wave = next;
       paintTitleWave();
       drawWave();   // el LFO tiene la misma forma
-      waveTimer ||= setTimeout(renewSynth, WAVE_DELAY);
+      if (!same) waveTimer ||= setTimeout(renewSynth, WAVE_DELAY);
     }
     const waveEditor = createWaveEditor({
       caption: layer.caption,
@@ -790,11 +1097,11 @@ export async function render(root) {
     noiseGroup.className = "secuenciador__noise";
     noiseGroup.append(noiseField.el, noiseAmount);
 
-    seqPanel.append(waveEditor.el, noiseGroup, pulseField.el, stepsField.el, swingField.el, octaveField, fxGroup, lfoGroup);
+    seqPanel.append(waveEditor.el, noiseGroup, tuning, pulseField.el, stepsField.el, swingField.el, octaveField, fxGroup, lfoGroup);
 
     const seqBody = document.createElement("div");
     seqBody.className = "secuenciador__seq-body";
-    // Pulse, Steps, Swing, Octave y los efectos se pliegan: arrancan cerrados
+    // Direction, Escala, Pulse, Steps, Swing, Octave y los efectos se pliegan: arrancan cerrados
     const foldBtn = document.createElement("button");
     foldBtn.type = "button";
     foldBtn.className = "secuenciador__fold-btn";
@@ -819,32 +1126,124 @@ export async function render(root) {
     seqEl.append(header, seqBody);
     sequencersEl.appendChild(seqEl);
 
-    let swingPercent = 0;          // 0–60 %: atrasa los pasos impares
+    let swingPercent = 0;          // 0–60 %: atrasa un pulso de cada dos
     let sequenceLength = DEFAULT_STEPS;
     let octaveShift = 0;
 
+    // La onda de un estado guardado: la de la planta es siempre la de su hoja
+    const waveOf = (state) => {
+      if (!plant) return structuredClone(state.wave);
+      const { wave: base } = getPlanta(state.plant);
+      return { base, harmonics: state.wave?.base === base ? structuredClone(state.wave.harmonics) : null };
+    };
+
+    // Carga los datos de un estado, sin tocar el sonido ni la pantalla
+    function loadData(state) {
+      clearMod();
+      state.pattern.forEach((row, i) => { pattern[i] = [...row]; });
+      stepVolume.splice(0, MAX_STEPS, ...state.stepVolume);
+      stepOn.splice(0, MAX_STEPS, ...state.stepOn);
+      controller.resolution = state.resolution;
+      controller.direction = state.direction;
+      controller.scale = state.scale;
+      swingPercent = state.swing;
+      octaveShift = state.octave;
+      sequenceLength = state.length;
+      Object.assign(fxLevels, state.fx);
+      wave = waveOf(state);
+      if (plant) plant = state.plant;
+      Object.assign(noise, state.noise);
+      Object.assign(lfo, state.lfo);
+      tuneNotes();
+    }
+
+    // Pinta todo lo cargado. Con la capa oculta (en Mixer o Pieza) espera a
+    // que se vuelva a ver: armar la grilla es lo que más cuesta
+    let stale = false;
+    function paintAll() {
+      stale = !layersVisible();
+      if (stale) return;
+      pulseField.select.value = controller.resolution;
+      directionField.select.value = controller.direction;
+      scaleField.select.value = controller.scale;
+      swingField.select.value = String(swingPercent);
+      paintOctave();
+      paintLength();
+      FX_KEYS.forEach((key) => fxKnobs[key].setValue(fxLevels[key]));
+      if (plant) setPlant(plant, wave);
+      else waveEditor.setValue(wave);
+      noiseField.select.value = noise.type;
+      noiseKnob.setValue(noise.amount);
+      lfoRate.setValue(lfo.rate);
+      lfoAmount.setValue(lfo.amount);
+      paintLfo();
+    }
+
+    // Cambia el sonido por el de los datos cargados, si no es el mismo.
+    // ready: la tira ya preparada. La anterior termina de sonar
+    function swapSound(before, ready = null) {
+      clearTimeout(waveTimer);
+      waveTimer = 0;
+      if (!ready && soundKey(currentSound()) === before) { applyFx(); return; }
+      const old = strip;
+      strip = ready ?? (old && createStrip(currentSound()));
+      retireStrip(old);
+    }
+
+    // Una secuencia andando: desde el tick `from` del transporte hasta `until`
+    // (cuando entra otra escena). Lee las notas en vivo, así que tocarlas se
+    // escucha al momento
+    function buildRun({ resolution, direction, length }, from, until = Infinity) {
+      const run = { until };
+      const stepDuration = Tone.Time(resolution).toSeconds();
+      const order = stepOrder(direction, length);
+      run.seq = new Tone.Sequence((time, position) => {
+        if (queued?.run === run) enterScene(time);
+        if (transport.getTicksAtTime(time) > run.until - 2) return;   // ya es de la que sigue
+        const col = stepAt(direction, order, position);
+        // El swing atrasa un pulso de cada dos, vaya para donde vaya
+        const swingDelay = position % 2 === 1 ? (swingPercent / 100) * stepDuration * 0.5 : 0;
+        const hitTime = time + swingDelay;
+        const mod = modulate(time, stepDuration);
+        const velocity = Math.min(1, (stepVolume[col] / LEVEL_MAX) * mod.gain);
+        notes.forEach((note, rowIdx) => {
+          if (!stepOn[col] || !pattern[rowIdx][col]) return;
+          const pitch = mod.octaves ? Tone.Frequency(note).transpose(mod.octaves * 12).toNote() : note;
+          strip.synth.triggerAttackRelease(pitch, resolution, hitTime, velocity);
+        });
+        // El ruido, una vez por paso aunque suenen varias notas juntas
+        if (noise.amount && stepOn[col] && pattern.some((row) => row[col])) {
+          strip.noise?.envelope.triggerAttackRelease(resolution, hitTime, velocity);
+        }
+        // Si se pausó mientras tanto, no pinta: quedaría prendido
+        draw.schedule(() => { if (controller.run === run) controller.paintPlayhead(col); }, hitTime);
+      }, order.map((_, i) => i), resolution).start(`${from}i`);
+      return run;
+    }
+
     const controller = {
       resolution: "8n",
-      seq: null,
+      direction: "forward",
+      scale: "pentatonic-major",
+      run: null,
       playing: false,
       ensureSynth,
-      syncEcho() { if (fxNodes.eco) fxNodes.eco.delayTime.value = (60 / tempo) * 0.75; },
+      syncEcho() {
+        [strip, queued?.strip].forEach((target) => { if (target?.fx.eco) target.fx.eco.delayTime.value = (60 / tempo) * 0.75; });
+      },
 
       disposeSynth() {
         clearTimeout(waveTimer);
         waveTimer = 0;
-        plantSynth?.dispose();
-        plantSynth = null;
-        Object.values(noiseNodes ?? {}).forEach((node) => node.dispose());
-        noiseNodes = null;
-        channelVolumeNode?.dispose();
-        channelVolumeNode = null;
-        Object.keys(fxNodes).forEach((key) => { fxNodes[key].dispose(); delete fxNodes[key]; });
-        fxOut?.dispose();
-        reverbSend?.dispose();
+        this.unqueue();
+        [strip, ...ringing].forEach((old) => { if (old) disposeStrip(old); });
+        strip = null;
+        meter?.dispose();
+        meter = null;
       },
 
       paintPlayhead(col) {
+        if (!layersVisible()) return;
         // Con Follow, la página del paso que suena (no mientras se está
         // pintando o arrastrando el largo: se movería debajo del dedo)
         const playingPage = Math.floor(col / PAGE_STEPS);
@@ -860,36 +1259,77 @@ export async function render(root) {
       },
       randomize() { this.setPattern(randomPattern(sequenceLength)); },
       clear() { this.setPattern(pattern.map((row) => row.map(() => false))); },
+      hasNotes: () => pattern.some((row) => row.slice(0, sequenceLength).includes(true)),
 
       getState: () => ({
         pattern: pattern.map((row) => [...row]), stepVolume: [...stepVolume], stepOn: [...stepOn], channelLevel, muted, follow,
-        resolution: controller.resolution, length: sequenceLength, swing: swingPercent, octave: octaveShift, fx: { ...fxLevels }, plant, wave: structuredClone(wave), noise: { ...noise }, lfo: { ...lfo },
+        resolution: controller.resolution, length: sequenceLength, direction: controller.direction, scale: controller.scale, swing: swingPercent, octave: octaveShift, fx: { ...fxLevels }, plant, wave: structuredClone(wave), noise: { ...noise }, lfo: { ...lfo },
       }),
 
+      // Un estado entero, o el de una escena (que no trae volumen, mute ni Follow)
       setState(state) {
-        state.pattern.forEach((row, i) => { pattern[i] = [...row]; });
-        stepVolume.splice(0, MAX_STEPS, ...state.stepVolume);
-        stepOn.splice(0, MAX_STEPS, ...state.stepOn);
-        channelVolumeKnob.setValue(state.channelLevel);
-        setMuted(state.muted);
-        setFollow(state.follow);
-        this.setResolution(state.resolution);
-        swingPercent = state.swing;
-        swingField.select.value = String(state.swing);
-        applyOctave(state.octave);
-        applyLength(state.length);
-        FX_KEYS.forEach((key) => fxKnobs[key].setValue(state.fx[key]));
-        if (plant) setPlant(state.plant, state.wave);
-        else waveEditor.setValue(state.wave);
-        noise.type = state.noise.type;
-        noiseField.select.value = noise.type;
-        noiseKnob.setValue(state.noise.amount);
-        clearMod();
-        lfo.target = state.lfo.target;
-        lfoRate.setValue(state.lfo.rate);
-        lfoAmount.setValue(state.lfo.amount);
-        paintLfo();
-        applyFx();
+        if ("channelLevel" in state) {
+          setChannelLevel(state.channelLevel);
+          setMuted(state.muted);
+          setFollow(state.follow);
+        }
+        const before = soundKey(currentSound());
+        loadData(state);
+        swapSound(before);
+        if (this.playing) this.restart();
+        paintAll();
+        paintGlobals();
+      },
+      flushPaint() { if (stale) paintAll(); },
+
+      // --- Cambio de escena (ver "Escenas", abajo) ---
+      // Prepara la que sigue: su sonido y su secuencia, que arranca sola en `at`
+      queue(state, on, at) {
+        this.unqueue();
+        const sound = { wave: waveOf(state), noise: state.noise, fx: state.fx, lfo: state.lfo };
+        const renew = !strip || soundKey(sound) !== soundKey(currentSound());
+        queued = { state, on, at, strip: on && renew ? createStrip(sound) : null, run: on ? buildRun(state, at) : null };
+        if (this.run) this.run.until = at;
+      },
+      unqueue() {
+        if (!queued) return;
+        queued.run?.seq.dispose();
+        if (queued.strip) disposeStrip(queued.strip);
+        queued = null;
+        if (this.run) this.run.until = Infinity;
+      },
+      // Entra la preparada. Solo datos y sonido: se pinta después
+      enter() {
+        const { state, on, strip: ready, run } = queued;
+        queued = null;
+        const old = this.run;
+        const was = this.playing;
+        const before = soundKey(currentSound());
+        loadData(state);
+        if (on || soundKey(currentSound()) === before) swapSound(before, ready);
+        else { retireStrip(strip); strip = null; }   // apagada: su sonido se arma si se la prende
+        if (on) ensureSynth();
+        this.run = run;
+        this.playing = on;
+        if (on && !was) requestAnimationFrame(moveDot);
+        setTimeout(() => old?.seq.dispose(), 500);
+      },
+      isQueued: () => Boolean(queued),
+      paintScene() {
+        paintAll();
+        if (!this.playing) this.paintPlayhead(-1);
+      },
+      endAt(at) { if (this.run) this.run.until = at; },
+
+      // --- Canal del mixer ---
+      channel: {
+        name: layer.caption,
+        get level() { return channelLevel; },
+        get muted() { return muted; },
+        get empty() { return false; },
+        setLevel: setChannelLevel,
+        setMuted,
+        meter: () => (meter ? meter.getValue() : -Infinity),
       },
 
       setResolution(value) {
@@ -899,41 +1339,41 @@ export async function render(root) {
         if (this.playing) this.restart();
       },
 
-      buildSeq() {
-        const stepDuration = Tone.Time(this.resolution).toSeconds();
-        return new Tone.Sequence((time, col) => {
-          const swingDelay = col % 2 === 1 ? (swingPercent / 100) * stepDuration * 0.5 : 0;
-          const hitTime = time + swingDelay;
-          const mod = modulate(time, stepDuration);
-          const velocity = Math.min(1, (stepVolume[col] / LEVEL_MAX) * mod.gain);
-          notes.forEach((note, rowIdx) => {
-            if (!stepOn[col] || !pattern[rowIdx][col]) return;
-            const pitch = mod.octaves ? Tone.Frequency(note).transpose(mod.octaves * 12).toNote() : note;
-            plantSynth.triggerAttackRelease(pitch, this.resolution, hitTime, velocity);
-          });
-          // El ruido, una vez por paso aunque suenen varias notas juntas
-          if (noise.amount && stepOn[col] && pattern.some((row) => row[col])) {
-            noiseNodes?.envelope.triggerAttackRelease(this.resolution, hitTime, velocity);
-          }
-          // Si se pausó mientras tanto (seq en null), no pinta: quedaría prendido
-          draw.schedule(() => { if (this.seq) this.paintPlayhead(col); }, hitTime);
-        }, Array.from({ length: sequenceLength }, (_, i) => i), this.resolution).start(0);
+      setDirection(value) {
+        directionField.select.value = value;
+        if (this.direction === value) return;
+        this.direction = value;
+        paintGlobals();
+        if (this.playing) this.restart();
       },
 
+      // Cambia las notas de las filas, no el patrón. Si está sonando, se
+      // escucha desde el paso siguiente
+      setScale(value) {
+        scaleField.select.value = value;
+        this.scale = value;
+        tuneNotes();
+        paintNotes();
+        paintGlobals();
+      },
+
+      shape: () => ({ resolution: controller.resolution, direction: controller.direction, length: sequenceLength }),
+
       restart() {
-        this.seq?.dispose();
-        this.seq = this.buildSeq();
+        const until = this.run?.until;
+        this.run?.seq.dispose();
+        this.run = buildRun(this.shape(), origin, until);
       },
 
       stop() {
-        this.seq?.dispose();
-        this.seq = null;
+        this.run?.seq.dispose();
+        this.run = null;
         this.paintPlayhead(-1);
       },
 
       play() {
         if (this.playing) return;
-        this.seq = this.buildSeq();
+        this.run = buildRun(this.shape(), origin, queued?.at);
         this.playing = true;
         requestAnimationFrame(moveDot);
       },
@@ -1021,6 +1461,8 @@ export async function render(root) {
       }
     }
 
+    const cellLabel = (row, col) => `${notes[row]}, paso ${col + 1}`;
+
     // Rearma la barra de largo, la grilla y las perillas: dos bloques de 8
     // columnas, uno por página. Las que pasan del largo quedan atenuadas
     function renderGrid() {
@@ -1045,7 +1487,7 @@ export async function render(root) {
             cell.dataset.row = rowIdx;
             cell.dataset.col = c;
             cell.className = "secuenciador__cell" + groupStart(c);
-            cell.setAttribute("aria-label", `${note}, paso ${c + 1}`);
+            cell.setAttribute("aria-label", cellLabel(rowIdx, c));
             cell.setAttribute("aria-pressed", String(pattern[rowIdx][c]));
             cell.classList.toggle("secuenciador__cell--active", pattern[rowIdx][c]);
             cell.classList.toggle("secuenciador__cell--inactive", inactive(c));
@@ -1097,12 +1539,16 @@ export async function render(root) {
     }
 
     function applyLength(nextLength) {
+      const before = sequenceLength;
       sequenceLength = Math.min(MAX_STEPS, Math.max(1, Math.round(nextLength)));
+      paintLength();
+      if (controller.playing && sequenceLength !== before) controller.restart();
+    }
+    function paintLength() {
       renderGrid();
       lengthTrackRow.setAttribute("aria-valuenow", String(sequenceLength));
       lengthTrackRow.title = `Longitud — ${layer.caption}: ${sequenceLength}/${MAX_STEPS}`;
       stepsField.select.value = String(sequenceLength);
-      if (controller.playing) controller.restart();
     }
     // Desde el desplegable o el teclado: además muestra la página del último paso
     function changeLength(nextLength) {
@@ -1144,16 +1590,28 @@ export async function render(root) {
       else if (e.key === "ArrowLeft") { e.preventDefault(); changeLength(sequenceLength - 1); }
     });
 
+    // Las notas de cada fila, según la escala y la octava…
+    function tuneNotes() {
+      const shifted = buildScale(layer.note, controller.scale).map((n) => Tone.Frequency(n).transpose(octaveShift * 12).toNote());
+      notes.splice(0, notes.length, ...shifted);
+    }
+    // …y sus nombres
+    function paintNotes() {
+      labelEls.forEach((label, i) => { label.textContent = notes[i % notes.length]; });
+      rows.forEach((cells, r) => cells.forEach((cell, c) => cell.setAttribute("aria-label", cellLabel(r, c))));
+    }
+
     // Sube o baja toda la escala una octava, sin tocar el patrón
     function applyOctave(nextShift) {
       octaveShift = Math.min(OCTAVE_LIMIT, Math.max(-OCTAVE_LIMIT, nextShift));
-      const shifted = buildScale(layer.note).map((n) => Tone.Frequency(n).transpose(octaveShift * 12).toNote());
-      notes.splice(0, notes.length, ...shifted);
-      labelEls.forEach((label, i) => { label.textContent = notes[i % notes.length]; });
-      octaveValueEl.textContent = octaveShift > 0 ? `+${octaveShift}` : String(octaveShift);
+      tuneNotes();
+      paintNotes();
+      paintOctave();
+    }
+    function paintOctave() {
+      octaveValueEl.textContent = octaveText(octaveShift);
       octaveDownBtn.disabled = octaveShift <= -OCTAVE_LIMIT;
       octaveUpBtn.disabled = octaveShift >= OCTAVE_LIMIT;
-      if (controller.playing) controller.restart();
     }
 
     seqPlayBtn.addEventListener("click", () => toggleLayer(controller));
@@ -1169,7 +1627,7 @@ export async function render(root) {
     layer.ensureSynth?.();
     if (playing && layer.playing) {
       layer.pause();
-      if (layers().every((s) => !s.playing)) setPlaying(false, { stop: true });
+      if (layers().every((s) => !s.playing)) setPlaying(false, { stop: !held });   // en medio de la pieza, solo pausa
     } else {
       if (!playing) layers().forEach((s) => s !== layer && s.pause());
       layer.play();
@@ -1188,14 +1646,16 @@ export async function render(root) {
     hush() { pauseAll(); announceAudio(); },
     toggle: (layer) => toggleLayer(layer),
     refresh() {
-      if (playing && layers().every((s) => !s.playing)) setPlaying(false, { stop: true });
+      if (playing && layers().every((s) => !s.playing)) setPlaying(false, { stop: !held });
       layers().forEach((s) => s.paintPlay());
     },
+    onChannel: () => mixer?.paint(),
     undo,
   };
 
   function stopEverything() {
     setPlaying(false, { stop: true });
+    Tone.getContext().lookAhead = LOOK_AHEAD;
     sequencers.forEach((s) => {
       s.pause();
       s.disposeSynth();
@@ -1208,9 +1668,17 @@ export async function render(root) {
   sequencers = SEQUENCER_LAYERS.map(createSequencer);
   originals = sequencers.map((s) => s.getState());
   if (data.layers) sequencers.forEach((s, i) => s.setState(cleanLayer(data.layers[i], originals[i], plantNames)));
+  paintGlobals();
   ambient = createAmbient({ ...ambientHost, save: saveNow }, cleanAmbient(data.ambient));
   sequencersEl.append(ambient.el);
   ambient.paintPlay();
+  mixer = createMixer([...sequencers.map((s) => s.channel), ambient.channel], { isPlaying: () => playing });
+  $("#panel-mixer").append(mixer.el);
+  const scenes = cleanScenes(data.scenes, originals, plantNames);
+  pieza = createPieza(piezaHost, { scenes, piece: cleanPiece(data.piece, scenes) });
+  $("#panel-pieza").append(pieza.el);
+  $("[data-save-scene]").append(pieza.saveBtn);
+  pieza.paint();
   ambient.restore();
 
   const masterVolumeKnob = createKnob({
@@ -1233,7 +1701,8 @@ export async function render(root) {
     sequencers.forEach((s) => s.ensureSynth());
     if (playing) setPlaying(false);
     else {
-      if (layers().every((s) => !s.playing)) layers().forEach((s) => s.play());
+      // En medio de la pieza sigue la escena como estaba, aunque sea un silencio
+      if (!held && layers().every((s) => !s.playing)) layers().forEach((s) => s.play());
       setPlaying(true);
     }
     layers().forEach((s) => s.paintPlay());
@@ -1247,6 +1716,7 @@ export async function render(root) {
     tempoEl.setAttribute("aria-valuetext", `${tempo} bpm`);
     transport.bpm.value = tempo;
     sequencers.forEach((s) => s.syncEcho());
+    pieza?.paint();
   }
   let dragStartY = null;
   let dragStartTempo = tempo;

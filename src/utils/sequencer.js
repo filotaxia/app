@@ -15,6 +15,18 @@ export const TEMPO_MIN = 60;
 export const TEMPO_MAX = 180;
 export const TEMPO_DEFAULT = 150;
 export const PULSES = ["2n", "4n", "8n", "16n", "32n"];
+export const DIRECTIONS = ["forward", "backward", "pingpong", "random"];
+// Las escalas: a cuántos semitonos de la raíz está cada una de las 5 notas.
+// Mayor y Menor tienen 7: acá van las 5 primeras, que son las que entran
+export const SCALES = {
+  "pentatonic-major": [0, 2, 4, 7, 9],
+  "pentatonic-minor": [0, 3, 5, 7, 10],
+  major: [0, 2, 4, 5, 7],
+  minor: [0, 2, 3, 5, 7],
+  suspended: [0, 2, 5, 7, 10],
+  hirajoshi: [0, 2, 3, 7, 8],
+  insen: [0, 1, 5, 7, 10],
+};
 export const SWINGS = [0, 10, 20, 30, 40, 50, 60];
 export const FX_KEYS = ["reverb", "eco", "filtro", "paneo", "tremolo", "tono"];
 export const LFO_TARGETS = ["octave", "volumen", ...FX_KEYS];
@@ -45,6 +57,27 @@ export function randomPattern(length, random = Math.random) {
   if (empty) pattern[row][0] = true;
   return pattern;
 }
+
+/* ---------------------------------------- */
+/* Dirección */
+/* ---------------------------------------- */
+
+// Los steps de una vuelta, en el orden en que suenan. Ping-pong va y vuelve
+// sin repetir las puntas: 0 1 2 3 2 1
+export function stepOrder(direction, length) {
+  const steps = Array.from({ length }, (_, i) => i);
+  if (direction === "backward") return steps.reverse();
+  if (direction === "pingpong") return [...steps, ...steps.slice(1, -1).reverse()];
+  return steps;
+}
+
+// El step que suena en esa posición de la vuelta. Random lo sortea cada vez
+export const stepAt = (direction, order, position, random = Math.random) =>
+  order[direction === "random" ? Math.floor(random() * order.length) : position];
+
+// Para los controles generales: el valor que comparten todas las capas, o
+// vacío si alguna tiene otro
+export const sharedValue = (values) => (values.every((value) => value === values[0]) ? values[0] : "");
 
 /* ---------------------------------------- */
 /* LFO */
@@ -108,6 +141,9 @@ export function wavePoints(wave, count) {
 
 // Lo que sirve se usa; lo que falta o está roto vuelve al valor original
 const int = (value, min, max, fallback) => (Number.isInteger(value) && value >= min && value <= max ? value : fallback);
+// El volumen de un canal: de a 0,1, como los faders del mixer
+export const roundLevel = (value) => Math.round(clamp(value, 0, LEVEL_MAX) * 10) / 10;
+const level = (value, fallback) => (Number.isFinite(value) && value >= 0 && value <= LEVEL_MAX ? roundLevel(value) : fallback);
 const bool = (value, fallback) => (typeof value === "boolean" ? value : fallback);
 const oneOf = (value, options, fallback) => (options.includes(value) ? value : fallback);
 const list = (value, length, valid, fallback) =>
@@ -131,11 +167,13 @@ export function cleanLayer(saved, original, plants = []) {
     pattern: (goodPattern ? s.pattern : original.pattern).map((row) => [...row]),
     stepVolume: list(s.stepVolume, MAX_STEPS, (v) => Number.isInteger(v) && v >= 1 && v <= LEVEL_MAX, original.stepVolume),
     stepOn: list(s.stepOn, MAX_STEPS, isBool, original.stepOn),
-    channelLevel: int(s.channelLevel, 0, LEVEL_MAX, original.channelLevel),
+    channelLevel: level(s.channelLevel, original.channelLevel),
     muted: bool(s.muted, original.muted),
     follow: bool(s.follow, original.follow),
     resolution: oneOf(s.resolution, PULSES, original.resolution),
     length: int(s.length, 1, MAX_STEPS, original.length),
+    direction: oneOf(s.direction, DIRECTIONS, original.direction),
+    scale: oneOf(s.scale, Object.keys(SCALES), original.scale),
     swing: oneOf(s.swing, SWINGS, original.swing),
     octave: int(s.octave, -OCTAVE_LIMIT, OCTAVE_LIMIT, original.octave),
     fx: Object.fromEntries(FX_KEYS.map((key) => [key, int(s.fx?.[key], 0, LEVEL_MAX, original.fx[key])])),
@@ -154,7 +192,7 @@ export function cleanLayer(saved, original, plants = []) {
 }
 
 export const cleanAmbient = (saved) => ({
-  level: int(saved?.level, 0, LEVEL_MAX, LEVEL_DEFAULT),
+  level: level(saved?.level, LEVEL_DEFAULT),
   muted: bool(saved?.muted, false),
   recording_id: typeof saved?.recording_id === "string" ? saved.recording_id : null,
 });

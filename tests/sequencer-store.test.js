@@ -19,6 +19,14 @@ test("guarda y vuelve a leer", async () => {
   assert.deepEqual(await loadSequencer(), data);
 });
 
+test("las escenas y la pieza vuelven; si están rotas, no", async () => {
+  const data = { ...EMPTY, scenes: [{ id: 1 }], piece: [{ scene: 1, bars: 4 }] };
+  await saveSequencer(data);
+  assert.deepEqual(await loadSequencer(), data);
+  await saveSequencer({ ...EMPTY, scenes: "x", piece: 3 });
+  assert.deepEqual(await loadSequencer(), EMPTY);
+});
+
 test("lo de antes (uno por terrario): sigue con el primero y no borra el resto", async () => {
   const terrarios = { "04": { layers: [{ length: 4 }], ambient: { level: 1 } }, "02": { layers: [{ length: 9 }], ambient: { level: 2 } } };
   await set("sequencer", { tempo: 97, master: 2, terrarios });
