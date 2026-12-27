@@ -12,7 +12,7 @@ test("una pantalla de la app no es una vuelta de Google", () => {
 });
 
 test("con los tokens, salió bien", () => {
-  assert.deepEqual(parseAuthReturn("#access_token=abc&expires_in=3600&refresh_token=x"), { ok: true });
+  assert.deepEqual(parseAuthReturn("#access_token=abc&expires_in=3600&refresh_token=x"), { ok: true, token: "abc" });
 });
 
 test("con un error, dice cuál", () => {

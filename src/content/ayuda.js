@@ -195,8 +195,8 @@ export const PROCESS = [
 // Proceso): mismo título y bajada. El botón dice "Explorar"
 // (allá, "Ver Terrarios") y lleva a la página Secuenciador.
 export const CTA_MESH = {
-  title: "Arte y música experimental",
-  subtitle: "Composiciones sonoras basadas en datos de plantas y otros organismos.",
+  title: "Tocá tu propio terrario",
+  subtitle: "Combiná planta, piedras y sustrato en el Secuenciador y escuchá cómo suenan juntos.",
   cta: "Explorar",
   href: "#/secuenciador",
 };

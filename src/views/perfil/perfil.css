@@ -1,0 +1,53 @@
+/* ============================================
+   Views — Perfil
+   ============================================ */
+
+.profile {
+    display: flex;
+    flex-direction: column;
+    gap: var(--gap-xl);
+}
+
+.profile__id {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-lg);
+    min-width: 0;
+    overflow-wrap: anywhere;
+}
+
+/* La inicial y, encima, la foto de la cuenta */
+.profile__photo {
+    position: relative;
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: 64px;
+    height: 64px;
+    border: 1px solid var(--color-line);
+    font-size: var(--font-xl-size);
+}
+
+.profile__photo img {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.profile__name {
+    font-size: var(--font-base-size);
+    line-height: var(--font-base-line);
+}
+
+.profile__value {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-sm);
+}
+
+.profile__button {
+    min-height: var(--size-tap);
+    border: 1px solid var(--color-line);
+}

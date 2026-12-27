@@ -60,6 +60,7 @@ import * as coleccion from "./views/coleccion/coleccion.js";
 import * as escuchar from "./views/escuchar/escuchar.js";
 import * as bitacora from "./views/bitacora/bitacora.js";
 import * as ajustes from "./views/ajustes/ajustes.js";
+import * as perfil from "./views/perfil/perfil.js";
 import * as cuidados from "./views/cuidados/cuidados.js";
 import * as filotaxia from "./views/filotaxia/filotaxia.js";
 import * as formasOndas from "./views/formas-ondas/formas-ondas.js";
@@ -81,6 +82,7 @@ const ROUTES = [
   ["bitacora/:id", bitacora],
   ["coleccion", coleccion],
   ["ajustes", ajustes],
+  ["perfil", perfil],
   ["filotaxia", filotaxia],
   ["formas-ondas/:section?/:plant?", formasOndas],
   ["manifiesto/:id?", manifiesto],

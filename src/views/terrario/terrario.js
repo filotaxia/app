@@ -26,7 +26,7 @@
 // (terrario-secciones.js): Características (slider) y Preguntas frecuentes
 // al final ("Cómo funciona" se movió a Guía, primera sección).
 
-import { getTerrario, codeOf } from "../../content/terrarios.js";
+import { getTerrario, codeOf, storyOf } from "../../content/terrarios.js";
 import { connectScanned } from "../../store/collection.js";
 import { takeScanIntent } from "../../utils/scan-intent.js";
 import { myTerrarioId } from "../../store/my-terrario.js";
@@ -77,7 +77,7 @@ export async function render(root, { params, from }) {
       </div>
 
       <div class="terrario__info reveal-stagger">
-        <p class="terrario__story lead">${escapeHTML(terrario.story)}</p>
+        <p class="terrario__story lead">${escapeHTML(storyOf(terrario))}</p>
       </div>
 
       ${specs(terrario)}
@@ -97,7 +97,7 @@ function specs(terrario) {
   const plants = `#/formas-ondas/terrario/${terrario.id}`;
   const rows = [
     ["Grabación", formatDate(terrario.recorded)],
-    ["Modelo", terrario.specs?.ecosistema],
+    ["Modelo", terrario.specs?.ecosistema ?? "Abierto"],   // todos son abiertos
     ["Recipiente", terrario.specs?.recipiente],
     ["Medidas", terrario.specs?.medidas],
     ...(terrario.plants ?? []).map((plant, i) => [`Planta ${String(i + 1).padStart(2, "0")}`, plant, plants, `Ver ${plant}`]),

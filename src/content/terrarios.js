@@ -34,6 +34,9 @@
 //            gravas, piedra pómez y ambient). Se ven en la Partitura del reproductor
 //            (audio/lanes.js); si falta uno, esa secuencia se simula
 
+import { storyWithAges } from "../utils/story.js";
+import { todayKey } from "../utils/dates.js";
+
 // El array es siempre el mismo (las vistas lo importan una vez);
 // setCatalog() le cambia el contenido.
 export const TERRARIOS = [];
@@ -86,3 +89,6 @@ export function welcomeArtOf(terrario) {
 export function videoOf(terrario) {
   return terrario.video ?? VIDEOS[terrario.id] ?? null;
 }
+
+// La historia como se muestra: con sus días contados a hoy (utils/story.js)
+export const storyOf = (terrario) => storyWithAges(terrario.story, terrario.specs?.creado, terrario.recorded, todayKey());

@@ -33,6 +33,7 @@ export const back = ({ from }) => (from && from !== "inicio" && !from.startsWith
 export async function render(root) {
   const next = arrow();
   const prefs = await get("prefs");
+  const profile = await get("profile");
 
   root.innerHTML = `
     <nav class="list reveal" aria-label="Ajustes">
@@ -42,6 +43,7 @@ export async function render(root) {
       </div>
       <button class="list-row" type="button" data-notifications>Notificaciones ${next}</button>
       <button class="list-row" type="button" data-contact>Contacto ${next}</button>
+      ${profile ? `<a class="list-row" href="#/perfil">Perfil ${next}</a>` : ""}
       <a class="list-row" href="#/bienvenida">Onboarding ${next}</a>
     </nav>
   `;

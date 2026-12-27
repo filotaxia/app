@@ -50,14 +50,22 @@ import { takeScanIntent } from "../../utils/scan-intent.js";
 export const title = "Bienvenida";
 export const nav = false;
 
-// Pantalla 4: "Horizonte", el video propio. Lo genera video/render.mjs
+// Última pantalla: "Horizonte", el video propio. Lo genera video/render.mjs
 const FILOTAXIA_VIDEO = "src/assets/videos/onboarding/capa-4.mp4";
+
+// Pantalla 1: la bienvenida, con el video (sin audio) del TR01
+const WELCOME_VIDEO = "src/assets/videos/terrarios/tr01.mp4";
 
 // phone: el teléfono de arriba (su pantalla y, si tiene, su coreografía)
 const SLIDES = [
   {
+    title: "Bienvenido a Filotaxia.",
+    sub: "Desde los años 70 se estudia cómo traducir la actividad eléctrica de las plantas en sonido: eso es biosonificación.",
+    phone: storyPhone(WELCOME_VIDEO, { vertical: true, sound: false }),
+  },
+  {
     title: "Toda planta tiene actividad eléctrica propia.",
-    sub: "Desde los años 70 se estudia cómo traducirla en sonido: eso es biosonificación.",
+    sub: "Un cactus conectado a electrodos: su señal eléctrica, convertida en sonido.",
     phone: STORY_PHONE,
   },
   {
@@ -198,7 +206,7 @@ export async function render(root, { params, from }) {
 
   let index = 0;
   let busy = false;                 // mientras cambia de pantalla
-  const phoneAnims = [[], [], []];  // las animaciones de cada teléfono
+  const phoneAnims = SLIDES.map(() => []);   // las animaciones de cada teléfono
   const moving = new Map();         // las animaciones de --onb-s / opacity de cada pantalla
 
   // --- Teléfonos ---
