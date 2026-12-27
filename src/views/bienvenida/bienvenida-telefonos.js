@@ -87,9 +87,12 @@ export const MASAOKA_PHONE = storyPhone(MASAOKA_VIDEO);
 // La historia: la línea de arriba se llena con el video (cuánto va de lo que
 // dura) y vuelve a empezar con él; el botón del parlante le prende y apaga el
 // sonido. Una por cada historia de la página (acá, las pantallas 1 y 2).
-// Devuelve { mute, stop }: mute() las silencia todas (al cambiar de
-// pantalla), stop() las apaga del todo (al salir).
+// Prender el sonido queda prendido para las pantallas siguientes. Devuelve
+// { show, mute, stop }: show(pantalla) calla las demás y deja sonando la de
+// esa pantalla (si la persona prendió el sonido), mute() las calla todas y
+// stop() las apaga del todo (al salir).
 export function bindStory(root) {
+  let soundOn = false;   // lo que eligió la persona, para todas las historias
   const stories = [...root.querySelectorAll(".onb-story")].map((story) => {
     const video = story.querySelector(".onb-story__video");
     const fill = story.querySelector(".onb-story__fill");
@@ -107,8 +110,11 @@ export function bindStory(root) {
 
     sound.addEventListener("click", () => {
       removeHint();
-      setMuted(!video.muted);
-      if (video.paused) video.play().catch(() => {});
+      soundOn = video.muted;
+      setMuted(!soundOn);
+      // play() de todas dentro del toque: así el iPhone después deja prender
+      // el sonido de las otras sin un toque nuevo
+      stories.forEach((story) => story.play());
     });
 
     let frame;
@@ -118,7 +124,21 @@ export function bindStory(root) {
     };
     tick();
 
+    function play() {
+      video.play().catch(() => {
+        // El teléfono no dejó sonar: que al menos el video siga, sin sonido
+        setMuted(true);
+        video.play().catch(() => {});
+      });
+    }
+
     return {
+      play,
+      has: (slide) => slide.contains(story),
+      unmute() {
+        setMuted(false);
+        play();
+      },
       mute() {
         removeHint();
         setMuted(true);
@@ -131,6 +151,9 @@ export function bindStory(root) {
   }).filter(Boolean);
 
   return {
+    show(slide) {
+      stories.forEach((story) => (soundOn && story.has(slide) ? story.unmute() : story.mute()));
+    },
     mute: () => stories.forEach((story) => story.mute()),
     stop: () => stories.forEach((story) => story.stop()),
   };

@@ -34,6 +34,7 @@
 // de ese terrario (renderTerrario).
 
 import { particles, bindParticles } from "../../components/particles/particles.js";
+import { waveButton, bindWaveButton } from "../../components/wave-button/wave-button.js";
 import { bindOceanParticles } from "../../components/ocean-particles/ocean-particles.js";
 import { PLANTAS, LEAVES, WAVE_NAMES, indexBySlug } from "../../content/plantas.js";
 import { PROCESS, PROCESS_INTRO, PROCESS_PHOTOS, FORMS_FAQ, CTA_MESH } from "../../content/ayuda.js";
@@ -43,6 +44,7 @@ import { settingsLink } from "../../components/settings-link/settings-link.js";
 import { arrow } from "../../utils/icons.js";
 
 let currentIndex = 0;
+const NOTE = 261.63;   // do central: la misma nota para comparar las ondas
 
 export const title = "Formas";
 export const header = false;
@@ -69,7 +71,7 @@ export function render(root, ctx) {
       </header>
       <p class="leafwave__text">
         Cada planta tiene una forma única y oscilación
-        particular. En Filotaxia, asociamos las formas de las hojas con los tipos de
+        particular. Filotaxia asocia las formas de las hojas con los tipos de
         ondas musicales para darle voz a cada planta.
       </p>
       ${compare(SHAPES[0])}
@@ -162,7 +164,9 @@ function renderTerrario(root, terrario, plantas, from) {
   currentIndex = 0;
   const back = from.startsWith("escuchar")
     ? { href: `#/escuchar/${terrario.id}`, label: "Pieza" }
-    : { href: "#/mi-terrario", label: "Terrario" };
+    : from.startsWith("terrario")
+      ? { href: `#/terrario/${terrario.id}`, label: codeOf(terrario) }
+      : { href: "#/mi-terrario", label: "Terrario" };
 
   root.innerHTML = `
     <header class="plants-head">
@@ -194,8 +198,11 @@ function artSection(planta, single = false) {
   return `
     <section class="art${single ? " art--single" : ""} reveal" data-art data-anchor="catalogo">
       <header class="plant-heading">
-        <p class="plant-heading__label">Planta</p>
-        <h3 class="plant-heading__name" data-plant-name>${escapeHTML(planta.name)}</h3>
+        <div>
+          <p class="plant-heading__label">Planta</p>
+          <h3 class="plant-heading__name" data-plant-name>${escapeHTML(planta.name)}</h3>
+        </div>
+        ${waveButton()}
       </header>
       ${particles()}
     </section>
@@ -228,6 +235,12 @@ function bindCatalog(root, plantas) {
   const art = root.querySelector("[data-art]");
   const nameEl = root.querySelector("[data-plant-name]");
 
+  // El ▶ junto al nombre: la onda de la planta que se ve
+  const sound = bindWaveButton(root, () => {
+    const { name, leaf } = plantas[currentIndex];
+    return { name, wave: LEAVES[leaf].wave, notes: [NOTE] };
+  });
+
   // particlesToy se arma antes de goTo pero goTo se usa recién al tocar una
   // flecha o una planta, así que el orden no importa
   const particlesToy = bindParticles(root, {
@@ -241,6 +254,7 @@ function bindCatalog(root, plantas) {
     const plant = plantas[currentIndex];
     particlesToy.show(plant.leaf);
     nameEl.textContent = plant.name;
+    sound.refresh();
     document.title = `${plant.name} · Filotaxia`;
   }
 
@@ -251,7 +265,12 @@ function bindCatalog(root, plantas) {
     });
   });
 
-  return particlesToy;
+  return {
+    stop() {
+      particlesToy.stop();
+      sound.dispose();
+    },
+  };
 }
 
 // Hoja → onda: un "antes / después" (portado de un componente React,

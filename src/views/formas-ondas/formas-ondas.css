@@ -126,15 +126,20 @@
     margin-top: var(--spacing-lg);
 }
 
+/* El cambio va en dos tiempos: primero se va el texto viejo y recién después
+   entra el nuevo, subiendo un poco (cruzados se leían uno encima del otro) */
 .process__stage {
     grid-area: 1 / 1;
     opacity: 0;
-    transition: opacity var(--transition-normal);
+    transform: translateY(8px);
+    transition: opacity 0.15s var(--ease-standard), transform 0.15s var(--ease-standard);
     pointer-events: none;
 }
 
 .process__stage.is-active {
     opacity: 1;
+    transform: none;
+    transition: opacity 0.3s var(--ease-out) 0.15s, transform 0.3s var(--ease-out) 0.15s;
     pointer-events: auto;
 }
 
@@ -238,9 +243,12 @@
     gap: var(--gap-md);
 }
 
+/* El nombre y, a la derecha de todo, el ▶ de su onda */
 .plant-heading {
     display: flex;
-    flex-direction: column;
+    align-items: flex-end;
+    justify-content: space-between;
+    gap: var(--gap-md);
 }
 
 .plant-heading__name {

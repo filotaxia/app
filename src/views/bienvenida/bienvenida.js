@@ -257,7 +257,7 @@ export async function render(root, { params, from }) {
     const out = slides[from];
     const incoming = slides[to];
     index = to;
-    story.mute();
+    story.show(incoming);   // el sonido sigue en la que entra, si estaba prendido
 
     // La que sale: desde donde esté (quizás arrastrada)
     const s0 = offsetOf(out);
@@ -337,6 +337,9 @@ export async function render(root, { params, from }) {
   next.addEventListener("pointerleave", release);
   next.addEventListener("click", () => {
     if (index < slides.length - 1) go(index + 1);
+    // Abierto desde Ajustes (para verlo de nuevo) no va la pantalla de
+    // Google: termina y vuelve
+    else if (!terrario && from === "ajustes") leave();
     else showWelcome();
   });
 

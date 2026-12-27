@@ -37,7 +37,7 @@
     text-align: center;
     gap: var(--gap-xl);
     margin: var(--spacing-xl) calc(var(--gutter) * -1) calc(var(--gap-xl) * -1);
-    padding: var(--spacing-3xl) var(--gutter) var(--spacing-3xl);
+    padding: var(--spacing-3xl) var(--spacing-2xl);
     background: var(--color-inverse-surface);
     color: var(--color-inverse-text);
 }

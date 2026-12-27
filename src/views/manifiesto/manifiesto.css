@@ -542,15 +542,37 @@ html:has(.manifiesto) body {
     background: color-mix(in srgb, var(--color-on-media) 55%, transparent);
 }
 
-/* Qué es el punto elegido */
+/* Qué es el punto elegido: el nombre y el texto y, a la derecha, el ▶ que
+   hace sonar esa capa */
 .anatomy__info {
     display: flex;
-    flex-direction: column;
+    align-items: flex-start;
+    gap: var(--gap-md);
     min-height: calc(var(--font-base-line) * 4);   /* nombre + hasta tres líneas */
 }
 
-/* "/Plantas", "/Haworthia Attenuata": del mismo tamaño que el texto, pero en
-   el color del texto principal (como "/Capa01" en la pantalla de las capas) */
+.anatomy__copy {
+    flex: 1;
+    min-width: 0;
+}
+
+/* El ▶ tiene que poder tocarse aunque quede sobre una franja de "pasar de
+   pantalla": .anatomy (que por container-type es una capa aparte) va entera
+   por encima, pero solo atrapan el toque sus botones; el resto lo deja
+   pasar a las franjas */
+.anatomy {
+    position: relative;
+    z-index: 2;
+    pointer-events: none;
+}
+
+.anatomy__dot,
+.anatomy__info .wave-btn {
+    pointer-events: auto;
+}
+
+/* "(Sustrato)", "(Haworthia Attenuata)": del mismo tamaño que el texto, pero
+   en el color del texto principal (como "(Capa01)" en la pantalla de las capas) */
 .anatomy__name {
     font-size: var(--font-base-size);
     line-height: var(--font-base-line);

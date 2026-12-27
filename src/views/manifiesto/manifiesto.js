@@ -9,7 +9,8 @@
 //                  (content/citas.js; la última mostrada queda en el store)
 //   2. Por dentro  la foto del TR01 con puntos sobre sus capas y sus
 //                  plantas: se encienden solos uno por vez (como las capas
-//                  de la 3) y tocar uno lo explica y frena el autoplay
+//                  de la 3) y tocar uno lo explica y frena el autoplay; el ▶
+//                  hace sonar la capa elegida
 //   3. Capas       el terrario por dentro: cuatro franjas horizontales, una por
 //                  capa (con su imagen en movimiento), y debajo "(Capa01)" y
 //                  el texto de la capa encendida; pasan solas
@@ -57,6 +58,7 @@ import { LAYERS, INSIDE_TERRARIUM } from "../../content/ayuda.js";
 import { getPlanta, WAVE_NAMES } from "../../content/plantas.js";
 import { leafWaves, leafWaveDots, bindLeafWaves } from "../../components/leaf-waves/leaf-waves.js";
 import { productionLoop, bindProductionLoop } from "../../components/production-loop/production-loop.js";
+import { waveButton, bindWaveButton } from "../../components/wave-button/wave-button.js";
 import { escapeHTML } from "../../utils/html.js";
 
 export const title = "Manifiesto";
@@ -233,8 +235,9 @@ export async function render(root) {
     // Pantalla 4: a los 3 s de verla, las hojas giran a sus ondas
     if (slides[index].querySelector("[data-leaf-waves]")) waves.play(FLIP_AT_MS);
     // Pantalla 2: los puntos se encienden solos uno por vez, solo mientras se ve
+    // (y al irse, se calla la capa que estuviera sonando)
     if (slides[index].querySelector("[data-anatomy]")) anatomyCycle.play();
-    else anatomyCycle.stop();
+    else anatomyCycle.leave();
     // Pantalla 3: las capas pasan solas solo mientras se ve
     if (slides[index].querySelector("[data-layers]")) layerCycle.play();
     else layerCycle.stop();
@@ -300,7 +303,7 @@ export async function render(root) {
   return () => {
     observer.disconnect();
     waves.stop();
-    anatomyCycle.stop();
+    anatomyCycle.dispose();
     layerCycle.stop();
     document.removeEventListener("keydown", onKey);
     document.removeEventListener("visibilitychange", onVisibility);
@@ -344,7 +347,10 @@ function anatomy() {
               style="--x: ${spot.x}; --y: ${spot.y}" aria-pressed="${i === 0}" aria-label="${spotName(spot)}"></button>`).join("")}
         </div>
       </div>
-      <div class="anatomy__info" data-spot-info aria-live="polite">${spotInfo(spots[0])}</div>
+      <div class="anatomy__info">
+        <div class="anatomy__copy" data-spot-info aria-live="polite">${spotInfo(spots[0])}</div>
+        ${waveButton()}
+      </div>
     </div>
   `;
 }
@@ -381,10 +387,11 @@ function spotInfo(spot) {
 
 // Tocar un punto lo elige y cuenta qué es. Como las capas de la pantalla 3:
 // play() los va encendiendo solo uno por vez (cada ANATOMY_MS) mientras
-// nadie tocó ninguno; stop() los frena (al salir de la pantalla).
+// nadie tocó ninguno ni escuchó nada; el ▶ hace sonar el punto elegido.
+// leave() frena todo (al salir de la pantalla); dispose(), al salir del todo.
 function bindAnatomy(root) {
   const box = root.querySelector("[data-anatomy]");
-  if (!box) return { play() {}, stop() {} };
+  if (!box) return { play() {}, leave() {}, dispose() {} };
   const dots = [...box.querySelectorAll("[data-spot]")];
   const info = box.querySelector("[data-spot-info]");
   const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -392,17 +399,30 @@ function bindAnatomy(root) {
   let touched = false;
   let timer = 0;
 
+  const sound = bindWaveButton(box, () => spotSound(INSIDE_TERRARIUM.spots[current]));
+
+  function stop() {
+    clearInterval(timer);
+    timer = 0;
+  }
+
   function open(index) {
     current = index;
     dots.forEach((d, i) => d.setAttribute("aria-pressed", String(i === index)));
     info.innerHTML = spotInfo(INSIDE_TERRARIUM.spots[index]);
+    sound.refresh();
   }
+
+  // Con el ▶ tocado, la persona está escuchando ese punto: no se cambia solo
+  box.querySelector("[data-wave-play]").addEventListener("click", () => {
+    touched = true;
+    stop();
+  });
 
   dots.forEach((dot) => {
     dot.addEventListener("click", () => {
       touched = true;
-      clearInterval(timer);
-      timer = 0;
+      stop();
       open(Number(dot.dataset.spot));
     });
   });
@@ -412,10 +432,23 @@ function bindAnatomy(root) {
       if (touched || timer || reduceMotion) return;
       timer = setInterval(() => open((current + 1) % dots.length), ANATOMY_MS);
     },
-    stop() {
-      clearInterval(timer);
-      timer = 0;
+    leave() {
+      stop();
+      sound.stop();
     },
+    dispose() {
+      stop();
+      sound.dispose();
+    },
+  };
+}
+
+// Lo que suena con el ▶: onda y notas del punto, y su nombre para el botón
+function spotSound(spot) {
+  return {
+    name: spotName(spot),
+    wave: spot.kind === "planta" ? getPlanta(spot.name).wave : spot.sound.wave,
+    notes: spot.sound.notes,
   };
 }
 

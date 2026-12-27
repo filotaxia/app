@@ -85,7 +85,7 @@
     text-align: right;
 }
 
-/* --- Filas-link (Próximo riego, Bitácora, Pieza): como las de arriba,
+/* --- Filas-link (las plantas y la Pieza): como las de arriba,
    pero el dato va en negro con una flecha y toda la fila se toca --- */
 .specs__row--link {
     position: relative;
