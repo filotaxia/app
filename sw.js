@@ -46,6 +46,7 @@ const SHELL = [
   "./src/audio/lanes.js",
   "./src/audio/player.js",
   "./src/audio/score.js",
+  "./src/audio/synth.js",
   "./src/audio/wave-tone.js",
   "./src/components/wave-button/wave-button.css",
   "./src/components/wave-button/wave-button.js",

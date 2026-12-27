@@ -44,7 +44,7 @@ import { settingsLink } from "../../components/settings-link/settings-link.js";
 import { arrow } from "../../utils/icons.js";
 
 let currentIndex = 0;
-const NOTE = 261.63;   // do central: la misma nota para comparar las ondas
+const NOTES = ["C5", "E5", "G5", "E5"];   // las mismas para todas: así se comparan las ondas
 
 export const title = "Formas";
 export const header = false;
@@ -238,7 +238,7 @@ function bindCatalog(root, plantas) {
   // El ▶ junto al nombre: la onda de la planta que se ve
   const sound = bindWaveButton(root, () => {
     const { name, leaf } = plantas[currentIndex];
-    return { name, wave: LEAVES[leaf].wave, notes: [NOTE] };
+    return { name, wave: LEAVES[leaf].wave, notes: NOTES };
   });
 
   // particlesToy se arma antes de goTo pero goTo se usa recién al tocar una

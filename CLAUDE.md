@@ -92,7 +92,8 @@ src/
 │                       questions at the end of Formas, `#/formas-ondas`, under the catalog) is our own draft too
 ├── camera/qr-camera.js rear camera + QR reading: BarcodeDetector (Android) or jsQR from CDN (iPhone)
 ├── audio/
-│   ├── wave-tone.js    the short synth sound of a plant's wave or a layer (components/wave-button)
+│   ├── synth.js        the sound engine (Tone.js): loader, synth, envelope, reverb — the Secuenciador and wave-tone
+│   ├── wave-tone.js    the looping notes of a plant's wave or a layer, with that engine (components/wave-button)
 │   ├── score.js        pure + deterministic: seed → notes (tested); buildSubstrate → the simulated 2nd sequence
 │   ├── lanes.js        the 2 MIDI sequences (one per Biodata): `terrario.midi` .mid files via utils/midi.js, else simulated
 │   └── player.js       Web Audio: drone + notes + echo, play/pause/seek/skip

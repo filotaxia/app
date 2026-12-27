@@ -233,14 +233,14 @@ export const INSIDE_TERRARIUM = {
   image: "src/assets/images/terrarios/tr01.jpg",
   alt: "El terrario TR01: una pecera redonda de vidrio con piedras, sustrato y una Haworthia Attenuata",
   spots: [
-    // `sound`: lo que suena con el ▶ de ese punto (sintetizado: no hay una
-    // grabación por capa). La planta suena con la onda de su hoja
-    { kind: "capa", layer: 3, x: 28, y: 52, sound: { wave: "triangle", notes: [392, 329.63] } },
-    { kind: "elemento", name: "Gravas", x: 48, y: 65, sound: { wave: "triangle", notes: [493.88, 587.33, 493.88, 440] },
+    // `sound`: lo que suena con el ▶ de ese punto, con el motor del Secuenciador
+    // (no hay una grabación por capa; piedras y sustrato, triangular como allá). La planta suena con la onda de su hoja
+    { kind: "capa", layer: 3, x: 28, y: 52, sound: { wave: "triangle", notes: ["G4", "B4", "D5", "B4"] } },
+    { kind: "elemento", name: "Gravas", x: 48, y: 65, sound: { wave: "triangle", notes: ["A4", "B4", "D5", "B4"] },
       text: "La capa de arriba: cubre el sustrato, guarda la humedad justa en la superficie y protege la base de la planta." },
-    { kind: "capa", layer: 1, x: 38, y: 81, sound: { wave: "triangle", notes: [293.66, 349.23, 440, 349.23] } },
-    { kind: "capa", layer: 2, x: 68, y: 74, sound: { wave: "sine", notes: [783.99, 1046.5, 1318.51] } },
-    { kind: "planta", name: "Haworthia Attenuata", x: 72, y: 38, sound: { notes: [523.25, 659.25, 783.99, 659.25] } },
+    { kind: "capa", layer: 1, x: 38, y: 81, sound: { wave: "triangle", notes: ["D4", "F#4", "A4", "F#4"] } },
+    { kind: "capa", layer: 2, x: 68, y: 74, sound: { wave: "sine", notes: ["E5", "G#5", "B5", "G#5"] } },
+    { kind: "planta", name: "Haworthia Attenuata", x: 72, y: 38, sound: { notes: ["C5", "E5", "G5", "E5"] } },
   ],
 };
 

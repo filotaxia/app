@@ -35,6 +35,6 @@ test("cada archivo de la lista existe (si falta uno, no se instala nada)", () =>
 });
 
 test("el Secuenciador no pide Tone.js a internet", () => {
-  const url = read("src/views/secuenciador/secuenciador.js").match(/TONE_URL = "([^"]+)"/)[1];
+  const url = read("src/audio/synth.js").match(/TONE_URL = "([^"]+)"/)[1];
   assert.ok(shell.includes(url), url);
 });
