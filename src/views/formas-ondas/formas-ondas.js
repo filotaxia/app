@@ -2,7 +2,7 @@
    Views — Formas y ondas
    ============================================ */
 
-// Filotaxia (#/formas-ondas; se llega por la card "Plantas." o el rombo de
+// Filotaxia (#/formas-ondas; se llega por el rombo de
 // la barra): la génesis del proyecto. Arriba de todo, "leafwave": un cuadro
 // oscuro de punta a punta que llega hasta el borde de arriba. Adentro, el
 // header propio (no el de app-header, header: false): título "Formas" +
@@ -27,16 +27,20 @@
 // su onda; después, el catálogo; y al final, las preguntas frecuentes
 // (FORMS_FAQ, con la misma intro "(FAQ)" + frase grande que la Guía).
 //
-// Desde la card "Plantas." (components/plants-block) se llega directo acá
-// (#/formas-ondas/catalogo/haworthia-attenuata: data-anchor="catalogo" en
-// esta sección) con esa planta ya elegida, en vez de la primera del catálogo.
+// #/formas-ondas/catalogo/haworthia-attenuata arranca en el catálogo
+// (data-anchor="catalogo") con esa planta ya elegida.
+// La card "Plantas." (components/plants-block) lleva a
+// #/formas-ondas/terrario/02: solo el dibujo y el catálogo, con las plantas
+// de ese terrario (renderTerrario).
 
 import { particles, bindParticles } from "../../components/particles/particles.js";
 import { bindOceanParticles } from "../../components/ocean-particles/ocean-particles.js";
 import { PLANTAS, LEAVES, WAVE_NAMES, indexBySlug } from "../../content/plantas.js";
 import { PROCESS, PROCESS_INTRO, PROCESS_PHOTOS, FORMS_FAQ, CTA_MESH } from "../../content/ayuda.js";
+import { getTerrario, codeOf } from "../../content/terrarios.js";
 import { escapeHTML } from "../../utils/html.js";
 import { settingsLink } from "../../components/settings-link/settings-link.js";
+import { arrow } from "../../utils/icons.js";
 
 let currentIndex = 0;
 
@@ -44,6 +48,13 @@ export const title = "Formas";
 export const header = false;
 
 export function render(root, ctx) {
+  if (ctx?.params.section === "terrario") {
+    const terrario = getTerrario(ctx.params.plant);
+    const plantas = plantsOf(terrario);
+    // Sin ese terrario o sin plantas del catálogo, se muestra Formas entera
+    if (plantas.length) return renderTerrario(root, terrario, plantas, ctx.from);
+  }
+
   const found = ctx?.params.plant ? indexBySlug(ctx.params.plant) : -1;
   currentIndex = found >= 0 ? found : 0;
 
@@ -108,28 +119,9 @@ export function render(root, ctx) {
       </div>
     </section>
 
-    <section class="art reveal" data-art data-anchor="catalogo">
-      <header class="plant-heading">
-        <p class="plant-heading__label">Planta</p>
-        <h3 class="plant-heading__name" data-plant-name>${escapeHTML(PLANTAS[currentIndex].name)}</h3>
-      </header>
-      ${particles()}
-    </section>
+    ${artSection(PLANTAS[currentIndex])}
 
-    <section class="shapes-catalog reveal" aria-label="El catálogo">
-      <ul class="shapes-catalog__list">
-        ${PLANTAS.map(({ name, photo }, i) => `
-          <li>
-            <button class="shapes-catalog__item" type="button" data-index="${i}"
-              aria-label="Ver la hoja de ${escapeHTML(name)} en el dibujo de puntos">
-              <img class="shapes-catalog__photo" src="src/assets/images/plantas/${photo}" alt="" loading="lazy" decoding="async">
-              <span class="shapes-catalog__caption">
-                <span class="shapes-catalog__name">${escapeHTML(name)}</span>
-              </span>
-            </button>
-          </li>`).join("")}
-      </ul>
-    </section>
+    ${catalogSection(PLANTAS)}
 
     <section class="faq formas-faq reveal" aria-labelledby="formas-faq-title">
       <div class="faq-intro">
@@ -155,21 +147,98 @@ export function render(root, ctx) {
   const stopCompare = bindCompare(root);
   const stopOcean = bindOceanParticles(root.querySelector(".cta-mesh"));
 
+  const particlesToy = bindCatalog(root, PLANTAS);
+
+  return () => {
+    particlesToy.stop();
+    stopCompare();
+    stopOcean();
+  };
+}
+
+// Las plantas de un terrario (#/formas-ondas/terrario/02), adonde lleva su
+// card "Plantas.": solo el dibujo de puntos y el catálogo, con las suyas.
+function renderTerrario(root, terrario, plantas, from) {
+  currentIndex = 0;
+  const back = from.startsWith("escuchar")
+    ? { href: `#/escuchar/${terrario.id}`, label: "Pieza" }
+    : { href: "#/mi-terrario", label: "Terrario" };
+
+  root.innerHTML = `
+    <header class="plants-head">
+      <div class="plants-head__top">
+        <a class="back-link" href="${back.href}">${arrow("left")} ${back.label}</a>
+        ${settingsLink()}
+      </div>
+      <h1 class="plants-head__title" tabindex="-1">Las plantas de ${escapeHTML(codeOf(terrario))}</h1>
+    </header>
+
+    ${artSection(plantas[0], plantas.length === 1)}
+
+    ${catalogSection(plantas)}
+  `;
+
+  const particlesToy = bindCatalog(root, plantas);
+  return () => particlesToy.stop();
+}
+
+// Las plantas del terrario que están en el catálogo, sin repetir
+function plantsOf(terrario) {
+  const names = (terrario?.plants ?? []).map((name) => name.toLowerCase());
+  return PLANTAS.filter(({ name }) => names.includes(name.toLowerCase()));
+}
+
+// El nombre de la planta que se muestra y su hoja hecha de puntos
+// `single`: con una sola planta las flechas no van a ningún lado y se ocultan
+function artSection(planta, single = false) {
+  return `
+    <section class="art${single ? " art--single" : ""} reveal" data-art data-anchor="catalogo">
+      <header class="plant-heading">
+        <p class="plant-heading__label">Planta</p>
+        <h3 class="plant-heading__name" data-plant-name>${escapeHTML(planta.name)}</h3>
+      </header>
+      ${particles()}
+    </section>
+  `;
+}
+
+function catalogSection(plantas) {
+  return `
+    <section class="shapes-catalog reveal" aria-label="El catálogo">
+      <ul class="shapes-catalog__list">
+        ${plantas.map(({ name, photo }, i) => `
+          <li>
+            <button class="shapes-catalog__item" type="button" data-index="${i}"
+              aria-label="Ver la hoja de ${escapeHTML(name)} en el dibujo de puntos">
+              <img class="shapes-catalog__photo" src="src/assets/images/plantas/${photo}" alt="" loading="lazy" decoding="async">
+              <span class="shapes-catalog__caption">
+                <span class="shapes-catalog__name">${escapeHTML(name)}</span>
+              </span>
+            </button>
+          </li>`).join("")}
+      </ul>
+    </section>
+  `;
+}
+
+// Une el dibujo con el catálogo: las flechas del canvas recorren `plantas`
+// (goTo), no las cuatro formas; tocar una tarjeta va directo a ella.
+// Devuelve el dibujo, para apagarlo al salir.
+function bindCatalog(root, plantas) {
   const art = root.querySelector("[data-art]");
   const nameEl = root.querySelector("[data-plant-name]");
 
-  // Las flechas del canvas recorren este mismo catálogo (goTo), no las
-  // cuatro formas; particlesToy se arma antes de goTo pero goTo se usa
-  // recién al tocar una flecha o una planta, así que el orden no importa.
+  // particlesToy se arma antes de goTo pero goTo se usa recién al tocar una
+  // flecha o una planta, así que el orden no importa
   const particlesToy = bindParticles(root, {
-    shape: PLANTAS[currentIndex].leaf,
+    shape: plantas[currentIndex].leaf,
     onStep: (dir) => goTo(currentIndex + dir),
   });
 
   function goTo(i) {
-    const n = PLANTAS.length;
+    const n = plantas.length;
     currentIndex = ((i % n) + n) % n;
-    const plant = PLANTAS[currentIndex];
+    const plant = plantas[currentIndex];
     particlesToy.show(plant.leaf);
     nameEl.textContent = plant.name;
     document.title = `${plant.name} · Filotaxia`;
@@ -182,11 +251,7 @@ export function render(root, ctx) {
     });
   });
 
-  return () => {
-    particlesToy.stop();
-    stopCompare();
-    stopOcean();
-  };
+  return particlesToy;
 }
 
 // Hoja → onda: un "antes / después" (portado de un componente React,

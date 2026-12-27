@@ -256,6 +256,39 @@
     color: var(--color-text-muted);
 }
 
+/* --- Plantas de un terrario (#/formas-ondas/terrario/02) --- la misma fila
+   de arriba que Cuidados ("← Terrario" y Ajustes) y su título */
+.plants-head {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    padding-top: calc(env(safe-area-inset-top) + var(--spacing-md));
+}
+
+.plants-head__top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+}
+
+.plants-head__title {
+    font-size: var(--font-xl-size);
+    line-height: var(--font-xl-line);
+    letter-spacing: var(--font-xl-tracking);
+}
+
+.plants-head__title:focus {
+    outline: none;
+}
+
+.plants-head + .art {
+    margin-top: var(--spacing-xl);
+}
+
+.art--single .ptc-arrow {
+    display: none;
+}
+
 /* --- Hoja → onda --- un cuadro oscuro de punta a punta: el "antes / después"
    (compare / bindCompare, formas-ondas.js) y los cuatro botones de forma.
    Lo que se mueve —la línea, el corte de la hoja, la perilla— lo escribe

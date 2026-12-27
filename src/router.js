@@ -21,11 +21,11 @@
 //   #/filotaxia              la Guía: la experiencia paso a paso (antes, la hoja Ayuda
 //                            de Ajustes; en la barra se llama "Guía")
 //   #/formas-ondas           Filotaxia: el catálogo de suculentas (hoja, su onda, su
-//                            foto), la génesis del proyecto; también se llega desde
-//                            la card "Plantas." (components/plants-block)
+//                            foto), la génesis del proyecto
 //   #/formas-ondas/catalogo/haworthia-attenuata  la misma, pero arranca ya
-//                            mostrando esa planta (adonde lleva la card
-//                            "Plantas.", con la planta del terrario)
+//                            mostrando esa planta
+//   #/formas-ondas/terrario/04  solo las plantas de ese terrario (adonde lleva
+//                            la card "Plantas.", components/plants-block)
 //   #/secuenciador           el secuenciador de filotaxia.com (la página
 //                            Experimento): desde "Explorar" en Formas
 //   #/manifiesto/04          introducción, una sola vez tras el primer escaneo
