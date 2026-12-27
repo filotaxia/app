@@ -14,6 +14,11 @@
     margin-top: var(--spacing-xl);
 }
 
+/* Las fotos de los pasos son cuadradas (en la ficha, .features va en 4/3) */
+.guide-how .features__image {
+    aspect-ratio: 1;
+}
+
 /* Separación entre secciones */
 .guide-faq {
     margin-top: var(--spacing-5xl);
