@@ -21,7 +21,8 @@
 // la onda (secuenciador-onda.js), el ruido, Direction · Escala · Pulse ·
 // Steps · Swing · Octave, seis efectos y un LFO.
 //
-// El sonido es Tone.js (desde jsDelivr, al abrir la página). Cada capa:
+// El sonido es Tone.js (una copia en src/assets/vendor, así anda sin señal;
+// se carga al abrir la página). Cada capa:
 // sintetizador con la onda de la planta → su volumen → sus efectos → el
 // volumen master; y un reverb compartido, al que cada una le manda lo que
 // diga su perilla. Al salir de la página se apaga y se desarma todo.
@@ -57,9 +58,20 @@ import { createPieza } from "./secuenciador-pieza.js";
 import { createWaveEditor, waveIcon } from "./secuenciador-onda.js";
 import { createPlantPicker, plantBeside } from "./secuenciador-plantas.js";
 
-const TONE_URL = "https://cdn.jsdelivr.net/npm/tone@15.1.22/+esm";
+// El archivo es el que publica Tone.js en npm (no es un módulo: deja window.Tone)
+const TONE_URL = "src/assets/vendor/tone-15.1.22.js";
 let tonePromise = null;
-const loadTone = () => (tonePromise ??= import(TONE_URL));
+const loadTone = () => (tonePromise ??= new Promise((resolve, reject) => {
+  const script = document.createElement("script");
+  script.src = TONE_URL;
+  script.onload = () => resolve(window.Tone);
+  script.onerror = () => {
+    tonePromise = null;   // para volver a probar la próxima vez que se abra
+    script.remove();
+    reject(new Error("No se pudo cargar Tone.js"));
+  };
+  document.head.append(script);
+}));
 
 export const title = "Secuenciador";
 export const header = false;

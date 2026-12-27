@@ -16,7 +16,7 @@ const source = readFileSync(new URL("../sw.js", import.meta.url), "utf8");
 const ORIGIN = "https://app.filotaxia.com";
 
 // cache: Map de "ruta" → Response guardada. Sin red: fetch siempre falla.
-function offlineWorker(cache) {
+function offlineWorker(cache, fetch = async () => { throw new TypeError("Failed to fetch"); }) {
   const listeners = {};
   const self = {
     location: { origin: ORIGIN },
@@ -29,8 +29,7 @@ function offlineWorker(cache) {
     open: async () => ({ put: async () => {}, addAll: async () => {} }),
     keys: async () => [],
   };
-  const fetch = async () => { throw new TypeError("Failed to fetch"); };
-  vm.runInContext(source, vm.createContext({ self, caches, fetch, URL, Response, console }));
+  vm.runInContext(source, vm.createContext({ self, caches, fetch, URL, Response, console, setTimeout, clearTimeout }));
 
   // Devuelve lo que el service worker responde a ese pedido
   return (path, mode) => {
@@ -60,4 +59,14 @@ test("sin red, lo que ya estaba guardado sale de la caché", async () => {
 test("sin red, un archivo que no está guardado da error (no 404.html)", async () => {
   const request = offlineWorker(cache);
   assert.equal((await request("/src/no-existe.js", "no-cors")).type, "error");
+});
+
+test("con mala señal (la red no contesta), a los 3 s usa la copia y no vuelve a esperar", async (t) => {
+  t.mock.timers.enable({ apis: ["setTimeout"] });
+  const request = offlineWorker(cache, () => new Promise(() => {}));
+  const first = request("/index.html", "navigate");
+  await new Promise(setImmediate);
+  t.mock.timers.tick(3000);
+  assert.equal(await first, pageIndex);
+  assert.equal(await request("/index.html", "navigate"), pageIndex);   // ya sin reloj
 });
