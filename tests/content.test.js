@@ -100,10 +100,10 @@ test("la Guía: cada paso tiene título, línea corta y texto (todos texto, no o
   }
 });
 
-test("la Guía: el proceso tiene sus tres etapas y cada foto del slider existe", () => {
-  assert.equal(PROCESS.length, 3);
+test("Formas: el proceso tiene sus cuatro etapas, una foto por etapa, y las fotos existen", () => {
+  assert.equal(PROCESS.length, 4);
   for (const [name, text] of PROCESS) assert.ok(name && text);
-  assert.ok(PROCESS_PHOTOS.length > 0);
+  assert.equal(PROCESS_PHOTOS.length, PROCESS.length);
   for (const { image, alt } of PROCESS_PHOTOS) {
     assert.ok(alt, image);
     assert.ok(exists(image), `falta ${image}`);

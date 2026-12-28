@@ -157,32 +157,37 @@ export const CARE_GUIDE = [
   },
 ];
 
-// "1 proceso / 3 etapas" de la página Música de filotaxia.com (la Guía):
-// la frase de arriba, las fotos del slider (las de la web a 800px, en
-// src/assets/images/guia/) y las tres etapas [título, texto]. Los textos de las
-// etapas son los de la web, acortados para leerlos en el celular.
+// "1 proceso / 4 etapas" de la página Música de filotaxia.com (en Formas):
+// la frase de arriba, las fotos del slider (800×600, en
+// src/assets/images/guia/, hechas con Higgsfield) y las etapas [título, texto].
+// Una foto por etapa, en el mismo orden. Los textos van en voz impersonal
+// (sin "elegimos" ni "armamos").
 export const PROCESS_INTRO =
   "Las bioemisiones de las plantas son traducidas en sonido a partir de una onda definida por la forma de sus hojas.";
 
 export const PROCESS_PHOTOS = [
-  { image: "src/assets/images/guia/proceso-01.jpg", alt: "Un terrario redondo de vidrio visto desde arriba, con suculentas y piedras" },
-  { image: "src/assets/images/guia/proceso-02.jpg", alt: "Suculentas entre piedras, vistas desde arriba" },
-  { image: "src/assets/images/guia/proceso-03.jpg", alt: "Una mano acomoda con una pinza las plantas de un terrario cilíndrico" },
-  { image: "src/assets/images/guia/proceso-04.jpg", alt: "Un terrario redondo de vidrio con suculentas, de frente" },
+  { image: "src/assets/images/guia/proceso-01.jpg", alt: "Dos manos arman el terrario TR04 y acomodan su planta con una pinza" },
+  { image: "src/assets/images/guia/proceso-02.jpg", alt: "Dos Biodata junto al TR04: uno conectado a la planta y al Microfreak, el otro al sustrato y a la computadora" },
+  { image: "src/assets/images/guia/proceso-03.jpg", alt: "Un Biodata va al Microfreak y el otro directo a una Mac con Ableton abierto, junto al terrario" },
+  { image: "src/assets/images/guia/proceso-04.jpg", alt: "Dos manos sostienen un celular que muestra la pieza del TR04, frente al terrario" },
 ];
 
 export const PROCESS = [
   [
     "Selección y armado del terrario",
-    "Elegimos las plantas por su forma, tamaño y color, y armamos el terrario en 4 capas: plantas, sustrato, metal y piedras. Es la base de todo lo que vas a ver y escuchar.",
+    "Cada planta se elige por su forma, tamaño y color. El terrario se arma en 4 capas: plantas, sustrato, metal y piedras. Es la base de todo lo que se ve y se escucha.",
   ],
   [
     "Biosonificación",
-    "Con Biodata conectamos electrodos a cada planta. Cada vez que cambia su conductividad, la planta genera una nota MIDI: así se escucha lo que pasa adentro de ella.",
+    "Dos Biodata registran los cambios de conductividad y los convierten en notas MIDI: uno está conectado a la planta y va al Microfreak; el otro, al sustrato y va a la computadora.",
   ],
   [
     "Producción musical",
-    "Esas notas pasan al sintetizador Microfreak y a Ableton, donde le damos una voz a cada planta. El resultado es una pieza única para cada terrario, que suena al escanear su QR.",
+    "Las notas suenan en el sintetizador Microfreak y en Ableton, donde cada registro recibe una voz. El resultado es una pieza única para cada terrario.",
+  ],
+  [
+    "Conectar y escuchar",
+    "Cada terrario lleva un QR en su base. Al conectarlo con el celular se abre su ficha y se escucha la pieza que nació de él.",
   ],
 ];
 

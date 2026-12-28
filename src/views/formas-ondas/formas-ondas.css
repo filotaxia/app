@@ -39,9 +39,9 @@
     background: var(--color-feature-text);
 }
 
-/* --- Proceso --- "1 proceso / 3 etapas", como en la página Música de
+/* --- Proceso --- "1 proceso / 4 etapas", como en la página Música de
    filotaxia.com (frase grande, slider de fotos con una línea que se llena
-   y las tres etapas). De vuelta acá (pasó un tiempo en la Guía,
+   y las etapas). De vuelta acá (pasó un tiempo en la Guía,
    filotaxia.js). Va después del cuadro oscuro de Hoja → onda: el margen
    de arriba es el aire que lo separa de él (el mismo que tiene .art). */
 .process {
@@ -51,7 +51,7 @@
     margin-top: var(--spacing-4xl);
 }
 
-/* "1 proceso / 3 etapas": chico, en el color del texto (el h4 de la web) */
+/* "1 proceso / 4 etapas": chico, en el color del texto (el h4 de la web) */
 .process__label {
     font-size: var(--font-base-size);
     line-height: var(--font-base-line);
@@ -117,7 +117,7 @@
     transform-origin: left;
 }
 
-/* Las tres etapas: "Etapa 1 / …" en el color del texto, el texto en gris.
+/* Las etapas: "Etapa 1 / …" en el color del texto, el texto en gris.
    Quedan apiladas en el mismo lugar (grid, una sola celda: el alto lo pone
    la más alta) y solo se ve la activa; bindSlider (formas-ondas.js) la
    cambia según el scroll horizontal del slider de fotos, con fade. */
