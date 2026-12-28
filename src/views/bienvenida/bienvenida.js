@@ -65,7 +65,7 @@ const SLIDES = [
   },
   {
     title: "Toda planta tiene actividad eléctrica propia.",
-    sub: "Un cactus conectado a electrodos: su señal eléctrica, convertida en sonido.",
+    sub: "El Dr. Ken Hashimoto conectó un cactus a electrodos para conversar con él. Cuentan que a él no le respondió; a su esposa, que amaba las plantas, sí.",
     phone: STORY_PHONE,
   },
   {
