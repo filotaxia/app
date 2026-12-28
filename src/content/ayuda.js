@@ -128,34 +128,32 @@ export const STEPS = [
 // funciona" en la ficha (mismas clases .how, terrario.css). Los 4 textos son
 // los de la sección "Cuidados" de filotaxia.com/src/pages/terrarios.html
 // (data-text de cada h2, tal cual están ahí — el de Ubicación habla de
-// ventilación, así está en la web). Las fotos son las de esa misma sección
-// (sq5, sq10, sq9, sq11): jeringa.jpg y ventana.jpg ya estaban en ficha/;
-// pinza.jpg también (es sq11, ya recortada en horizontal);
-// ubicacion.jpg es nueva, sq9 a 800px.
+// ventilación, así está en la web). Las fotos son propias de la app: el TR02
+// en estudio, generadas a partir de su foto de producto (800×688).
 export const CARE_GUIDE = [
   {
     topic: "Riego",
     text: "Regar demasiado ahoga, regar poco reseca: lo ideal es encontrar un ritmo constante. Deja que la tierra se seque entre cada riego para que respire.",
-    image: "src/assets/images/ficha/jeringa.jpg",
-    alt: "Una mano riega un terrario con una jeringa",
+    image: "src/assets/images/ficha/cuidado-riego.jpg",
+    alt: "Una mano riega un terrario con una botella piseta",
   },
   {
     topic: "Luz",
     text: "Necesitan un equilibrio entre sol directo y sombra, evitando los extremos que las debilitan. Una ventana luminosa o un espacio bien iluminado favorece su crecimiento armónico.",
-    image: "src/assets/images/ficha/ventana.jpg",
-    alt: "Un terrario de vidrio con suculentas junto a una ventana",
+    image: "src/assets/images/ficha/cuidado-luz.jpg",
+    alt: "Un terrario de vidrio con la luz de una ventana detrás",
   },
   {
     topic: "Ubicación",
     text: "El aire en movimiento renueva y fortalece. Una buena ventilación evita enfermedades y ayuda a que la planta respire sin tensiones. No se trata de un viento fuerte, sino de una brisa que acaricia.",
-    image: "src/assets/images/ficha/ubicacion.jpg",
-    alt: "Un terrario de vidrio con suculentas sobre un estante, entre libros",
+    image: "src/assets/images/ficha/cuidado-ubicacion.jpg",
+    alt: "Dos manos apoyan un terrario de vidrio con cuidado",
   },
   {
     topic: "Mantenimiento",
     text: "Cada planta tiene un nivel de cuidado distinto: algunas requieren atención diaria, otras apenas pequeños gestos. Entender esa dificultad es parte del vínculo.",
-    image: "src/assets/images/ficha/pinza.jpg",
-    alt: "Una mano acomoda las plantas de un terrario con una pinza",
+    image: "src/assets/images/ficha/cuidado-mantenimiento.jpg",
+    alt: "Una mano saca una hoja seca de un terrario con una pinza",
   },
 ];
 
