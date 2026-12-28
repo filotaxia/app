@@ -4,16 +4,16 @@
 
 // Router por hash. Las rutas de la app:
 //   #/inicio                 splash
-//   #/bienvenida/:id?        onboarding: 3 pantallas y la bienvenida con "Continuar
-//                            con Google"; sale en cada escaneo (views/qr) y se
-//                            cierra a la ficha del terrario escaneado
+//   #/bienvenida/:id?        onboarding: 5 pantallas y la bienvenida con "Continuar
+//                            con Google"; sale en cada escaneo (views/qr) y al
+//                            abrir el sitio sin escanear; se cierra a Mi terrario
 //   #/mi-terrario            el terrario propio y sus cuidados
 //   #/mi-terrario/cuidados   riego, la guía general y las preguntas frecuentes
 //   #/escanear               escaneo del QR ("Conectar" en Mi terrario o el QR chico
 //                            del bloque Pieza; ya no está en la barra)
 //   #/t/k7f2q9               adonde llega el QR impreso (/t/k7f2q9, vía 404.html):
-//                            busca el terrario de ese código y abre su ficha conectándolo
-//   #/terrario/04            ficha de un terrario (solo conecta si se llega escaneando)
+//                            busca el terrario de ese código y lo conecta
+//   #/terrario/04            ficha de un terrario (abrirla no conecta)
 //   #/escuchar/04            reproductor (#/escuchar solo → el terrario propio)
 //   #/bitacora/04            bitácora de un terrario
 //   #/coleccion              mi colección

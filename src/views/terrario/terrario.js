@@ -3,19 +3,9 @@
    ============================================ */
 
 // Ficha del terrario: ilustración, número, nombre e historia.
-// Se llega escaneando su QR (con la cámara del teléfono o desde Conectar):
-// el link /t/<código> (views/qr) marca que llegó escaneando y abre la
-// Bienvenida (el onboarding, views/bienvenida), que al cerrarse abre la ficha,
-// que entonces suma el terrario a la colección (no hace falta cuenta) y se
-// queda acá, para que la persona pueda informarse antes de ir a escuchar
-// la pieza (views/escuchar).
-// No son terrarios propios (es una instalación: cualquiera escanea
-// cualquiera, en el momento), así que no hay un "primero" que se queda para
-// siempre: CADA escaneo pasa a ser "Mi terrario" (store/my-terrario.js,
-// connectScanned en store/collection.js), reemplazando al anterior. Tocar una tarjeta de Colección
-// hace lo mismo (views/coleccion/coleccion.js).
-// Sin escanear (desde Colección, o escribiendo #/terrario/03) se ve igual:
-// cualquiera puede ver y escuchar cualquier terrario; solo no se suma.
+// Se llega desde Mi terrario, Colección o el reproductor. Escanear su QR no
+// abre esta pantalla sino Mi terrario (views/qr lo conecta), y abrirla nunca
+// conecta: cualquiera puede ver y escuchar cualquier terrario.
 // Debajo de la historia, "Especificaciones", como en filotaxia.com: la ficha
 // técnica (grabación, modelo —si es abierto o cerrado—, medidas, plantas…).
 // Cada planta es un link a sus plantas en Formas, y al final la duración de
@@ -27,12 +17,9 @@
 // al final ("Cómo funciona" se movió a Guía, primera sección).
 
 import { getTerrario, codeOf, storyOf } from "../../content/terrarios.js";
-import { connectScanned } from "../../store/collection.js";
-import { takeScanIntent } from "../../utils/scan-intent.js";
 import { myTerrarioId } from "../../store/my-terrario.js";
 import { terrariumArt } from "../../components/terrarium-art/terrarium-art.js";
 import { settingsLink } from "../../components/settings-link/settings-link.js";
-import { toast } from "../../components/toast/toast.js";
 import { formatDate, formatTime } from "../../utils/format.js";
 import { escapeHTML } from "../../utils/html.js";
 import { arrow } from "../../utils/icons.js";
@@ -50,17 +37,6 @@ export async function render(root, { params, from }) {
   if (!terrario) {
     root.innerHTML = notFound();
     return;
-  }
-
-  // ¿Llegó escaneando su QR? Solo así se conecta y cuenta como
-  // "Última conexión". Abrirla desde otra pantalla no cuenta.
-  const scanned = takeScanIntent(terrario.id);
-
-  // Escaneo: se conecta y se queda en la ficha, para que la persona pueda
-  // informarse antes de ir a escuchar la pieza.
-  if (scanned) {
-    await connectScanned(terrario.id);
-    toast(`${codeOf(terrario)} es tu terrario`);
   }
 
   const isMine = (await myTerrarioId()) === terrario.id;

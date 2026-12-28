@@ -7,17 +7,18 @@
 // El QR lleva https://app.filotaxia.com/t/k7f2q9; 404.html lo pasa a
 // #/t/k7f2q9 y esta vista busca de qué terrario es ese código
 // (store/catalog.js: si no lo conoce, le pregunta de nuevo a Supabase).
-// - Si lo encuentra: marca que llegó escaneando (utils/scan-intent.js) y
+// - Si lo encuentra: lo conecta (connectScanned: pasa a ser Mi terrario) y
 //   abre la Bienvenida (el onboarding, en cada escaneo), que al cerrarse
-//   lleva a su ficha, que lo conecta. replace(): esta pantalla no queda en
-//   el historial, así "volver" no reconecta.
+//   lleva a Mi terrario. Se conecta acá, y no al cerrar, para que una recarga
+//   en el medio no lo pierda. replace(): esta pantalla no queda en el
+//   historial, así "volver" no reconecta.
 // - Si Supabase dice que no existe: "No encontramos este terrario", con salida a Conectar.
 // - Si no se pudo preguntar (sin red): "Sin conexión" y "Reintentar". Un QR
 //   válido nunca tiene que parecer muerto por falta de internet.
 // También llega acá el escáner de la app (views/escanear).
 
 import { findByQr, CatalogOfflineError } from "../../store/catalog.js";
-import { markScanIntent } from "../../utils/scan-intent.js";
+import { connectScanned } from "../../store/collection.js";
 
 export const title = "Conectando";
 export const nav = false;
@@ -37,7 +38,7 @@ export async function render(root, { params }) {
   }
 
   if (terrario) {
-    markScanIntent(terrario.id);
+    await connectScanned(terrario.id);
     location.replace(`#/bienvenida/${terrario.id}`);
     return;
   }

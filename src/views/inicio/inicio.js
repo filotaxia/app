@@ -14,6 +14,7 @@
 // 30px). Al irse, la pantalla entera se apaga con fade (como el preloader
 // cuando termina) y recién ahí se sigue. Sigue sola después de un momento
 // (o al tocar): si ya tiene su terrario va a Mi terrario; si no, a escanear.
+// Al abrir el sitio (sin escanear) no se muestra: va derecho al onboarding.
 
 import { myTerrarioId } from "../../store/my-terrario.js";
 
@@ -26,9 +27,10 @@ const FADE_OUT = 400;
 export async function render(root, { from }) {
   const next = (await myTerrarioId()) ? "#/mi-terrario" : "#/escanear";
 
-  // Al abrir la app la marca ya la muestra layout/boot: acá no se repite
+  // Al abrir la app sin escanear: el onboarding (la marca ya la muestra
+  // layout/boot, acá no se repite)
   if (!from) {
-    location.replace(next);
+    location.replace("#/bienvenida");
     return;
   }
 

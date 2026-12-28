@@ -145,7 +145,6 @@ const SHELL = [
   "./src/utils/qr.js",
   "./src/utils/random.js",
   "./src/utils/reveal.js",
-  "./src/utils/scan-intent.js",
   "./src/utils/sequencer.js",
   "./src/utils/share-card.js",
   "./src/utils/theme.js",
