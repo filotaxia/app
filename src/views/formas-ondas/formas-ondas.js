@@ -11,8 +11,8 @@
 // forma única…"), el "antes / después" (la hoja a la izquierda de la línea,
 // su onda a la derecha; arrastrar la línea pasa de una a la otra) y, abajo,
 // cuatro puntos, uno por forma de hoja — ver compare / bindCompare. Después, "1 proceso /
-// 3 etapas" (de vuelta acá, antes vivía en la Guía): frase grande, slider
-// de fotos con una línea que se llena y las tres etapas (ver bindSlider
+// 4 etapas" (de vuelta acá, antes vivía en la Guía): frase grande, slider
+// de fotos con una línea que se llena y las etapas (ver bindSlider
 // más abajo). Debajo, "Arte y música experimental" (cta-mesh): el bloque
 // negro de la página Manifiesto de filotaxia.com, más bajo y sin el párrafo gris, con su mismo
 // fondo animado (components/ocean-particles, bindOceanParticles) — su
@@ -435,19 +435,23 @@ function bindCompare(root) {
 
 // El slider del proceso: se desliza con el dedo (scroll nativo) y la línea
 // de abajo se llena a medida que avanza: arranca en 18% y llega al 100% al
-// final, como en filotaxia.com. La etapa que se lee debajo sigue el mismo
-// scroll: se reparten las fotos en PROCESS.length tercios iguales y, al
-// cruzar a otro, esa etapa se enciende (fade con CSS, .is-active).
+// final, como en filotaxia.com. La etapa que se lee debajo es la de la foto
+// que está al frente (una por etapa) y cambia con un fade (CSS, .is-active).
 function bindSlider(root) {
   const track = root.querySelector("[data-process-track]");
   const bar = root.querySelector("[data-process-bar]");
   const stages = [...root.querySelectorAll("[data-stage]")];
+  const slides = [...track.children];
   let current = 0;
   const paint = () => {
     const max = track.scrollWidth - track.clientWidth;
     const progress = max > 0 ? track.scrollLeft / max : 0;
     bar.style.transform = `scaleX(${0.18 + progress * 0.82})`;
-    const index = Math.min(stages.length - 1, Math.floor(progress * stages.length));
+    // En pantallas anchas la última foto no llega a ponerse al frente: al
+    // final del recorrido cuenta igual como la última
+    const step = slides[1].offsetLeft - slides[0].offsetLeft;
+    const photo = progress > 0.99 ? slides.length - 1 : Math.round(track.scrollLeft / step) || 0;
+    const index = Math.min(stages.length - 1, photo);
     if (index !== current) {
       stages[current].classList.remove("is-active");
       stages[index].classList.add("is-active");
