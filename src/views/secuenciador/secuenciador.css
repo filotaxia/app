@@ -319,6 +319,12 @@
     padding-bottom: 2px;
 }
 
+/* Las dos flechas juntas: la de "anterior" lleva su ícono al borde derecho
+   del botón (que sigue midiendo 44px) */
+.secuenciador__plant-arrows .secuenciador__icon-btn:first-child {
+    justify-content: flex-end;
+}
+
 .secuenciador__seq-toolbar {
     display: flex;
     align-items: center;
