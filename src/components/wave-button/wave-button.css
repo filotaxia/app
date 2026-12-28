@@ -1,0 +1,27 @@
+/* ============================================
+   Components — Wave button
+   ============================================ */
+
+.wave-btn {
+    display: grid;
+    place-items: center;
+    flex: none;
+    width: var(--size-tap);
+    height: var(--size-tap);
+    border: 1px solid var(--color-line);
+    color: var(--color-text);
+}
+
+.wave-btn:active {
+    opacity: 0.6;
+}
+
+.wave-btn svg {
+    width: 18px;
+    height: 18px;
+}
+
+.wave-btn[aria-pressed="false"] .wave-btn__pause,
+.wave-btn[aria-pressed="true"] .wave-btn__play {
+    display: none;
+}

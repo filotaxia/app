@@ -17,27 +17,23 @@
 // Sin escanear (desde Colección, o escribiendo #/terrario/03) se ve igual:
 // cualquiera puede ver y escuchar cualquier terrario; solo no se suma.
 // Debajo de la historia, "Especificaciones", como en filotaxia.com: la ficha
-// técnica (modelo, ecosistema, plantas…) y, en la misma lista, tres filas
-// que son links, con una flecha: el próximo riego → Cuidados (o, si no es el
-// propio, cuántos terrarios hay → Colección), sus notas → Bitácora
-// (views/bitacora) y la duración de la pieza → el reproductor (views/escuchar).
+// técnica (grabación, modelo —si es abierto o cerrado—, medidas, plantas…).
+// Cada planta es un link a sus plantas en Formas, y al final la duración de
+// la pieza lleva al reproductor (views/escuchar).
 // Arriba, "← Mi terrario" o "← Colección" a la izquierda (como en Escuchar)
 // y Ajustes a la derecha.
 // Más abajo, como en la página del terrario en filotaxia.com
 // (terrario-secciones.js): Características (slider) y Preguntas frecuentes
 // al final ("Cómo funciona" se movió a Guía, primera sección).
 
-import { TERRARIOS, getTerrario, codeOf } from "../../content/terrarios.js";
+import { getTerrario, codeOf, storyOf } from "../../content/terrarios.js";
 import { connectScanned } from "../../store/collection.js";
 import { takeScanIntent } from "../../utils/scan-intent.js";
-import { myTerrarioId, lastCare } from "../../store/my-terrario.js";
-import { entries } from "../../store/bitacora.js";
+import { myTerrarioId } from "../../store/my-terrario.js";
 import { terrariumArt } from "../../components/terrarium-art/terrarium-art.js";
 import { settingsLink } from "../../components/settings-link/settings-link.js";
 import { toast } from "../../components/toast/toast.js";
 import { formatDate, formatTime } from "../../utils/format.js";
-import { nextCare, dueLabel } from "../../utils/care.js";
-import { todayKey } from "../../utils/dates.js";
 import { escapeHTML } from "../../utils/html.js";
 import { arrow } from "../../utils/icons.js";
 import { sections, heading } from "./terrario-secciones.js";
@@ -69,8 +65,6 @@ export async function render(root, { params, from }) {
 
   const isMine = (await myTerrarioId()) === terrario.id;
   const back = backTo(from, isMine);
-  const today = todayKey();
-  const notes = await entries(terrario.id);
 
   root.innerHTML = `
     <article class="screen terrario">
@@ -83,14 +77,10 @@ export async function render(root, { params, from }) {
       </div>
 
       <div class="terrario__info reveal-stagger">
-        <p class="terrario__story lead">${escapeHTML(terrario.story)}</p>
+        <p class="terrario__story lead">${escapeHTML(storyOf(terrario))}</p>
       </div>
 
-      ${specs(terrario, [
-        isMine ? await careRow(terrario, today) : collectionRow(),
-        ["Bitácora", notes.length === 1 ? "1 nota" : `${notes.length} notas`, `#/bitacora/${terrario.id}`],
-        ["Pieza", formatTime(terrario.duration), `#/escuchar/${terrario.id}`, `Escuchar la pieza (${formatTime(terrario.duration)})`],
-      ])}
+      ${specs(terrario)}
 
       ${sections(terrario)}
     </article>
@@ -100,42 +90,40 @@ export async function render(root, { params, from }) {
 }
 
 // "Especificaciones": filas con la etiqueta chica a la izquierda y el dato a
-// la derecha. Al final, `links` ([etiqueta, dato, href, texto para lectores de
-// pantalla opcional]): filas iguales, pero toda la fila es un link (el <a> del
-// dato se estira con ::after en CSS).
-function specs(terrario, links) {
+// la derecha. Las filas con `href` (las plantas y la pieza) son links: toda la
+// fila se toca (el <a> del dato se estira con ::after en CSS).
+function specs(terrario) {
+  const duration = formatTime(terrario.duration);
+  const plants = `#/formas-ondas/terrario/${terrario.id}`;
   const rows = [
     ["Grabación", formatDate(terrario.recorded)],
-    ["Modelo", terrario.model],
-    ["Sistema", terrario.specs?.ecosistema],
+    ["Modelo", terrario.specs?.ecosistema ?? "Abierto"],   // todos son abiertos
     ["Recipiente", terrario.specs?.recipiente],
     ["Medidas", terrario.specs?.medidas],
-    ...(terrario.plants ?? []).map((plant, i) => [`Planta ${String(i + 1).padStart(2, "0")}`, plant]),
+    ...(terrario.plants ?? []).map((plant, i) => [`Planta ${String(i + 1).padStart(2, "0")}`, plant, plants, `Ver ${plant}`]),
+    ["Pieza", duration, `#/escuchar/${terrario.id}`, `Escuchar la pieza (${duration})`],
   ].filter(([, value]) => value);
 
   return `
     <section class="specs reveal" aria-labelledby="specs-title">
       ${heading("specs-title", "Especificaciones")}
       <dl class="specs__list">
-        ${rows
-          .map(([label, value]) => `
-          <div class="specs__row">
-            <dt class="specs__label">${escapeHTML(label)}</dt>
-            <dd class="specs__value">${escapeHTML(value)}</dd>
-          </div>`)
-          .join("")}
-        ${links
-          .map(([label, value, href, ariaLabel = `${label}: ${value}`]) => `
-          <div class="specs__row specs__row--link">
-            <dt class="specs__label">${label}</dt>
-            <dd class="specs__value">
-              <a class="specs__link" href="${href}" aria-label="${escapeHTML(ariaLabel)}">${escapeHTML(value)} ${arrow()}</a>
-            </dd>
-          </div>`)
-          .join("")}
+        ${rows.map(specRow).join("")}
       </dl>
     </section>
   `;
+}
+
+function specRow([label, value, href, ariaLabel]) {
+  return `
+    <div class="specs__row${href ? " specs__row--link" : ""}">
+      <dt class="specs__label">${escapeHTML(label)}</dt>
+      <dd class="specs__value">
+        ${href
+          ? `<a class="specs__link" href="${href}" aria-label="${escapeHTML(ariaLabel)}">${escapeHTML(value)} ${arrow()}</a>`
+          : escapeHTML(value)}
+      </dd>
+    </div>`;
 }
 
 // "←" vuelve a donde estaba la persona (Mi terrario o Colección); si llegó
@@ -145,18 +133,6 @@ function backTo(from = "", isMine) {
   if (from.startsWith("mi-terrario")) return { href: "#/mi-terrario", label: "Terrario" };
   if (from === "coleccion") return { href: "#/coleccion", label: "Colección" };
   return isMine ? { href: "#/mi-terrario", label: "Terrario" } : { href: "#/coleccion", label: "Colección" };
-}
-
-// El terrario propio: cuándo toca el próximo riego → la subpágina de cuidados
-async function careRow(terrario, today) {
-  const riego = nextCare({ last: await lastCare(terrario.id, "riego"), every: terrario.care.riego_days, today });
-  return ["Próximo riego", dueLabel(riego.daysLeft), "#/mi-terrario/cuidados"];
-}
-
-// Uno que no es el propio: cuántos terrarios hay → la colección
-function collectionRow() {
-  const count = TERRARIOS.filter((terrario) => terrario.status !== "retirado").length;
-  return ["Colección", count === 1 ? "1 terrario" : `${count} terrarios`, "#/coleccion"];
 }
 
 function notFound() {

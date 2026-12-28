@@ -23,20 +23,32 @@
     <!-- Pantalla de carga nativa del iPhone (antes de que cargue esta página):
          iOS no mira el manifest para esto, solo estos links (uno por tamaño de
          pantalla, por eso tantos) — sin ellos muestra una pantalla negra en vez
-         de blanca. Blanco + el isotipo centrado, como el resto de la app
-         (src/assets/images/splash/, generadas desde src/assets/images/marca/isotipo.png). -->
+         de blanca. Blanco + el isotipo y "Filotaxia" centrados, igual que el
+         loader de abajo (src/assets/images/splash/, generadas desde
+         src/assets/images/marca/). Si falta el tamaño de un iPhone, en ese
+         iPhone la app abre con la pantalla negra. -->
     <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1320x2868.png"
         media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1290x2796.png"
         media="(device-width: 430px) and (device-height: 932px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1284x2778.png"
+        media="(device-width: 428px) and (device-height: 926px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1260x2736.png"
+        media="(device-width: 420px) and (device-height: 912px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1242x2688.png"
+        media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-828x1792.png"
+        media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1242x2208.png"
+        media="(device-width: 414px) and (device-height: 736px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1206x2622.png"
         media="(device-width: 402px) and (device-height: 874px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
+    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1179x2556.png"
+        media="(device-width: 393px) and (device-height: 852px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1170x2532.png"
         media="(device-width: 390px) and (device-height: 844px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1125x2436.png"
         media="(device-width: 375px) and (device-height: 812px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
-    <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-828x1792.png"
-        media="(device-width: 414px) and (device-height: 896px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-750x1334.png"
         media="(device-width: 375px) and (device-height: 667px) and (-webkit-device-pixel-ratio: 2) and (orientation: portrait)" />
     <!-- Default, sin media query: por si el teléfono no matchea ninguno de arriba -->
@@ -49,13 +61,19 @@
 <body>
     <a class="skip-link" href="#view">Saltar al contenido</a>
 
-    <!-- Loader de arranque (layout/boot): tapa la pantalla en blanco mientras
-         carga el catálogo (store/catalog.js, puede pedirle a Supabase) y
-         arranca el router. Una esfera de puntos conectados por líneas finas,
-         girando despacio (boot.js arma la red y la anima; main.js avisa
+    <!-- Loader de arranque (layout/boot): tapa la pantalla mientras carga el
+         catálogo (store/catalog.js, puede pedirle a Supabase) y arranca el
+         router. Primero la marca (isotipo + "Filotaxia", como filotaxia.com;
+         las clases .splash__ son las de views/inicio); enseguida se apaga y en
+         su lugar aparece una esfera de puntos conectados por líneas finas, girando despacio
+         (boot.js arma la red y la anima; main.js avisa
          cuando ya se puede navegar, con "filotaxia:ready", y recién ahí se
          saca, con un fade). -->
     <div class="boot" data-boot role="status" aria-label="Cargando Filotaxia">
+        <div class="boot__brand" aria-hidden="true">
+            <span class="splash__isotipo"></span>
+            <span class="splash__logotipo"></span>
+        </div>
         <svg class="boot__orb" data-boot-orb viewBox="0 0 240 240" aria-hidden="true"></svg>
     </div>
     <script type="module">

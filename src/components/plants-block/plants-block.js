@@ -8,15 +8,14 @@
 // hoja, cada fila muestra el dibujo de la onda con la que suena (según la
 // forma de su hoja, content/plantas.js); tocándolo de nuevo vuelve a
 // Plantas. Las dos versiones ya están en el HTML; el CSS muestra una u otra
-// según data-view (ver bindPlants). El título es un link a Filotaxia, a la
-// primera planta del terrario en su lugar del catálogo
-// (#/formas-ondas/catalogo/haworthia-attenuata): todo el bloque se puede
-// tocar para ir, salvo el ícono de switch.
+// según data-view (ver bindPlants). El título es un link a Formas con solo
+// las plantas de este terrario (#/formas-ondas/terrario/02): todo el bloque
+// se puede tocar para ir, salvo el ícono de switch.
 //
 //   plantsBlock(terrario)   → "" si el terrario no tiene plantas cargadas
 //   bindPlants(root)        → conecta el botón (después de insertar el HTML)
 
-import { getPlanta, plantSlug, WAVE_NAMES } from "../../content/plantas.js";
+import { getPlanta, WAVE_NAMES } from "../../content/plantas.js";
 import { escapeHTML } from "../../utils/html.js";
 import { icon } from "../../utils/icons.js";
 
@@ -24,7 +23,7 @@ export function plantsBlock(terrario) {
   if (!terrario.plants?.length) return "";
   const plantas = terrario.plants.map(getPlanta);
   const hasWaves = plantas.some((planta) => planta.wave);
-  const href = `#/formas-ondas/catalogo/${plantSlug(plantas[0].name)}`;
+  const href = `#/formas-ondas/terrario/${terrario.id}`;
   return `
     <article class="block block--full block--list" data-plants data-view="plantas">
       <h2 class="block__title">

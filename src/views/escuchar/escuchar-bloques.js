@@ -18,7 +18,7 @@
 // Cada función devuelve HTML (o "" si no hay datos para ese bloque).
 // La partitura se conecta al reproductor con bindScore() (devuelve paint(time)).
 
-import { codeOf } from "../../content/terrarios.js";
+import { codeOf, storyOf } from "../../content/terrarios.js";
 import { WAVE_NAMES } from "../../content/plantas.js";
 import { LANES } from "../../audio/lanes.js";
 import { noteName } from "../../utils/midi.js";
@@ -186,7 +186,7 @@ function aboutPiece(terrario) {
   return `
     <section class="player-card" aria-labelledby="card-about">
       ${head(`<span id="card-about">Acerca de esta pieza.</span>`)}
-      ${terrario.story ? `<p class="player-card__story">${escapeHTML(terrario.story)}</p>` : ""}
+      ${terrario.story ? `<p class="player-card__story">${escapeHTML(storyOf(terrario))}</p>` : ""}
       <dl class="player-card__facts">
         <div><dt>Grabada</dt><dd>${formatDate(terrario.recorded)}</dd></div>
         <div><dt>Duración</dt><dd>${formatTime(terrario.duration)}</dd></div>

@@ -9,24 +9,23 @@
 // borrador propio, armado con lo que dice la web: revisarlos antes de publicar.
 
 // "¿Cómo funciona?" de la página de cada terrario: tres pasos, cada uno con
-// su foto (la ficha cambia la foto al tocar el paso, views/terrario).
-// Las fotos son las de la web (cuidados/sq10, sq5, sq7) a 800px; la de la
-// ventana va en el paso 01, que habla de la luz (en la web estaba en el 02).
+// su foto (se muestra en un slider en Guía, views/filotaxia).
+// Las fotos son las de los tres pasos de la web (QR, escanear, escuchar).
 export const HOW_IT_WORKS = [
   {
     text: "Colocá el terrario en un lugar con luz indirecta, preferentemente cerca de una ventana. Esto asegura que las plantas reciban la iluminación adecuada para mantenerse saludables.",
-    image: "src/assets/images/ficha/ventana.jpg",
-    alt: "Un terrario de vidrio con suculentas junto a una ventana",
+    image: "src/assets/images/guia/paso-1.jpg",
+    alt: "Un terrario con su código QR en la base",
   },
   {
     text: "Escaneando el código QR accedés directamente a la armonía de las plantas: la pieza musical generada a partir de su actividad y al mismo tiempo a material exclusivo asociado a tu terrario.",
-    image: "src/assets/images/ficha/jeringa.jpg",
-    alt: "Una mano riega un terrario con una jeringa",
+    image: "src/assets/images/guia/paso-2.jpg",
+    alt: "Una persona escanea el terrario con el teléfono",
   },
   {
     text: "Vas a escuchar el terrario y descubrir una conversación sutil que nace del ecosistema mismo y se traduce en música. De esta manera podés oír y observar al mismo tiempo tu terrario.",
-    image: "src/assets/images/ficha/pinza.jpg",
-    alt: "Una mano acomoda las plantas de un terrario con una pinza",
+    image: "src/assets/images/guia/paso-3.jpg",
+    alt: "El teléfono reproduce la pieza del terrario, junto a unos auriculares",
   },
 ];
 
@@ -129,34 +128,32 @@ export const STEPS = [
 // funciona" en la ficha (mismas clases .how, terrario.css). Los 4 textos son
 // los de la sección "Cuidados" de filotaxia.com/src/pages/terrarios.html
 // (data-text de cada h2, tal cual están ahí — el de Ubicación habla de
-// ventilación, así está en la web). Las fotos son las de esa misma sección
-// (sq5, sq10, sq9, sq11): jeringa.jpg y ventana.jpg ya estaban en ficha/;
-// pinza.jpg también (es sq11, ya recortada en horizontal para HOW_IT_WORKS);
-// ubicacion.jpg es nueva, sq9 a 800px.
+// ventilación, así está en la web). Las fotos son propias de la app: el TR02
+// en estudio, generadas a partir de su foto de producto (800×688).
 export const CARE_GUIDE = [
   {
     topic: "Riego",
     text: "Regar demasiado ahoga, regar poco reseca: lo ideal es encontrar un ritmo constante. Deja que la tierra se seque entre cada riego para que respire.",
-    image: "src/assets/images/ficha/jeringa.jpg",
-    alt: "Una mano riega un terrario con una jeringa",
+    image: "src/assets/images/ficha/cuidado-riego.jpg",
+    alt: "Una mano riega un terrario con una botella piseta",
   },
   {
     topic: "Luz",
     text: "Necesitan un equilibrio entre sol directo y sombra, evitando los extremos que las debilitan. Una ventana luminosa o un espacio bien iluminado favorece su crecimiento armónico.",
-    image: "src/assets/images/ficha/ventana.jpg",
-    alt: "Un terrario de vidrio con suculentas junto a una ventana",
+    image: "src/assets/images/ficha/cuidado-luz.jpg",
+    alt: "Un terrario de vidrio con la luz de una ventana detrás",
   },
   {
     topic: "Ubicación",
     text: "El aire en movimiento renueva y fortalece. Una buena ventilación evita enfermedades y ayuda a que la planta respire sin tensiones. No se trata de un viento fuerte, sino de una brisa que acaricia.",
-    image: "src/assets/images/ficha/ubicacion.jpg",
-    alt: "Un terrario de vidrio con suculentas sobre un estante, entre libros",
+    image: "src/assets/images/ficha/cuidado-ubicacion.jpg",
+    alt: "Dos manos apoyan un terrario de vidrio con cuidado",
   },
   {
     topic: "Mantenimiento",
     text: "Cada planta tiene un nivel de cuidado distinto: algunas requieren atención diaria, otras apenas pequeños gestos. Entender esa dificultad es parte del vínculo.",
-    image: "src/assets/images/ficha/pinza.jpg",
-    alt: "Una mano acomoda las plantas de un terrario con una pinza",
+    image: "src/assets/images/ficha/cuidado-mantenimiento.jpg",
+    alt: "Una mano saca una hoja seca de un terrario con una pinza",
   },
 ];
 
@@ -169,10 +166,9 @@ export const PROCESS_INTRO =
 
 export const PROCESS_PHOTOS = [
   { image: "src/assets/images/guia/proceso-01.jpg", alt: "Un terrario redondo de vidrio visto desde arriba, con suculentas y piedras" },
-  { image: "src/assets/images/guia/proceso-02.jpg", alt: "Una mano acomoda con una pinza las plantas de un terrario" },
-  { image: "src/assets/images/guia/proceso-03.jpg", alt: "Suculentas entre piedras, vistas desde arriba" },
-  { image: "src/assets/images/guia/proceso-04.jpg", alt: "Una pinza dentro de un terrario cilíndrico de vidrio" },
-  { image: "src/assets/images/guia/proceso-05.jpg", alt: "Un terrario redondo de vidrio con suculentas, de frente" },
+  { image: "src/assets/images/guia/proceso-02.jpg", alt: "Suculentas entre piedras, vistas desde arriba" },
+  { image: "src/assets/images/guia/proceso-03.jpg", alt: "Una mano acomoda con una pinza las plantas de un terrario cilíndrico" },
+  { image: "src/assets/images/guia/proceso-04.jpg", alt: "Un terrario redondo de vidrio con suculentas, de frente" },
 ];
 
 export const PROCESS = [
@@ -195,8 +191,8 @@ export const PROCESS = [
 // Proceso): mismo título y bajada. El botón dice "Explorar"
 // (allá, "Ver Terrarios") y lleva a la página Secuenciador.
 export const CTA_MESH = {
-  title: "Arte y música experimental",
-  subtitle: "Composiciones sonoras basadas en datos de plantas y otros organismos.",
+  title: "Tocá tu propio terrario",
+  subtitle: "Combiná planta, piedras y sustrato en el Secuenciador y escuchá cómo suenan juntos.",
   cta: "Explorar",
   href: "#/secuenciador",
 };
@@ -233,12 +229,14 @@ export const INSIDE_TERRARIUM = {
   image: "src/assets/images/terrarios/tr01.jpg",
   alt: "El terrario TR01: una pecera redonda de vidrio con piedras, sustrato y una Haworthia Attenuata",
   spots: [
-    { kind: "capa", layer: 3, x: 28, y: 52 },
-    { kind: "elemento", name: "Gravas", x: 48, y: 65,
+    // `sound`: lo que suena con el ▶ de ese punto, con el motor del Secuenciador
+    // (no hay una grabación por capa; piedras y sustrato, triangular como allá). La planta suena con la onda de su hoja
+    { kind: "capa", layer: 3, x: 28, y: 52, sound: { wave: "triangle", notes: ["G4", "B4", "D5", "B4"] } },
+    { kind: "elemento", name: "Gravas", x: 48, y: 65, sound: { wave: "triangle", notes: ["A4", "B4", "D5", "B4"] },
       text: "La capa de arriba: cubre el sustrato, guarda la humedad justa en la superficie y protege la base de la planta." },
-    { kind: "capa", layer: 1, x: 38, y: 81 },
-    { kind: "capa", layer: 2, x: 68, y: 74 },
-    { kind: "planta", name: "Haworthia Attenuata", x: 72, y: 38 },
+    { kind: "capa", layer: 1, x: 38, y: 81, sound: { wave: "triangle", notes: ["D4", "F#4", "A4", "F#4"] } },
+    { kind: "capa", layer: 2, x: 68, y: 74, sound: { wave: "sine", notes: ["E5", "G#5", "B5", "G#5"] } },
+    { kind: "planta", name: "Haworthia Attenuata", x: 72, y: 38, sound: { notes: ["C5", "E5", "G5", "E5"] } },
   ],
 };
 

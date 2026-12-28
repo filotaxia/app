@@ -21,7 +21,8 @@
 // la onda (secuenciador-onda.js), el ruido, Direction · Escala · Pulse ·
 // Steps · Swing · Octave, seis efectos y un LFO.
 //
-// El sonido es Tone.js (desde jsDelivr, al abrir la página). Cada capa:
+// El sonido es Tone.js (una copia en src/assets/vendor, así anda sin señal;
+// se carga al abrir la página). Cada capa:
 // sintetizador con la onda de la planta → su volumen → sus efectos → el
 // volumen master; y un reverb compartido, al que cada una le manda lo que
 // diga su perilla. Al salir de la página se apaga y se desarma todo.
@@ -56,10 +57,7 @@ import { createMixer } from "./secuenciador-mixer.js";
 import { createPieza } from "./secuenciador-pieza.js";
 import { createWaveEditor, waveIcon } from "./secuenciador-onda.js";
 import { createPlantPicker, plantBeside } from "./secuenciador-plantas.js";
-
-const TONE_URL = "https://cdn.jsdelivr.net/npm/tone@15.1.22/+esm";
-let tonePromise = null;
-const loadTone = () => (tonePromise ??= import(TONE_URL));
+import { loadTone, createSynth, createReverb, ENVELOPE, REVERB_STEP, OUT_GAIN } from "../../audio/synth.js";
 
 export const title = "Secuenciador";
 export const header = false;
@@ -127,9 +125,7 @@ const NOISE_DEFAULTS = { type: "white", amount: 0 };
 // bien sin tapar la nota ni saturar (medido). La curva arranca de a poco
 const NOISE_BOOST = { white: 0.55, pink: 1.3, brown: 1.4 };
 const noiseGain = ({ type, amount }) => (amount / LEVEL_MAX) ** 1.2 * NOISE_BOOST[type];
-const ENVELOPE = { attack: 0.02, decay: 0.2, sustain: 0.3, release: 0.8 };   // la de las notas y la del ruido
 const FX_DEFAULTS = { reverb: 2, eco: 0, filtro: 0, paneo: 0, tremolo: 0, tono: 0 };
-const REVERB_STEP = 0.19;   // 2 × 0.19 ≈ el reverb de hoy (wet 0.25)
 
 // LFO por capa: va y viene a tempo y mueve el control elegido. Su forma es la
 // onda de la planta (utils/sequencer.js). Se calcula en cada paso.
@@ -251,7 +247,7 @@ export async function render(root) {
 
   let reverb = null;
   function ensureReverb() {
-    reverb ??= new Tone.Reverb({ decay: 3, wet: 1 }).connect(ensureMasterVolume());
+    reverb ??= createReverb(Tone).connect(ensureMasterVolume());
     return reverb;
   }
 
@@ -579,14 +575,14 @@ export async function render(root) {
     // volumen → efectos → la salida, y de ahí al master y al reverb
     function createStrip(sound) {
       const next = { volume: new Tone.Volume(channelDb()), fx: {}, noise: null, synth: null };
-      next.out = new Tone.Gain(0.92).connect(ensureMasterVolume());
+      next.out = new Tone.Gain(OUT_GAIN).connect(ensureMasterVolume());
       meter ??= new Tone.Meter({ smoothing: 0.75 });
       next.out.connect(meter);
       next.reverb = new Tone.Gain(sound.fx.reverb * REVERB_STEP).connect(ensureReverb());
       next.out.connect(next.reverb);
       next.volume.connect(next.out);
       applyFx(next, sound);
-      next.synth = createSynth(next, sound.wave);
+      next.synth = createStripSynth(next, sound.wave);
       applyNoise(next, sound.noise);
       return next;
     }
@@ -621,10 +617,9 @@ export async function render(root) {
       removed.forEach((node) => node.dispose());
     }
     function ensureSynth() { strip ??= createStrip(currentSound()); }
-    const createSynth = (target, sound) => new Tone.PolySynth(Tone.Synth, {
-      oscillator: sound.harmonics ? { type: "custom", partials: partialsOf(sound) } : { type: sound.base },
-      envelope: ENVELOPE,
-    }).connect(target.volume);
+    const createStripSynth = (target, sound) => createSynth(Tone,
+      sound.harmonics ? { type: "custom", partials: partialsOf(sound) } : { type: sound.base },
+    ).connect(target.volume);
 
     // El ruido está siempre andando, y su envolvente lo abre en cada nota. Se
     // arma recién al subir la cantidad
@@ -651,7 +646,7 @@ export async function render(root) {
       waveTimer = 0;
       if (!strip) return;
       const old = strip.synth;
-      strip.synth = createSynth(strip, wave);
+      strip.synth = createStripSynth(strip, wave);
       setTimeout(() => old.dispose(), 5000);
     }
     // Una nota para escuchar el cambio, si la capa no está sonando

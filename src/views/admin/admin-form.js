@@ -146,6 +146,7 @@ export function renderForm(root, { row, rows, onSaved, onDeleted }) {
           ${field({ label: "Sistema", name: "ecosistema", value: specs.ecosistema ?? "", placeholder: "Abierto" })}
           ${field({ label: "Recipiente", name: "recipiente", value: specs.recipiente ?? "", placeholder: "Vidrio" })}
           ${field({ label: "Medidas", name: "medidas", value: specs.medidas ?? "", placeholder: "25 × 20 × 17 cm" })}
+          ${field({ label: "Creado", name: "creado", value: specs.creado ?? "", type: "date", hint: "Con esta fecha, la historia termina con «Fue creado hace X días y grabado hace Y días»." })}
         </details>
 
         <details class="admin-block admin-block--full" open>
@@ -455,7 +456,7 @@ function readValues(form) {
   const text = (name) => form.elements[name].value.trim();
   const number = (name) => (text(name) === "" ? null : Number(text(name)));
   const duration = text("duration");
-  const specs = { ecosistema: text("ecosistema"), recipiente: text("recipiente"), medidas: text("medidas") };
+  const specs = { ecosistema: text("ecosistema"), recipiente: text("recipiente"), medidas: text("medidas"), creado: text("creado") };
 
   return {
     id: text("id"),

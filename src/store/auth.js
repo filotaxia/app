@@ -18,14 +18,17 @@
 //   await startGoogleSignIn("#/terrario/01")  → anota adónde volver y va a Google
 //   await finishGoogleSignIn()                → al arrancar: null si no se viene
 //                                               de Google; si no, { ok, code }
+//   await signOut()                           → olvida el perfil de este teléfono
 //
-// Por ahora llega hasta ahí: la app no guarda la sesión de vuelta (no hay
-// cuentas todavía) y en el proyecto están cerradas las altas nuevas
-// ("disable_signup", lo pide el panel /admin/), así que una cuenta de Google
-// que no exista en Authentication → Users vuelve con un error.
+// De la sesión solo se guarda el perfil (nombre, mail y foto, clave
+// `profile`) para mostrarlo en #/perfil; el token se usa una vez para pedirlo
+// y se descarta: la app no puede escribir nada en Supabase. En el proyecto
+// están cerradas las altas nuevas ("disable_signup", lo pide el panel
+// /admin/), así que una cuenta de Google que no exista en Authentication →
+// Users vuelve con un error.
 
 import { get, set } from "./store.js";
-import { SUPABASE_URL } from "./supabase-config.js";
+import { SUPABASE_URL, SUPABASE_KEY } from "./supabase-config.js";
 import { parseAuthReturn } from "../utils/auth-return.js";
 
 export async function startGoogleSignIn(returnHash) {
@@ -41,8 +44,34 @@ export async function finishGoogleSignIn() {
   const result = parseAuthReturn(location.hash);
   if (!result) return null;
   // Saca los tokens de la dirección y pone la pantalla anotada
-  const returnHash = (await get("auth_return")) ?? "#/inicio";
-  history.replaceState(null, "", location.pathname + returnHash);
+  let returnHash = (await get("auth_return")) ?? "#/inicio";
+  history.replaceState(null, "", location.pathname + returnHash);   // ya, sin esperar
   await set("auth_return", null);
-  return result;
+
+  if (result.ok) {
+    const profile = await fetchProfile(result.token);
+    if (profile) {
+      await set("profile", profile);
+      returnHash = "#/perfil";   // entró: se muestra su perfil
+      history.replaceState(null, "", location.pathname + returnHash);
+    }
+  }
+  return { ok: result.ok, code: result.code };
+}
+
+export const signOut = () => set("profile", null);
+
+async function fetchProfile(token) {
+  try {
+    const response = await fetch(`${SUPABASE_URL}/auth/v1/user`, {
+      headers: { apikey: SUPABASE_KEY, Authorization: `Bearer ${token}` },
+      signal: AbortSignal.timeout(8000),
+    });
+    if (!response.ok) return null;
+    const user = await response.json();
+    const data = user.user_metadata ?? {};
+    return { name: data.full_name ?? data.name ?? "", email: user.email ?? "", photo: data.avatar_url ?? data.picture ?? "" };
+  } catch {
+    return null;
+  }
 }

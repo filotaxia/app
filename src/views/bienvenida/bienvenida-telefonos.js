@@ -57,8 +57,10 @@ const HINT = `<span class="onb-hint" aria-hidden="true"></span>`;
 // que no se oculta entero a los lectores de pantalla: solo sus partes de adorno
 // vertical: el video es 9:16 (el de la pantalla 4) y se ve desde arriba, sin
 // correrlo como a los cuadrados
-// hint: con el borde animado que señala el botón de sonido (solo la pantalla 1)
-export const storyPhone = (video, { vertical = false, hint = false } = {}) => ({
+// hint: con el borde animado que señala el botón de sonido (solo la primera
+// historia con sonido)
+// sound: false para un video sin audio (no lleva el botón)
+export const storyPhone = (video, { vertical = false, hint = false, sound = true } = {}) => ({
   loop: 1,
   moves: [],
   interactive: true,
@@ -72,7 +74,7 @@ export const storyPhone = (video, { vertical = false, hint = false } = {}) => ({
         <div class="onb-story__head">
           <span class="onb-story__avatar" aria-hidden="true"><span class="onb-story__logo"></span></span>
           <span class="onb-story__name" aria-hidden="true">filotaxia</span>
-          <button class="onb-story__sound" type="button" aria-label="Activar el sonido del video" aria-pressed="false">${MUTED}${SOUND}${hint ? HINT : ""}</button>
+          ${sound ? `<button class="onb-story__sound" type="button" aria-label="Activar el sonido del video" aria-pressed="false">${MUTED}${SOUND}${hint ? HINT : ""}</button>` : `<span class="onb-story__sound" aria-hidden="true"></span>`}
           <span class="onb-story__more" aria-hidden="true">${MORE}</span>
         </div>
       </div>
@@ -87,28 +89,35 @@ export const MASAOKA_PHONE = storyPhone(MASAOKA_VIDEO);
 // La historia: la línea de arriba se llena con el video (cuánto va de lo que
 // dura) y vuelve a empezar con él; el botón del parlante le prende y apaga el
 // sonido. Una por cada historia de la página (acá, las pantallas 1 y 2).
-// Devuelve { mute, stop }: mute() las silencia todas (al cambiar de
-// pantalla), stop() las apaga del todo (al salir).
+// Prender el sonido queda prendido para las pantallas siguientes. Devuelve
+// { show, mute, stop }: show(pantalla) calla las demás y deja sonando la de
+// esa pantalla (si la persona prendió el sonido), mute() las calla todas y
+// stop() las apaga del todo (al salir).
 export function bindStory(root) {
+  let soundOn = false;   // lo que eligió la persona, para todas las historias
   const stories = [...root.querySelectorAll(".onb-story")].map((story) => {
     const video = story.querySelector(".onb-story__video");
     const fill = story.querySelector(".onb-story__fill");
-    const sound = story.querySelector(".onb-story__sound");
-    if (!video || !fill || !sound) return null;
+    const sound = story.querySelector("button.onb-story__sound");   // no está en un video sin audio
+    if (!video || !fill) return null;
 
     function setMuted(muted) {
       video.muted = muted;
+      if (!sound) return;
       sound.classList.toggle("is-on", !muted);
       sound.setAttribute("aria-pressed", String(!muted));
       sound.setAttribute("aria-label", muted ? "Activar el sonido del video" : "Silenciar el video");
     }
     // El borde se va apenas se toca el botón o se cambia de pantalla
-    const removeHint = () => sound.querySelector(".onb-hint")?.remove();
+    const removeHint = () => sound?.querySelector(".onb-hint")?.remove();
 
-    sound.addEventListener("click", () => {
+    sound?.addEventListener("click", () => {
       removeHint();
-      setMuted(!video.muted);
-      if (video.paused) video.play().catch(() => {});
+      soundOn = video.muted;
+      setMuted(!soundOn);
+      // play() de todas dentro del toque: así el iPhone después deja prender
+      // el sonido de las otras sin un toque nuevo
+      stories.forEach((story) => story.play());
     });
 
     let frame;
@@ -118,7 +127,23 @@ export function bindStory(root) {
     };
     tick();
 
+    function play() {
+      video.play().catch(() => {
+        // El teléfono no dejó sonar: que al menos el video siga, sin sonido
+        setMuted(true);
+        video.play().catch(() => {});
+      });
+    }
+
     return {
+      play,
+      has: (slide) => slide.contains(story),
+      unmute() {
+        if (!sound) return;
+        removeHint();
+        setMuted(false);
+        play();
+      },
       mute() {
         removeHint();
         setMuted(true);
@@ -131,6 +156,13 @@ export function bindStory(root) {
   }).filter(Boolean);
 
   return {
+    show(slide) {
+      // La que entra no se calla (así conserva el borde que señala el botón)
+      stories.forEach((story) => {
+        if (!story.has(slide)) story.mute();
+        else if (soundOn) story.unmute();
+      });
+    },
     mute: () => stories.forEach((story) => story.mute()),
     stop: () => stories.forEach((story) => story.stop()),
   };
