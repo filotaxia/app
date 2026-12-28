@@ -13,6 +13,7 @@
 // Solo se dibuja cuando algo cambia (scroll, toque o tamaño).
 
 import { armarSala } from "./sala.js";
+import { zonaQr } from "./recorte.js";
 
 const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.170.0/+esm";
 const GSAP_URL = "https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm";
@@ -25,7 +26,7 @@ const MIRA_Y = 0.95;      // altura que se mira: la mitad de una escultura
 const FOV = 52;           // apertura vertical en apaisado
 const MIN_TAN_H = 0.37;   // lo mínimo que se ve a lo ancho (celular en vertical)
 
-export async function crearEscena({ recorrido, escenario, canvas, terrarios, cuadros, largo }) {
+export async function crearEscena({ recorrido, escenario, canvas, terrarios, cuadros, largo, alEntrar }) {
   const [THREE, { gsap }, { ScrollTrigger }] = await Promise.all([
     import(THREE_URL), import(GSAP_URL), import(TRIGGER_URL),
   ]);
@@ -124,7 +125,7 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
     renderer.render(scene, camera);
   }
 
-  // ---- Toque: acercarse a un terrario y volver ----
+  // ---- Toque: acercarse a un terrario, entrar por su QR y volver ----
   const rayo = new THREE.Raycaster();
   let abierto = false;
   let apoyado = null;
@@ -139,17 +140,29 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
     });
   }
 
+  // ¿El toque cayó sobre el QR de esa pecera? (con un margen para el dedo)
+  function sobreElQr(i, uv) {
+    if (!terrarios[i].codigo) return false;
+    const { u0, u1, v0, v1 } = zonaQr(terrarios[i].id);
+    const mu = (u1 - u0) * 0.4, mv = (v1 - v0) * 0.4;
+    return uv.x > u0 - mu && uv.x < u1 + mu && uv.y > v0 - mv && uv.y < v1 + mv;
+  }
+
   function abrir(punto) {
-    if (abierto) return cerrar();
-    if (estado.avance >= CAMINO) return;       // ya frente al último: no hace zoom
-    let i;
+    let i, uv;
     if (punto) {
       rayo.setFromCamera(punto, camera);
-      i = peceras.indexOf(rayo.intersectObjects(peceras)[0]?.object);
+      const toque = rayo.intersectObjects(peceras)[0];
+      i = peceras.indexOf(toque?.object);
+      uv = toque?.uv;
     } else {                                   // teclado: el que está enfrente
       i = Math.round((estado.avance / CAMINO) * n) - 1;
     }
-    if (i < 0 || i === n - 1) return;          // el último no se acerca
+    // Con uno acercado (o ya frente al último), su QR entra a la app
+    const enFrente = abierto || (estado.avance >= CAMINO && i === n - 1);
+    if (uv && enFrente && sobreElQr(i, uv)) return alEntrar(terrarios[i].codigo);
+    if (abierto) return cerrar();
+    if (i < 0 || (estado.avance >= CAMINO && i !== n - 1)) return;
     // Se acerca en línea recta hacia donde ya se está mirando
     const mira = peceras[i].position.clone();
     const pos = camera.position.clone().sub(mira).setLength(distanciaVer).add(mira);

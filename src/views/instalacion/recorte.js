@@ -18,6 +18,26 @@ const CONTORNOS = {
 };
 const CONTORNO = CONTORNOS["04"];   // uno nuevo sin el suyo
 
+// Las fotos con QR (assets/images/instalacion/) tienen otro encuadre, el de
+// la foto de Conectar: la pecera más chica dentro del cuadro
+const CONTORNOS_QR = {
+  "01": [167, 194, 597, 101, 690, 380, 638, 300, 495],
+  "02": [156, 200, 590, 101, 690, 380, 638, 300, 495],
+  "03": [173, 195, 593, 101, 690, 385, 638, 300, 495],
+  "04": [153, 200, 593, 102, 688, 380, 638, 300, 495],
+};
+// El cuadrado del QR en esas fotos, en px de una foto de 800×800
+const QR = { x: 365, y: 550, lado: 62 };
+
+// Dónde queda el QR en el recorte, en coordenadas de textura (0 a 1, con v
+// de abajo hacia arriba): para saber si un toque cayó sobre él
+export function zonaQr(id) {
+  const [arriba, , , izq, der, , base] = CONTORNOS_QR[id];
+  const ancho = der - izq, alto = base - arriba + 8;
+  const x = QR.x - izq, y = QR.y - (arriba - 8);
+  return { u0: x / ancho, u1: (x + QR.lado) / ancho, v0: 1 - (y + QR.lado) / alto, v1: 1 - y / alto };
+}
+
 const VIDRIO = 0.14;                // cuánto se ve el vidrio vacío
 
 const cargar = (src) => new Promise((resolve, reject) => {
@@ -29,24 +49,31 @@ const cargar = (src) => new Promise((resolve, reject) => {
 });
 
 // → canvas con la pecera sola, ajustado a su contorno
-export async function recortar(id, foto) {
+export async function recortar(id, foto, conQr = false) {
   const img = await cargar(foto);
-  const [arriba, bi, bd, izq, der, medio, base, pi, pd] = CONTORNOS[id] ?? CONTORNO;
+  const [arriba, bi, bd, izq, der, medio, base, pi, pd] = (conQr ? CONTORNOS_QR : CONTORNOS)[id] ?? CONTORNO;
+  // Las fotos más grandes se recortan con su detalle (si no, el QR no se lee)
+  const escala = Math.min(2, Math.max(1, img.naturalWidth / 800));
 
   const lienzo = document.createElement("canvas");
-  lienzo.width = der - izq;
-  lienzo.height = base - arriba + 8;
+  lienzo.width = Math.round((der - izq) * escala);
+  lienzo.height = Math.round((base - arriba + 8) * escala);
   const ctx = lienzo.getContext("2d", { willReadFrequently: true });
+  ctx.scale(escala, escala);
   ctx.translate(-izq, -(arriba - 8));
+
+  // Cuánto se curva el contorno: ancho de los tiradores de la boca, los
+  // hombros, la panza y el pie (la pecera de las fotos con QR es más chica)
+  const [boca, cuello, hombro, panza, pie] = conQr ? [42, 50, 84, 105, 50] : [60, 70, 110, 170, 100];
 
   ctx.beginPath();
   ctx.moveTo(bi, arriba);
   ctx.quadraticCurveTo(400, arriba - 14, bd, arriba);                    // boca
-  ctx.bezierCurveTo(bd + 60, arriba + 70, der, medio - 110, der, medio);
-  ctx.bezierCurveTo(der, medio + 170, pd + 100, base, pd, base);
+  ctx.bezierCurveTo(bd + boca, arriba + cuello, der, medio - hombro, der, medio);
+  ctx.bezierCurveTo(der, medio + panza, pd + pie, base, pd, base);
   ctx.lineTo(pi, base);
-  ctx.bezierCurveTo(pi - 100, base, izq, medio + 170, izq, medio);
-  ctx.bezierCurveTo(izq, medio - 110, bi - 60, arriba + 70, bi, arriba);
+  ctx.bezierCurveTo(pi - pie, base, izq, medio + panza, izq, medio);
+  ctx.bezierCurveTo(izq, medio - hombro, bi - boca, arriba + cuello, bi, arriba);
   ctx.clip();
   ctx.drawImage(img, 0, 0, 800, 800);
 
@@ -68,5 +95,9 @@ export async function recortar(id, foto) {
     px[i + 3] *= VIDRIO + (1 - VIDRIO) * contenido;
   }
   ctx.putImageData(datos, 0, 0);
+
+  // El QR va entero y opaco: su blanco se parece al fondo y, sin esto, quedaba
+  // medio transparente y no se podía leer
+  if (conQr) ctx.drawImage(img, ...[QR.x, QR.y, QR.lado, QR.lado].map((v) => v * (img.naturalWidth / 800)), QR.x, QR.y, QR.lado, QR.lado);
   return lienzo;
 }

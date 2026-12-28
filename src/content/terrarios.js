@@ -85,6 +85,16 @@ export function welcomeArtOf(terrario) {
   return { id, claro: path("claro"), oscuro: path("oscuro") };
 }
 
+// La foto con el QR del terrario puesto en la pecera, para la Instalación:
+// su foto de producto llevada al estilo de la de Conectar (con Higgsfield) y
+// encima el mismo QR que se imprime desde el panel, sin generar por IA
+// (null si no la tiene: uno nuevo se ve sin QR)
+const QR_PHOTOS = ["01", "02", "03", "04"];
+
+export function qrPhotoOf(terrario) {
+  return QR_PHOTOS.includes(terrario.id) ? `src/assets/images/instalacion/tr${terrario.id}-qr.jpg` : null;
+}
+
 // El video del terrario: el subido en el panel o el de la app (null si no hay)
 export function videoOf(terrario) {
   return terrario.video ?? VIDEOS[terrario.id] ?? null;
