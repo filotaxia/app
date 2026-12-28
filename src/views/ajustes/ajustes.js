@@ -5,7 +5,8 @@
 // Ajustes: una lista de filas:
 // Apariencia (Auto / Claro / Oscuro, se aplica al instante) · Notificaciones
 // (hoja con interruptor) · Contacto (hoja) · Onboarding (vuelve a abrir el
-// onboarding que sale al escanear, views/bienvenida). El paso a paso que antes era
+// onboarding que sale al escanear, views/bienvenida) · Instalación (la sala
+// en 3D con los terrarios, views/instalacion). El paso a paso que antes era
 // "Ayuda" ahora es la sección Filotaxia de la barra (views/filotaxia).
 // Se llega desde el punto de arriba a la derecha (no está en la barra);
 // la flecha vuelve a la pantalla de la que se vino.
@@ -27,8 +28,8 @@ export const subtitle = "Tus terrarios viven en este teléfono";
 export const header = true;
 
 // Vuelve a donde estaba la persona (si venía de otra pantalla de la app)
-// (no a la Bienvenida, que se abre desde acá y vuelve acá)
-export const back = ({ from }) => (from && from !== "inicio" && !from.startsWith("bienvenida") ? `#/${from}` : "#/mi-terrario");
+// (no a la Bienvenida ni a la Instalación, que se abren desde acá y vuelven acá)
+export const back = ({ from }) => (from && from !== "inicio" && from !== "instalacion" && !from.startsWith("bienvenida") ? `#/${from}` : "#/mi-terrario");
 
 export async function render(root) {
   const next = arrow();
@@ -45,6 +46,7 @@ export async function render(root) {
       <button class="list-row" type="button" data-contact>Contacto ${next}</button>
       ${profile ? `<a class="list-row" href="#/perfil">Perfil ${next}</a>` : ""}
       <a class="list-row" href="#/bienvenida">Onboarding ${next}</a>
+      <a class="list-row" href="#/instalacion">Instalación ${next}</a>
     </nav>
   `;
 

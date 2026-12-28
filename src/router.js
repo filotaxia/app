@@ -18,6 +18,7 @@
 //   #/bitacora/04            bitácora de un terrario
 //   #/coleccion              mi colección
 //   #/ajustes                ajustes (desde el punto de arriba a la derecha)
+//   #/instalacion            recorrido 3D por la instalación (desde Ajustes)
 //   #/filotaxia              la Guía: la experiencia paso a paso (antes, la hoja Ayuda
 //                            de Ajustes; en la barra se llama "Guía")
 //   #/formas-ondas           Filotaxia: el catálogo de suculentas (hoja, su onda, su
@@ -60,6 +61,7 @@ import * as coleccion from "./views/coleccion/coleccion.js";
 import * as escuchar from "./views/escuchar/escuchar.js";
 import * as bitacora from "./views/bitacora/bitacora.js";
 import * as ajustes from "./views/ajustes/ajustes.js";
+import * as instalacion from "./views/instalacion/instalacion.js";
 import * as perfil from "./views/perfil/perfil.js";
 import * as cuidados from "./views/cuidados/cuidados.js";
 import * as filotaxia from "./views/filotaxia/filotaxia.js";
@@ -82,6 +84,7 @@ const ROUTES = [
   ["bitacora/:id", bitacora],
   ["coleccion", coleccion],
   ["ajustes", ajustes],
+  ["instalacion", instalacion],
   ["perfil", perfil],
   ["filotaxia", filotaxia],
   ["formas-ondas/:section?/:plant?", formasOndas],

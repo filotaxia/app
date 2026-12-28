@@ -2,7 +2,7 @@
    Layout — Boot
    ============================================ */
 
-/* El loader de arranque (ver index.html): tapa toda la pantalla, del color
+/* La pantalla de arranque (ver index.html): tapa toda la pantalla, del color
    de fondo del tema (sigue a --color-bg, claro u oscuro), por encima de
    todo lo demás. main.js le agrega .boot--out cuando la primera pantalla ya
    está pintada: se apaga con fade y, al terminar, se saca del documento
@@ -27,46 +27,24 @@
     display: none;
 }
 
-/* La marca, en el centro de la pantalla: en el mismo lugar que en la imagen
-   de arranque del iPhone, así no salta al pasar de una a otra. Después de un
-   momento se apaga y en su lugar aparece la esfera */
+/* El logo, en el centro. Con partículas queda invisible: boot.js lo copia
+   punto por punto en el canvas, que va encima y ocupa toda la pantalla */
 .boot__brand {
     grid-area: 1 / 1;
     display: flex;
     flex-direction: column;
     gap: var(--gap-md);
-    animation: boot-brand-out 0.4s var(--ease-out) 1.2s forwards;
+    text-align: center;
 }
 
-/* La esfera: en la misma celda que la marca, la reemplaza mientras sigue cargando */
-.boot__orb {
-    grid-area: 1 / 1;
-    width: 150px;
-    height: 150px;
-    overflow: visible;
-    animation: boot-orb-in 0.6s var(--ease-out) 1.6s both;
+.boot--particles .boot__brand {
+    opacity: 0;
 }
 
-@keyframes boot-brand-out {
-    to { opacity: 0; }
-}
-
-@keyframes boot-orb-in {
-    from { opacity: 0; }
-}
-
-/* La red: boot.js pone cx/cy/x1.../r/opacity en cada cuadro (la posición y
-   el tamaño cambian todo el tiempo, girando); acá solo el color de cada cosa. */
-.boot__link {
-    stroke: color-mix(in srgb, currentColor 24%, transparent);
-    stroke-width: 1;
-}
-
-.boot__node {
-    fill: currentColor;
-}
-
-/* La señal que recorre una arista: lo más claro del dibujo */
-.boot__signal {
-    fill: currentColor;
+.boot__canvas {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    touch-action: none;
 }

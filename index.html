@@ -61,20 +61,20 @@
 <body>
     <a class="skip-link" href="#view">Saltar al contenido</a>
 
-    <!-- Loader de arranque (layout/boot): tapa la pantalla mientras carga el
-         catálogo (store/catalog.js, puede pedirle a Supabase) y arranca el
-         router. Primero la marca (isotipo + "Filotaxia", como filotaxia.com;
-         las clases .splash__ son las de views/inicio); enseguida se apaga y en
-         su lugar aparece una esfera de puntos conectados por líneas finas, girando despacio
-         (boot.js arma la red y la anima; main.js avisa
-         cuando ya se puede navegar, con "filotaxia:ready", y recién ahí se
-         saca, con un fade). -->
-    <div class="boot" data-boot role="status" aria-label="Cargando Filotaxia">
-        <div class="boot__brand" aria-hidden="true">
+    <!-- Arranque (layout/boot): tapa la pantalla mientras carga el catálogo
+         (store/catalog.js, puede pedirle a Supabase) y arranca el router. El
+         logo (las clases .splash__ son las de views/inicio) se arma con
+         partículas en el canvas; .boot__brand queda invisible y solo da la
+         posición y los tamaños (se ve quieto con "reducir movimiento" o sin
+         WebGL). main.js avisa cuando ya se puede navegar, con
+         "filotaxia:ready", y recién ahí se saca, con un fade. -->
+    <div class="boot boot--particles" data-boot role="status" aria-label="Cargando Filotaxia">
+        <div class="boot__brand" data-boot-brand aria-hidden="true">
             <span class="splash__isotipo"></span>
             <span class="splash__logotipo"></span>
+            <span class="splash__tagline">Armonía en Plantas</span>
         </div>
-        <svg class="boot__orb" data-boot-orb viewBox="0 0 240 240" aria-hidden="true"></svg>
+        <canvas class="boot__canvas" data-boot-canvas aria-hidden="true"></canvas>
     </div>
     <script type="module">
         import { bindBoot } from "./src/layout/boot/boot.js";

@@ -1,0 +1,64 @@
+/* ============================================
+   Views — Instalación
+   ============================================ */
+
+/* La sala queda fija llenando la pantalla; lo que se scrollea es un bloque
+   invisible debajo (su alto lo pone escena.js) */
+.instalacion__escenario {
+    position: fixed;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100dvh;
+}
+
+.instalacion__canvas {
+    display: block;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+}
+
+.instalacion__volver {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + var(--spacing-md));
+    left: var(--spacing-md);
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: var(--size-tap);
+    height: var(--size-tap);
+    border-radius: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.instalacion__volver svg {
+    width: 20px;
+    height: 20px;
+}
+
+/* Sin la sala 3D: las fotos en columna */
+.instalacion__lista {
+    display: grid;
+    gap: var(--gap-md);
+    padding-top: calc(env(safe-area-inset-top) + var(--size-tap) + var(--spacing-2xl));
+    padding-bottom: calc(env(safe-area-inset-bottom) + var(--spacing-xl));
+}
+
+.instalacion__lista img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+    object-fit: cover;
+}
+
+/* ============================================
+RESPONSIVE
+============================================ */
+
+@media (min-width: 640px) {
+    .instalacion__lista {
+        grid-template-columns: repeat(2, 1fr);
+    }
+}

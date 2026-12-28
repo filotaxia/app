@@ -23,8 +23,14 @@ export const nav = false;
 const DELAY = 2600;
 const FADE_OUT = 400;
 
-export async function render(root) {
+export async function render(root, { from }) {
   const next = (await myTerrarioId()) ? "#/mi-terrario" : "#/escanear";
+
+  // Al abrir la app la marca ya la muestra layout/boot: acá no se repite
+  if (!from) {
+    location.replace(next);
+    return;
+  }
 
   root.innerHTML = `
     <a class="screen splash" href="${next}" aria-label="Entrar a Filotaxia">

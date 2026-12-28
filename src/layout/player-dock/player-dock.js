@@ -18,7 +18,8 @@
 // En cada cambio de pantalla el router avisa con el evento "filotaxia:chrome"
 // ({ nav, section }) y el dock decide: si la barra de navegación no está (el
 // reproductor grande, el splash, el Manifiesto del primer escaneo) se
-// esconde todo y se pausa (el reproductor grande tiene su propio audio).
+// esconde todo y se pausa (el reproductor grande tiene su propio audio);
+// menos en la Instalación, que se esconde pero sigue sonando.
 //
 // La cola: todos los terrarios (cualquiera se puede escuchar), el propio primero.
 
@@ -98,6 +99,7 @@ export async function mountPlayerDock() {
 
   window.addEventListener("filotaxia:chrome", ({ detail }) => {
     dock.hidden = !detail.nav;
-    if (!detail.nav) player.pause();
+    // En la Instalación (pantalla completa) la pieza sigue sonando
+    if (!detail.nav && detail.section !== "instalacion") player.pause();
   });
 }
