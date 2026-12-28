@@ -95,6 +95,12 @@ export function qrPhotoOf(terrario) {
   return QR_PHOTOS.includes(terrario.id) ? `src/assets/images/instalacion/tr${terrario.id}-qr.jpg` : null;
 }
 
+// Ese mismo QR solo (el SVG que baja el panel), para mostrarlo grande al
+// acercarse a un terrario en la Instalación
+export function qrImageOf(terrario) {
+  return QR_PHOTOS.includes(terrario.id) ? `src/assets/images/instalacion/tr${terrario.id}-qr.svg` : null;
+}
+
 // El video del terrario: el subido en el panel o el de la app (null si no hay)
 export function videoOf(terrario) {
   return terrario.video ?? VIDEOS[terrario.id] ?? null;

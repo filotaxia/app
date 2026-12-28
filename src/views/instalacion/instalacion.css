@@ -38,6 +38,38 @@
     height: 20px;
 }
 
+/* El QR del terrario acercado, arriba a la derecha (enfrente de la flecha) */
+.instalacion__qr {
+    position: fixed;
+    top: calc(env(safe-area-inset-top) + var(--spacing-md));
+    right: var(--spacing-md);
+    z-index: 1;
+    display: grid;
+    gap: var(--gap-sm);
+    width: 160px;
+    padding: var(--spacing-sm);
+    border-radius: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font-size: var(--font-sm-size);
+    line-height: var(--font-sm-line);
+    text-decoration: none;
+}
+
+.instalacion__qr[hidden] {
+    display: none;
+}
+
+.instalacion__qr img {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
+}
+
+.instalacion__qr-texto {
+    color: var(--color-text-muted);
+}
+
 /* Sin la sala 3D: las fotos en columna */
 .instalacion__lista {
     display: grid;
@@ -60,5 +92,11 @@ RESPONSIVE
 @media (min-width: 640px) {
     .instalacion__lista {
         grid-template-columns: repeat(2, 1fr);
+    }
+}
+
+@media (min-width: 768px) {
+    .instalacion__qr {
+        width: 220px;
     }
 }

@@ -26,7 +26,7 @@ const MIRA_Y = 0.95;      // altura que se mira: la mitad de una escultura
 const FOV = 52;           // apertura vertical en apaisado
 const MIN_TAN_H = 0.37;   // lo mínimo que se ve a lo ancho (celular en vertical)
 
-export async function crearEscena({ recorrido, escenario, canvas, terrarios, cuadros, largo, alEntrar }) {
+export async function crearEscena({ recorrido, escenario, canvas, terrarios, cuadros, largo, alEntrar, alAcercar, alAlejar }) {
   const [THREE, { gsap }, { ScrollTrigger }] = await Promise.all([
     import(THREE_URL), import(GSAP_URL), import(TRIGGER_URL),
   ]);
@@ -134,6 +134,7 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
   function cerrar(duracion = 0.7) {
     if (!abierto) return;
     abierto = false;
+    alAlejar();
     gsap.to(inspeccion, {
       cuanto: 0, duration: duracion, ease: "power2.inOut", overwrite: true,
       onUpdate: dibujar, onComplete: () => { destino = null; },
@@ -158,9 +159,8 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
     } else {                                   // teclado: el que está enfrente
       i = Math.round((estado.avance / CAMINO) * n) - 1;
     }
-    // Con uno acercado (o ya frente al último), su QR entra a la app
-    const enFrente = abierto || (estado.avance >= CAMINO && i === n - 1);
-    if (uv && enFrente && sobreElQr(i, uv)) return alEntrar(terrarios[i].codigo);
+    // Con uno acercado, el QR de su pecera también entra a la app
+    if (uv && abierto && sobreElQr(i, uv)) return alEntrar(terrarios[i].codigo);
     if (abierto) return cerrar();
     if (i < 0 || (estado.avance >= CAMINO && i !== n - 1)) return;
     // Se acerca en línea recta hacia donde ya se está mirando
@@ -168,6 +168,7 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
     const pos = camera.position.clone().sub(mira).setLength(distanciaVer).add(mira);
     destino = { pos, mira };
     abierto = true;
+    alAcercar(i);
     gsap.to(inspeccion, { cuanto: 1, duration: 0.9, ease: "power2.inOut", overwrite: true, onUpdate: dibujar });
   }
 
@@ -204,6 +205,7 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
     destino = null;
     inspeccion.cuanto = 0;
     abierto = false;
+    alAlejar();
     dibujar();
   }
   // Alto del documento: la pantalla más todo el recorrido
