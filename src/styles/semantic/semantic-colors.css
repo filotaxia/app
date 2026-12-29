@@ -91,8 +91,6 @@
     --color-nav-text-active: var(--color-text);
     --color-nav-glass: color-mix(in srgb, var(--color-bg) 72%, transparent);
     --color-nav-glass-border: color-mix(in srgb, var(--color-text) 10%, transparent);
-    --color-nav-active-bg: color-mix(in srgb, var(--color-text) 8%, transparent);
-    --color-nav-hover-bg: color-mix(in srgb, var(--color-text) 4%, transparent);
 
     /* --- Fondo detrás de las hojas modales --- */
     --color-backdrop: light-dark(rgba(20, 20, 19, 0.35), rgba(0, 0, 0, 0.6));
