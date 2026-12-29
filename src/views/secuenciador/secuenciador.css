@@ -1760,7 +1760,7 @@ RESPONSIVE
     }
 
     .secuenciador__terrario-image {
-        height: 448px;
+        height: 100%;   /* la foto entera, sin recortarla */
     }
 
     .secuenciador__row-label {
