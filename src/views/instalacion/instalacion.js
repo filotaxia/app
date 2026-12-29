@@ -5,12 +5,12 @@
 // Recorrido por la instalación (desde Ajustes): una sala en 3D con una
 // escultura de bloques por terrario del catálogo, cada una con su pecera
 // arriba. No avanza sola: se camina con el scroll (hacia arriba vuelve) y
-// tocar un terrario lo acerca.
+// tocar un terrario lo abre en una ventana al centro.
 //
-// Cada pecera tiene su QR (qrPhotoOf, el mismo que se imprime). Al acercarse,
-// aparece grande arriba a la derecha (qrImageOf) con una bajada: se lee con
-// otro teléfono o se toca, y entra a la app con ese terrario, igual que el QR
-// de la base (views/qr).
+// Cada pecera tiene su QR (qrPhotoOf, el mismo que se imprime). La ventana
+// muestra la foto y el QR en grande (qrImageOf): se lee con otro teléfono, o
+// el botón entra a la app con ese terrario, igual que el QR de la base
+// (views/qr).
 //
 // La escena está en escena.js. Three.js y GSAP se piden a jsDelivr recién al
 // entrar; sin ellos (o sin WebGL, o con "reducir movimiento") quedan las
@@ -18,6 +18,7 @@
 
 import { TERRARIOS, codeOf, qrPhotoOf, qrImageOf } from "../../content/terrarios.js";
 import { linkedIds } from "../../store/collection.js";
+import { openSheet } from "../../components/sheet/sheet.js";
 import { escapeHTML } from "../../utils/html.js";
 import { icon } from "../../utils/icons.js";
 import { crearEscena } from "./escena.js";
@@ -60,13 +61,9 @@ export async function render(root) {
     <div data-recorrido>
       <div class="instalacion__escenario" data-escenario>
         <canvas class="instalacion__canvas" data-canvas tabindex="0" role="button"
-          aria-label="Sala con una escultura por terrario. Se recorre con el scroll; tocar o Enter acerca un terrario, y tocar su QR entra a la app."></canvas>
+          aria-label="Sala con una escultura por terrario. Se recorre con el scroll; tocar o Enter abre un terrario con su QR."></canvas>
       </div>
     </div>
-    <a class="instalacion__qr reveal" data-qr hidden>
-      <img data-qr-imagen alt="">
-      <span><span data-qr-nombre></span> <span class="instalacion__qr-texto">Tocá acá para conectarlo, o leelo con la cámara de otro teléfono.</span></span>
-    </a>
     <ul class="visually-hidden">
       ${terrarios.map((t) => `<li><a href="${destinoDe(t)}">${escapeHTML(codeOf(t))}</a></li>`).join("")}
     </ul>`;
@@ -75,18 +72,24 @@ export async function render(root) {
   const escenario = root.querySelector("[data-escenario]");
   const canvas = root.querySelector("[data-canvas]");
 
-  // El QR grande del terrario acercado (uno sin foto con QR no lo muestra)
-  const tarjeta = root.querySelector("[data-qr]");
-  const alAcercar = (indice) => {
+  // La ventana del terrario elegido (la hoja de la app, centrada)
+  let ventana = null;
+  const abrirTerrario = (indice) => {
     const terrario = terrarios[indice];
-    if (!qrImageOf(terrario)) return;
-    tarjeta.href = `#/t/${terrario.qr_code}`;
-    tarjeta.querySelector("[data-qr-imagen]").src = qrImageOf(terrario);
-    tarjeta.querySelector("[data-qr-imagen]").alt = `Código QR de ${codeOf(terrario)}`;
-    tarjeta.querySelector("[data-qr-nombre]").textContent = `${codeOf(terrario)}.`;
-    tarjeta.hidden = false;
+    const codigo = codeOf(terrario);
+    const qr = qrImageOf(terrario);
+    ventana = openSheet({
+      title: codigo,
+      className: "instalacion__modal",
+      body: `
+        <img class="instalacion__modal-foto" src="${escapeHTML(qrPhotoOf(terrario) ?? terrario.photo)}" alt="Terrario ${escapeHTML(codigo)}">
+        ${qr ? `
+          <img class="instalacion__modal-qr" src="${escapeHTML(qr)}" alt="Código QR de ${escapeHTML(codigo)}">
+          <p class="instalacion__modal-texto">Leelo con la cámara de otro teléfono, o tocá Conectar.</p>` : ""}
+        <a class="btn btn--primary btn--block" href="${destinoDe(terrario)}">${qr ? "Conectar" : "Ver"} ${escapeHTML(codigo)}</a>`,
+      onClose: () => { ventana = null; },
+    });
   };
-  const alAlejar = () => { tarjeta.hidden = true; };
 
   let destruir = null;
   let salio = false;
@@ -96,14 +99,8 @@ export async function render(root) {
     try {
       const limpiar = await crearEscena({
         recorrido, escenario, canvas, largo: RECORRIDO,
-        terrarios: terrarios.map((t) => ({
-          id: t.id,
-          foto: qrPhotoOf(t) ?? t.photo,
-          codigo: qrPhotoOf(t) ? t.qr_code : null,
-        })),
-        alEntrar: (codigo) => { location.hash = `#/t/${codigo}`; },
-        alAcercar,
-        alAlejar,
+        terrarios: terrarios.map((t) => ({ id: t.id, foto: qrPhotoOf(t) ?? t.photo, conQr: Boolean(qrPhotoOf(t)) })),
+        alElegir: abrirTerrario,
         cuadros: terrarios.map((t) => t.model_photo).filter(Boolean),
       });
       if (salio) limpiar();
@@ -116,6 +113,7 @@ export async function render(root) {
 
   return () => {
     salio = true;
+    ventana?.close();
     destruir?.();
   };
 }

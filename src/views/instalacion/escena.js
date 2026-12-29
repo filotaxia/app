@@ -13,7 +13,6 @@
 // Solo se dibuja cuando algo cambia (scroll, toque o tamaño).
 
 import { armarSala } from "./sala.js";
-import { zonaQr } from "./recorte.js";
 
 const THREE_URL = "https://cdn.jsdelivr.net/npm/three@0.170.0/+esm";
 const GSAP_URL = "https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm";
@@ -26,7 +25,7 @@ const MIRA_Y = 0.95;      // altura que se mira: la mitad de una escultura
 const FOV = 52;           // apertura vertical en apaisado
 const MIN_TAN_H = 0.37;   // lo mínimo que se ve a lo ancho (celular en vertical)
 
-export async function crearEscena({ recorrido, escenario, canvas, terrarios, cuadros, largo, alEntrar, alAcercar, alAlejar }) {
+export async function crearEscena({ recorrido, escenario, canvas, terrarios, cuadros, largo, alElegir }) {
   const [THREE, { gsap }, { ScrollTrigger }] = await Promise.all([
     import(THREE_URL), import(GSAP_URL), import(TRIGGER_URL),
   ]);
@@ -46,7 +45,7 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
   const camera = new THREE.PerspectiveCamera(FOV, 1, 0.05, 60);
 
   const sala = armarSala({ THREE, renderer, scene, terrarios, cuadros, alCargar: () => dibujar() });
-  const { peceras, reflejos, angulo, ronda: RONDA, frente: FRENTE, pecera: PECERA } = sala;
+  const { peceras, reflejos, angulo, ronda: RONDA, frente: FRENTE } = sala;
   const n = terrarios.length;
 
   // ---- El recorrido ----
@@ -105,19 +104,11 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
 
   // ---- Dibujar ----
   const estado = { avance: 0 };
-  const inspeccion = { cuanto: 0 };
-  let destino = null;     // la pose a la que acerca un toque
-  const miraTemp = new THREE.Vector3();
 
   function dibujar() {
     const { pos, mira } = poseDelAvance(estado.avance);
     camera.position.copy(pos);
-    miraTemp.copy(mira);
-    if (destino) {
-      camera.position.lerp(destino.pos, inspeccion.cuanto);
-      miraTemp.lerp(destino.mira, inspeccion.cuanto);
-    }
-    camera.lookAt(miraTemp);
+    camera.lookAt(mira);
     // Las peceras (y su reflejo) giran para quedar de frente a la cámara
     for (const pecera of [...peceras, ...reflejos]) {
       pecera.rotation.y = Math.atan2(camera.position.x - pecera.position.x, camera.position.z - pecera.position.z);
@@ -125,68 +116,37 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
     renderer.render(scene, camera);
   }
 
-  // ---- Toque: acercarse a un terrario, entrar por su QR y volver ----
+  // ---- Toque: elegir un terrario ----
   const rayo = new THREE.Raycaster();
-  let abierto = false;
   let apoyado = null;
-  let distanciaVer = 1;
 
-  function cerrar(duracion = 0.7) {
-    if (!abierto) return;
-    abierto = false;
-    alAlejar();
-    gsap.to(inspeccion, {
-      cuanto: 0, duration: duracion, ease: "power2.inOut", overwrite: true,
-      onUpdate: dibujar, onComplete: () => { destino = null; },
-    });
-  }
-
-  // ¿El toque cayó sobre el QR de esa pecera? (con un margen para el dedo)
-  function sobreElQr(i, uv) {
-    if (!terrarios[i].codigo) return false;
-    const { u0, u1, v0, v1 } = zonaQr(terrarios[i].id);
-    const mu = (u1 - u0) * 0.4, mv = (v1 - v0) * 0.4;
-    return uv.x > u0 - mu && uv.x < u1 + mu && uv.y > v0 - mv && uv.y < v1 + mv;
-  }
-
-  function abrir(punto) {
-    let i, uv;
+  function elegir(punto) {
+    let i;
     if (punto) {
       rayo.setFromCamera(punto, camera);
-      const toque = rayo.intersectObjects(peceras)[0];
-      i = peceras.indexOf(toque?.object);
-      uv = toque?.uv;
+      i = peceras.indexOf(rayo.intersectObjects(peceras)[0]?.object);
     } else {                                   // teclado: el que está enfrente
       i = Math.round((estado.avance / CAMINO) * n) - 1;
     }
-    // Con uno acercado, el QR de su pecera también entra a la app
-    if (uv && abierto && sobreElQr(i, uv)) return alEntrar(terrarios[i].codigo);
-    if (abierto) return cerrar();
-    if (i < 0 || (estado.avance >= CAMINO && i !== n - 1)) return;
-    // Se acerca en línea recta hacia donde ya se está mirando
-    const mira = peceras[i].position.clone();
-    const pos = camera.position.clone().sub(mira).setLength(distanciaVer).add(mira);
-    destino = { pos, mira };
-    abierto = true;
-    alAcercar(i);
-    gsap.to(inspeccion, { cuanto: 1, duration: 0.9, ease: "power2.inOut", overwrite: true, onUpdate: dibujar });
+    if (i >= 0) alElegir(i);
   }
 
   const alApoyar = (event) => { apoyado = { x: event.clientX, y: event.clientY }; };
-  const alSoltar = (event) => {
+  // Con "click" y no al soltar el dedo: si no, ese mismo toque le llega a la
+  // ventana recién abierta y la cierra
+  const alTocar = (event) => {
     // Un arrastre (scroll) no es un toque
     if (!apoyado || Math.hypot(event.clientX - apoyado.x, event.clientY - apoyado.y) > 8) return;
     const r = canvas.getBoundingClientRect();
-    abrir(new THREE.Vector2(
+    elegir(new THREE.Vector2(
       ((event.clientX - r.left) / r.width) * 2 - 1,
       -((event.clientY - r.top) / r.height) * 2 + 1));
   };
   const alTeclear = (event) => {
-    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); abrir(null); }
-    if (event.key === "Escape") cerrar();
+    if (event.key === "Enter" || event.key === " ") { event.preventDefault(); elegir(null); }
   };
   canvas.addEventListener("pointerdown", alApoyar);
-  canvas.addEventListener("pointerup", alSoltar);
+  canvas.addEventListener("click", alTocar);
   canvas.addEventListener("keydown", alTeclear);
 
   // ---- Tamaño: la sala llena la pantalla, sea cual sea su forma ----
@@ -199,13 +159,8 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
     camera.fov = THREE.MathUtils.radToDeg(2 * Math.atan(tanV));
     camera.aspect = forma;
     camera.updateProjectionMatrix();
-    distanciaVer = Math.max((PECERA * 0.62) / (tanV * forma), (PECERA * 0.6) / tanV);
     armarCamino(tanV, tanV * forma);
     renderer.setSize(ancho, alto, false);
-    destino = null;
-    inspeccion.cuanto = 0;
-    abierto = false;
-    alAlejar();
     dibujar();
   }
   // Alto del documento: la pantalla más todo el recorrido
@@ -219,24 +174,19 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
       start: 0,
       end: largo,
       scrub: 0.38,
-      onUpdate: () => cerrar(0.3),
     },
   });
 
-  const observador = new ResizeObserver(() => {
-    gsap.killTweensOf(inspeccion);
-    medir();
-  });
+  const observador = new ResizeObserver(medir);
   observador.observe(escenario);
 
   // ---- Al salir: soltar todo ----
   return () => {
     animacion.scrollTrigger.kill();
     animacion.kill();
-    gsap.killTweensOf(inspeccion);
     observador.disconnect();
     canvas.removeEventListener("pointerdown", alApoyar);
-    canvas.removeEventListener("pointerup", alSoltar);
+    canvas.removeEventListener("click", alTocar);
     canvas.removeEventListener("keydown", alTeclear);
     sala.soltar();
     renderer.dispose();

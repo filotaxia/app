@@ -29,25 +29,6 @@ const CONTORNOS_QR = {
 // El cuadrado del QR en esas fotos, en px de una foto de 800×800
 const QR = { x: 365, y: 550, lado: 62 };
 
-// Dónde queda el QR en el recorte, en coordenadas de textura (0 a 1, con v
-// de abajo hacia arriba): para saber si un toque cayó sobre él
-export function zonaQr(id) {
-  const [arriba, , , izq, der, , base] = CONTORNOS_QR[id];
-  const ancho = der - izq, alto = base - arriba + 8;
-  const x = QR.x - izq, y = QR.y - (arriba - 8);
-  return { u0: x / ancho, u1: (x + QR.lado) / ancho, v0: 1 - (y + QR.lado) / alto, v1: 1 - y / alto };
-}
-
-const VIDRIO = 0.14;                // cuánto se ve el vidrio vacío
-
-const cargar = (src) => new Promise((resolve, reject) => {
-  const img = new Image();
-  img.crossOrigin = "anonymous";    // las fotos subidas al panel vienen de Supabase
-  img.onload = () => resolve(img);
-  img.onerror = () => reject(new Error(`No se pudo cargar ${src}`));
-  img.src = src;
-});
-
 // → canvas con la pecera sola, ajustado a su contorno
 export async function recortar(id, foto, conQr = false) {
   const img = await cargar(foto);

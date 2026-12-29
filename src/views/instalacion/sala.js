@@ -358,7 +358,7 @@ export function armarSala({ THREE, renderer, scene, terrarios, cuadros, alCargar
   const invisible = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   let terminado = false;
 
-  const pendientes = terrarios.map(({ id, foto, codigo }, i) => {
+  const pendientes = terrarios.map(({ id, foto, conQr }, i) => {
     const bloques = ESCULTURAS[i % ESCULTURAS.length];
     const donde = lugar(i);
     const escultura = new THREE.Group();
@@ -395,7 +395,7 @@ export function armarSala({ THREE, renderer, scene, terrarios, cuadros, alCargar
     peceras.push(pecera);
     reflejos.push(espejo);
 
-    return recortar(id, foto, Boolean(codigo)).then((recorte) => {
+    return recortar(id, foto, conQr).then((recorte) => {
       if (terminado) return;
       const alto = PECERA * (recorte.height / recorte.width);
       const map = textura(recorte);
