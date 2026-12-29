@@ -15,10 +15,12 @@
 //                    (las fotos van aparte, en IndexedDB: store/photos.js)
 //   favorites        terrarios marcados como favoritos: [{ terrario_id, created_at }] (store/favorites.js)
 //   prefs            ajustes: notificaciones, apariencia ("system" | "light" | "dark"; claro por defecto)
-//                    y cómo se ve Colección (collection_view: "gallery" | "list")
+//                    cómo se ve Colección (collection_view: "gallery" | "list")
+//                    y la luz de la Instalación (sala: "dia" | "noche"; sin elegir, noche)
 //   journey          pasos del recorrido que no se deducen de otros datos:
 //                    { ubicado, escuchado, cuidado } (ver store/journey.js)
 //   manifiesto_seen  true cuando ya vio (o salteó) el Manifiesto del primer escaneo
+//   onboarding_seen  true cuando ya salió de la Bienvenida (store/onboarding.js)
 //   profile          la cuenta de Google de este teléfono: { name, email, photo } (store/auth.js)
 //   manifiesto_quote índice de la última cita que mostró el Manifiesto (content/citas.js)
 //   sequencer        cómo quedó el Secuenciador: { tempo, master, layers, ambient } (store/secuenciador.js;
@@ -39,6 +41,7 @@ export const DEFAULTS = {
   prefs: { notifications: true, theme: "light", collection_view: "gallery" },
   journey: {},
   manifiesto_seen: false,
+  onboarding_seen: false,
   profile: null,
   manifiesto_quote: null,
   sequencer: { tempo: 150, master: 4 },

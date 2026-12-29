@@ -17,12 +17,12 @@
 // Arriba, como en el Manifiesto, una línea por pantalla (llenas hasta la
 // actual): tocar una va a esa pantalla, así se puede volver a la anterior.
 //
-// Sale en CADA escaneo: el QR (views/qr) marca el escaneo y abre
-// #/bienvenida/<id>; al cerrarla o seguir sin cuenta se va a la ficha de ese
-// terrario, que lo conecta (la marca del escaneo sigue en memoria). Google
-// recarga la página y esa marca se perdería, así que antes de salir lo
-// conecta acá mismo y la vuelta es a su ficha. Sin id (#/bienvenida, escrito
-// a mano) se va a Mi terrario o a Conectar; abierta desde Ajustes, vuelve a Ajustes.
+// Sale UNA sola vez (store/onboarding.js): en el primer escaneo, donde el QR
+// (views/qr) conecta el terrario y abre #/bienvenida/<id>, o al abrir el sitio
+// sin escanear (views/inicio), sin id. Al cerrarla o seguir sin cuenta se va a
+// Mi terrario (a la vuelta de Google, también) o, si todavía no tiene, a
+// Conectar. Abierta desde Ajustes, vuelve a Ajustes. Con el id de un terrario
+// que no es el propio (escrito a mano) se va a su ficha, sin conectarlo.
 //
 // Copia el movimiento de una grabación de referencia, medido cuadro a cuadro
 // (.reanimate/onboarding/spec.md, ignorado por git):
@@ -43,9 +43,9 @@ import { STORY_PHONE, LAYER_PHONE, MASAOKA_PHONE, storyPhone, bindStory, playPho
 import { get, set } from "../../store/store.js";
 import { startGoogleSignIn } from "../../store/auth.js";
 import { myTerrarioId } from "../../store/my-terrario.js";
-import { connectScanned } from "../../store/collection.js";
-import { getTerrario, welcomeArtOf } from "../../content/terrarios.js";
-import { takeScanIntent } from "../../utils/scan-intent.js";
+import { markOnboardingSeen } from "../../store/onboarding.js";
+import { toast } from "../../components/toast/toast.js";
+import { getTerrario, welcomeArtOf, codeOf } from "../../content/terrarios.js";
 
 export const title = "Bienvenida";
 export const nav = false;
@@ -150,12 +150,14 @@ function terrarioArt(terrario) {
 }
 
 export async function render(root, { params, from }) {
-  // Adónde se va al salir: la ficha del terrario escaneado; abierta desde
-  // Ajustes, Ajustes; si no, Mi terrario (si ya tiene uno) o Conectar
+  // Adónde se va al salir: escaneando, Mi terrario (views/qr ya lo conectó);
+  // abierta desde Ajustes, Ajustes; si no, Mi terrario (si ya tiene uno) o
+  // Conectar
   const terrario = params.id ? getTerrario(params.id) : null;
   const ownId = await myTerrarioId();
+  const scanned = Boolean(terrario) && terrario.id === ownId;
   const exitHref = terrario
-    ? `#/terrario/${terrario.id}`
+    ? scanned ? "#/mi-terrario" : `#/terrario/${terrario.id}`
     : from === "ajustes"
       ? "#/ajustes"
       : ownId ? "#/mi-terrario" : "#/escanear";
@@ -326,13 +328,14 @@ export async function render(root, { params, from }) {
 
   function leave(event) {
     event?.preventDefault();
+    markOnboardingSeen();
     location.replace(exitHref);
+    if (scanned) toast(`${codeOf(terrario)} es tu terrario`);
   }
   root.querySelectorAll("[data-leave]").forEach((link) => link.addEventListener("click", leave));
 
-  // Google recarga la página: el terrario escaneado se conecta antes de irse
   root.querySelector("[data-google]").addEventListener("click", async () => {
-    if (terrario && takeScanIntent(terrario.id)) await connectScanned(terrario.id);
+    await markOnboardingSeen();   // Google recarga la página
     await startGoogleSignIn(exitHref);
   });
 

@@ -9,7 +9,7 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
 import { existsSync, readFileSync } from "node:fs";
-import { TERRARIOS, setCatalog, videoOf, welcomeArtOf } from "../src/content/terrarios.js";
+import { TERRARIOS, setCatalog, videoOf, welcomeArtOf, qrPhotoOf, qrImageOf } from "../src/content/terrarios.js";
 import { rowToTerrario } from "../src/utils/catalog.js";
 import { PLANTAS, LEAVES, WAVE_NAMES, getPlanta } from "../src/content/plantas.js";
 import { SEQUENCER_IMAGE, SEQUENCER_LAYERS } from "../src/content/secuenciador.js";
@@ -32,6 +32,13 @@ test("bienvenida: cada terrario muestra su propia imagen, y uno nuevo la general
   }
   assert.equal(welcomeArtOf({ id: "99" }).id, "04");
   assert.equal(welcomeArtOf(null).id, "04");
+});
+
+test("instalación: cada terrario tiene su foto con QR; uno nuevo, ninguna", () => {
+  for (const id of ["01", "02", "03", "04"]) assert.ok(exists(qrPhotoOf({ id })), qrPhotoOf({ id }));
+  assert.equal(qrPhotoOf({ id: "99" }), null);
+  for (const id of ["01", "02", "03", "04"]) assert.ok(exists(qrImageOf({ id })), qrImageOf({ id }));
+  assert.equal(qrImageOf({ id: "99" }), null);
 });
 
 test("secuenciador: planta, piedras y sustrato; la planta existe y las demás tienen onda", () => {
