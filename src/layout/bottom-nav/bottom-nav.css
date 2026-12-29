@@ -314,14 +314,16 @@ RESPONSIVE
         color: var(--color-nav-text);
     }
 
+    /* Sin fondo: la sección activa se distingue por el color y el trazo.
+       El "transparent" tapa el círculo blanco del celular */
     .bottom-nav__link[aria-current="page"] {
-        background: var(--color-nav-active-bg);
+        background: transparent;
         color: var(--color-nav-text-active);
     }
 
     @media (hover: hover) {
         .bottom-nav__link:not([aria-current="page"]):hover {
-            background: var(--color-nav-hover-bg);
+            background: transparent;   /* sin gris ni al pasar el mouse */
             color: var(--color-text);
         }
     }

@@ -1321,6 +1321,57 @@
 }
 
 
+/* --- Biodata: el teléfono como sintetizador --- */
+.biodata {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-2xl);
+    padding: var(--spacing-lg);
+    background: var(--color-block-bg);
+}
+
+.biodata__head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+}
+
+.biodata__title {
+    font-size: var(--font-lg-size);
+    line-height: var(--font-lg-line);
+}
+
+/* La última nota que llegó */
+.biodata__note {
+    font-size: var(--font-lg-size);
+    line-height: var(--font-lg-line);
+    font-variant-numeric: tabular-nums;
+}
+
+.biodata__status {
+    font-size: var(--font-sm-size);
+    line-height: var(--font-sm-line);
+    color: var(--color-text-muted);
+}
+
+.biodata__controls {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.biodata__controls:empty,
+.biodata__voice[hidden] {
+    display: none;
+}
+
+.biodata__voice .secuenciador__panel-select {
+    min-height: var(--size-tap);
+}
+
+
 /* --- Mixer: un fader por canal --- */
 .mixer {
     display: grid;

@@ -191,7 +191,7 @@
     color: var(--color-text-muted);
 }
 
-/* --- Galería: una columna (3 desde 640): foto cuadrada a todo el ancho,
+/* --- Galería: una columna (3 entre 640 y 1023): foto cuadrada a todo el ancho,
    el dato chico (la duración de la pieza) y el código
    del terrario ("TR01") debajo. Todos se pueden abrir. --- */
 
@@ -305,5 +305,12 @@ RESPONSIVE
 @media (min-width: 640px) {
     .collection {
         grid-template-columns: repeat(3, 1fr);
+    }
+}
+
+/* En desktop vuelve a una sola columna: cada terrario, grande */
+@media (min-width: 1024px) {
+    .collection {
+        grid-template-columns: minmax(0, 1fr);
     }
 }

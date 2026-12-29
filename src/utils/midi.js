@@ -147,3 +147,18 @@ const text = (bytes, start, length) => String.fromCharCode(...bytes.slice(start,
 const uint16 = (bytes, at) => (bytes[at] << 8) | bytes[at + 1];
 const uint32 = (bytes, at) => ((bytes[at] << 24) | (bytes[at + 1] << 16) | (bytes[at + 2] << 8) | bytes[at + 3]) >>> 0;
 const round = (value) => Math.round(value * 1000) / 1000;
+
+// Un mensaje que llega en vivo por el cable (Web MIDI, audio/midi-input.js).
+// data = [estado, dato1, dato2]; el estado trae el tipo y el canal (0–15).
+//   { type: "on", channel, midi, velocity } | { type: "off", channel, midi }
+//   { type: "alloff", channel }   (CC 120 y 123: "callá todo")
+//   null: cualquier otra cosa (reloj, controles, pitch bend…)
+export function parseLiveMessage(data) {
+  const [status = 0, data1, data2] = data ?? [];
+  const kind = status >> 4;
+  const channel = status & 0x0f;
+  if (kind === 0x9 && data2 > 0) return { type: "on", channel, midi: data1, velocity: data2 };
+  if (kind === 0x8 || kind === 0x9) return { type: "off", channel, midi: data1 };   // velocity 0 = apagar
+  if (kind === 0xb && (data1 === 120 || data1 === 123)) return { type: "alloff", channel };
+  return null;
+}
