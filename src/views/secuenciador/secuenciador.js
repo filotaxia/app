@@ -27,6 +27,9 @@
 // volumen master; y un reverb compartido, al que cada una le manda lo que
 // diga su perilla. Al salir de la página se apaga y se desarma todo.
 //
+// Arriba de las capas, el Biodata (secuenciador-biodata.js): las notas que
+// llegan por cable suenan con la voz de una de ellas (playLive).
+//
 // Debajo del transporte, tres pestañas: Capas (todo lo de arriba), Mixer
 // (secuenciador-mixer.js) y Pieza (secuenciador-pieza.js): escenas guardadas
 // que, en orden, arman la pieza del terrario. Cómo entra una escena justo en
@@ -53,6 +56,7 @@ import {
   createIconButton, createKnob, createPanelSelect,
 } from "./secuenciador-controles.js";
 import { createAmbient } from "./secuenciador-ambient.js";
+import { createBiodata } from "./secuenciador-biodata.js";
 import { createMixer } from "./secuenciador-mixer.js";
 import { createPieza } from "./secuenciador-pieza.js";
 import { createWaveEditor, waveIcon } from "./secuenciador-onda.js";
@@ -190,6 +194,7 @@ export async function render(root) {
       </div>
 
       <div role="tabpanel" id="panel-capas" aria-labelledby="tab-capas">
+        <div data-biodata></div>
         <div class="secuenciador__tuning secuenciador__tuning--global" data-tuning role="group" aria-label="Direction y escala de las 3 capas"></div>
         <div class="secuenciador__save-scene" data-save-scene></div>
         <div class="secuenciador__sequencers" data-sequencers></div>
@@ -255,6 +260,7 @@ export async function render(root) {
   let ambient = null;   // el grabador
   let mixer = null;
   let pieza = null;
+  let biodata = null;
   let tab = "capas";
   const layersVisible = () => tab === "capas";
 
@@ -588,7 +594,7 @@ export async function render(root) {
     }
     function disposeStrip(old) {
       ringing.delete(old);
-      [old.synth, ...Object.values(old.noise ?? {}), old.volume, ...Object.values(old.fx), old.out, old.reverb].forEach((node) => node.dispose());
+      [old.synth, old.live, ...Object.values(old.noise ?? {}), old.volume, ...Object.values(old.fx), old.out, old.reverb].forEach((node) => node?.dispose());
     }
     // La tira que se va termina sus notas y sus ecos, y después se desarma
     function retireStrip(old) {
@@ -647,7 +653,10 @@ export async function render(root) {
       if (!strip) return;
       const old = strip.synth;
       strip.synth = createStripSynth(strip, wave);
-      setTimeout(() => old.dispose(), 5000);
+      const oldLive = strip.live;
+      strip.live = null;   // el del Biodata se rearma con su próxima nota
+      oldLive?.releaseAll();
+      setTimeout(() => [old, oldLive].forEach((synth) => synth?.dispose()), 5000);
     }
     // Una nota para escuchar el cambio, si la capa no está sonando
     async function trySound() {
@@ -1223,6 +1232,20 @@ export async function render(root) {
       run: null,
       playing: false,
       ensureSynth,
+      // Una nota en vivo (el Biodata): suena mientras no se apague. Usa un
+      // sintetizador aparte, así no se pisa con la secuencia. Devuelve cómo
+      // apagarla
+      playLive(midi, velocity) {
+        ensureSynth();
+        if (waveTimer) renewSynth();
+        strip.live ??= createStripSynth(strip, wave);
+        const synth = strip.live;
+        const pitch = Tone.Frequency(midi, "midi").transpose(octaveShift * 12).toNote();
+        const now = Tone.immediate();   // sin la anticipación de la secuencia: que responda ya
+        synth.triggerAttack(pitch, now, velocity / 127);
+        if (noise.amount) strip.noise?.envelope.triggerAttackRelease("8n", now, velocity / 127);
+        return () => { if (!synth.disposed) synth.triggerRelease(pitch, Tone.immediate()); };
+      },
       syncEcho() {
         [strip, queued?.strip].forEach((target) => { if (target?.fx.eco) target.fx.eco.delayTime.value = (60 / tempo) * 0.75; });
       },
@@ -1649,6 +1672,7 @@ export async function render(root) {
   };
 
   function stopEverything() {
+    biodata?.dispose();
     setPlaying(false, { stop: true });
     Tone.getContext().lookAhead = LOOK_AHEAD;
     sequencers.forEach((s) => {
@@ -1675,6 +1699,13 @@ export async function render(root) {
   $("[data-save-scene]").append(pieza.saveBtn);
   pieza.paint();
   ambient.restore();
+  biodata = createBiodata({
+    layers: SEQUENCER_LAYERS.map(({ caption }) => caption),
+    async start() { announceAudio(); await startAudio(); },
+    resume() { Tone.getContext().resume(); },
+    play: (i, midi, velocity) => sequencers[i].playLive(midi, velocity),
+  });
+  $("[data-biodata]").append(biodata.el);
 
   const masterVolumeKnob = createKnob({
     min: 0,
@@ -1743,6 +1774,7 @@ export async function render(root) {
   const onOtherAudio = ({ detail }) => {
     if (detail.from === "secuenciador") return;
     ambient.finishRecording();
+    biodata.stop();
     pauseAll();
   };
   window.addEventListener("filotaxia:audio", onOtherAudio);
