@@ -172,6 +172,13 @@
     bottom: calc((28px - var(--size-tap)) / 2);
 }
 
+/* Mismo trazo que la ↗ de al lado: 1,8px a 22px. El svg mide 18px sobre un
+   dibujo de 24, así que 2.4 × 18/24 = 1,8px; puntas rectas, como la letra */
+.collection .favorite-btn svg {
+    stroke-width: 2.4;
+    stroke-linecap: butt;
+}
+
 /* En la lista, justo antes de la flecha › */
 .collection-list .favorite-btn {
     position: absolute;

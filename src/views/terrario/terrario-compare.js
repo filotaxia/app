@@ -11,9 +11,11 @@
 //   photoCompare(terrario)  → el HTML
 //   bindPhotoCompare(root)  → lo arranca; devuelve la función que lo apaga
 //
-// A diferencia de Formas, la línea es siempre recta (sin el resorte que la
-// curva): la perilla sigue al dedo y la capa del modelo se corta en ese x.
-// La línea es el propio grip (un div, no un SVG), así puede ser de vidrio.
+// Como en Formas, solo se arrastra agarrando la perilla del centro: en el
+// resto de la foto el dedo sigue haciendo scroll de la página.
+// La línea es siempre recta: la perilla sigue al dedo y la capa del modelo se
+// corta en ese x. La línea es el propio grip (un div, no un SVG), así puede
+// ser de vidrio.
 
 import { codeOf } from "../../content/terrarios.js";
 import { escapeHTML } from "../../utils/html.js";
@@ -30,7 +32,7 @@ export function photoCompare(terrario) {
         <img class="photo-cmp__img" src="${escapeHTML(terrario.model_photo)}" alt="" draggable="false" decoding="async">
       </div>
       <span class="photo-cmp__grip" data-photo-cmp-grip>
-        <span class="photo-cmp__knob">
+        <span class="photo-cmp__knob" data-photo-cmp-knob>
           <svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true">
             <path d="M5 1 1 5l4 4M11 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
@@ -45,6 +47,7 @@ export function bindPhotoCompare(root) {
   if (!box) return () => {};
   const before = box.querySelector("[data-photo-cmp-before]");
   const grip = box.querySelector("[data-photo-cmp-grip]");
+  const knob = box.querySelector("[data-photo-cmp-knob]");
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
   const clamp = (v, a, b) => Math.min(b, Math.max(a, v));
 
@@ -65,10 +68,13 @@ export function bindPhotoCompare(root) {
     const x = (cur * W).toFixed(2);
     before.style.clipPath = `inset(0 ${W - x}px 0 0)`;
     grip.style.left = `${x}px`;
+    // En los bordes la perilla no se sale de la foto: es lo único que se agarra
+    const r = knob.offsetWidth / 2;
+    knob.style.marginLeft = `${(clamp(cur * W, r, W - r) - cur * W).toFixed(2)}px`;
     box.setAttribute("aria-valuenow", String(Math.round(cur * 100)));
   }
 
-  // Desliza la línea hasta target (al tocar, con las flechas, con un tirón o sola)
+  // Desliza la línea hasta target (con las flechas o con un tirón)
   function loop() {
     if (raf) return;
     let prev = performance.now();
@@ -109,8 +115,8 @@ export function bindPhotoCompare(root) {
 
   // Nadie tocó la línea todavía: al segundo de entrar, se desliza sola y
   // lenta de punta a punta (izquierda → derecha) y vuelve al centro, para
-  // que se note que se puede arrastrar. Cualquier toque la cancela (o la
-  // interrumpe si ya está en curso).
+  // que se note que se puede arrastrar. Agarrar la perilla o usar las flechas
+  // la cancela (o la interrumpe si ya está en curso).
   function playIntro() {
     if (still || touched) return;
     introTimer = setTimeout(() => {
@@ -137,7 +143,7 @@ export function bindPhotoCompare(root) {
     cancelAnimationFrame(raf);
     raf = 0;
   }
-  // Bajo el dedo: la línea va justo donde está el dedo
+  // Mientras se arrastra, sin animación
   const place = (v) => {
     target = null;
     cancelAnimationFrame(raf);
@@ -151,12 +157,14 @@ export function bindPhotoCompare(root) {
   };
 
   box.addEventListener("pointerdown", (event) => {
+    if (!knob.contains(event.target)) return;
     cancelIntro();
     box.setPointerCapture?.(event.pointerId);
     const v = at(event.clientX);
-    drag = { v: 0, t: performance.now(), last: v };
+    place(cur);   // frena un deslizamiento en curso
+    // offset: la distancia entre el dedo y la línea, para que no salte al agarrarla
+    drag = { v: 0, t: performance.now(), last: v, offset: cur - v };
     box.toggleAttribute("data-held", true);
-    glide(v);
   });
   box.addEventListener("pointermove", (event) => {
     if (!drag) return;
@@ -165,7 +173,7 @@ export function bindPhotoCompare(root) {
     drag.v = (v - drag.last) / Math.max(1, now - drag.t);
     drag.t = now;
     drag.last = v;
-    place(v);
+    place(clamp(v + drag.offset, 0, 1));
   });
   const onUp = (event) => {
     const d = drag;
