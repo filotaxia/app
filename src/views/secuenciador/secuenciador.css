@@ -1327,8 +1327,8 @@
     flex-direction: column;
     gap: var(--spacing-md);
     margin-bottom: var(--spacing-2xl);
-    padding: var(--spacing-lg);
-    background: var(--color-block-bg);
+    padding-bottom: var(--spacing-2xl);
+    border-bottom: 1px solid var(--color-line);
 }
 
 .biodata__head {
@@ -1363,8 +1363,19 @@
 }
 
 .biodata__controls:empty,
-.biodata__voice[hidden] {
+.biodata__voice[hidden],
+.biodata .secuenciador__seq[hidden] {
     display: none;
+}
+
+/* La voz del Biodata: el mismo panel de una capa, sin grilla arriba */
+.biodata .secuenciador__fold-btn {
+    border-top: none;
+}
+
+.secuenciador__panel-select:disabled {
+    opacity: 0.35;
+    cursor: default;
 }
 
 .biodata__voice .secuenciador__panel-select {
