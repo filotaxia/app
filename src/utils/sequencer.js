@@ -75,6 +75,20 @@ export function stepOrder(direction, length) {
 export const stepAt = (direction, order, position, random = Math.random) =>
   order[direction === "random" ? Math.floor(random() * order.length) : position];
 
+// Lo que dura un pulso, en negras: "8n" (corchea) → 0,5
+export const pulseBeats = (resolution) => 4 / parseInt(resolution, 10);
+
+// La nota de la escala más cercana a `midi` (con la raíz en cualquier octava).
+// Entre dos igual de cerca, la de abajo. intervals: una de SCALES
+export function snapToScale(midi, root, intervals) {
+  const fits = (note) => intervals.includes((((note - root) % 12) + 12) % 12);
+  for (let distance = 0; distance < 12; distance++) {
+    if (fits(midi - distance)) return midi - distance;
+    if (fits(midi + distance)) return midi + distance;
+  }
+  return midi;
+}
+
 // Para los controles generales: el valor que comparten todas las capas, o
 // vacío si alguna tiene otro
 export const sharedValue = (values) => (values.every((value) => value === values[0]) ? values[0] : "");
@@ -188,6 +202,19 @@ export function cleanLayer(saved, original, plants = []) {
       rate: int(s.lfo?.rate, 1, LFO_RATE_COUNT, original.lfo.rate),
       amount: int(s.lfo?.amount, 0, LEVEL_MAX, original.lfo.amount),
     },
+  };
+}
+
+// La voz del Biodata es una capa sin grilla y con tres opciones más: Pulse
+// libre (""), Steps libre (0) y Escala "como llegan" ("")
+export const liveDefaults = (layer) => ({ ...layer, resolution: "", length: 0, scale: "" });
+
+export function cleanLive(saved, original, plants = []) {
+  return {
+    ...cleanLayer(saved, original, plants),
+    resolution: oneOf(saved?.resolution, ["", ...PULSES], original.resolution),
+    length: int(saved?.length, 0, MAX_STEPS, original.length),
+    scale: oneOf(saved?.scale, ["", ...Object.keys(SCALES)], original.scale),
   };
 }
 

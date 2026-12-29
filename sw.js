@@ -52,6 +52,7 @@ const SHELL = [
   "./src/assets/images/ondas/vco-square.png",
   "./src/animation/reveal.css",
   "./src/audio/lanes.js",
+  "./src/audio/live-notes.js",
   "./src/audio/midi-input.js",
   "./src/audio/player.js",
   "./src/audio/score.js",

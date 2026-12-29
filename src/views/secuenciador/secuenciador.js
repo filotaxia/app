@@ -28,7 +28,9 @@
 // diga su perilla. Al salir de la página se apaga y se desarma todo.
 //
 // Arriba de las capas, el Biodata (secuenciador-biodata.js): las notas que
-// llegan por cable suenan con la voz de una de ellas (playLive).
+// llegan por cable suenan con su propia voz, que se configura con el mismo
+// panel que las capas (una "capa en vivo": sin grilla, y sus notas las hace
+// sonar audio/live-notes.js).
 //
 // Debajo del transporte, tres pestañas: Capas (todo lo de arriba), Mixer
 // (secuenciador-mixer.js) y Pieza (secuenciador-pieza.js): escenas guardadas
@@ -49,6 +51,7 @@ import { toast } from "../../components/toast/toast.js";
 import {
   MAX_STEPS, LEVEL_MAX, LEVEL_DEFAULT, OCTAVE_LIMIT, TEMPO_MIN, TEMPO_MAX, SWINGS, SCALES, FX_KEYS,
   randomPattern, stepOrder, stepAt, sharedValue, partialsOf, lfoWave, lfoOctave, lfoLevel, roundLevel, cleanLayer, cleanAmbient,
+  snapToScale, liveDefaults, cleanLive,
 } from "../../utils/sequencer.js";
 import { sceneLayer, sameLayers, cleanScenes, cleanPiece } from "../../utils/pieza.js";
 import {
@@ -57,6 +60,7 @@ import {
 } from "./secuenciador-controles.js";
 import { createAmbient } from "./secuenciador-ambient.js";
 import { createBiodata } from "./secuenciador-biodata.js";
+import { createLiveNotes } from "../../audio/live-notes.js";
 import { createMixer } from "./secuenciador-mixer.js";
 import { createPieza } from "./secuenciador-pieza.js";
 import { createWaveEditor, waveIcon } from "./secuenciador-onda.js";
@@ -261,6 +265,7 @@ export async function render(root) {
   let mixer = null;
   let pieza = null;
   let biodata = null;
+  let voices = [];      // las del Biodata: una por cada capa con la que puede sonar
   let tab = "capas";
   const layersVisible = () => tab === "capas";
 
@@ -301,7 +306,11 @@ export async function render(root) {
 
   function setPlaying(next, { stop = false } = {}) {
     playing = next;
-    if (next) { transport.bpm.value = tempo; transport.start(); }
+    if (next) {
+      transport.bpm.value = tempo;
+      transport.start();
+      voices.forEach((voice) => voice.restart());   // el Biodata, al compás
+    }
     else if (stop) {
       transport.stop();
       clearQueue();
@@ -338,12 +347,14 @@ export async function render(root) {
 
   // --- Guardado ---
   let originals = [];   // las capas como arrancan, para saber si cambió algo
+  let liveOriginal = "";   // lo mismo, las voces del Biodata
+  const biodataState = () => ({ voice: biodata.voice(), voices: voices.map((v) => v.getState()) });
   let saveTimer = 0;
   let savedJSON = "";
 
   function saveNow() {
     clearTimeout(saveTimer);
-    if (!pieza) return;   // todavía se está armando
+    if (!biodata) return;   // todavía se está armando
     data.tempo = tempo;
     data.master = masterLevel;
     const { scenes, piece } = pieza.getState();
@@ -354,6 +365,9 @@ export async function render(root) {
     const state = { layers: workspace(), ambient: ambient.getState() };
     const untouched = JSON.stringify(state) === JSON.stringify({ layers: originals, ambient: cleanAmbient(null) });
     Object.assign(data, untouched ? { layers: null, ambient: null } : state);
+    const live = biodataState();
+    if (JSON.stringify(live) === liveOriginal) delete data.biodata;
+    else data.biodata = live;
     writeData();
   }
   function writeData() {
@@ -528,7 +542,7 @@ export async function render(root) {
       $(`#panel-${btn.dataset.tab}`).hidden = !on;
     });
     if (layersVisible()) {
-      sequencers.forEach((s) => s.flushPaint());
+      [...sequencers, ...voices].forEach((s) => s.flushPaint());
       paintGlobals();
     }
     mixer?.setVisible(key === "mixer");
@@ -548,13 +562,16 @@ export async function render(root) {
     });
   });
 
-  // Un secuenciador por capa: su grilla, sus controles y su Tone.Sequence
+  // Un secuenciador por capa: su grilla, sus controles y su Tone.Sequence.
+  // Con layer.live es la voz del Biodata: el mismo panel, sin grilla
   function createSequencer(layer) {
+    const live = Boolean(layer.live);
+    const who = live ? `Biodata ${layer.caption}` : layer.caption;   // para las etiquetas
     const notes = buildScale(layer.note, "pentatonic-major");
     const pattern = notes.map(() => new Array(MAX_STEPS).fill(false));
     // El patrón inicial está pensado para 16 pasos: con 8 (celular) se
     // pliega en los primeros 8 (columna 8 → 0, 11 → 3…) para no perder notas
-    layer.seed.forEach(([row, col]) => { pattern[row][col % DEFAULT_STEPS] = true; });
+    if (!live) layer.seed.forEach(([row, col]) => { pattern[row][col % DEFAULT_STEPS] = true; });
     const stepVolume = new Array(MAX_STEPS).fill(STEP_VOLUME_DEFAULT);
     const stepOn = new Array(MAX_STEPS).fill(true);   // el punto de cada paso: apagado = no suena
 
@@ -594,7 +611,7 @@ export async function render(root) {
     }
     function disposeStrip(old) {
       ringing.delete(old);
-      [old.synth, old.live, ...Object.values(old.noise ?? {}), old.volume, ...Object.values(old.fx), old.out, old.reverb].forEach((node) => node?.dispose());
+      [old.synth, ...Object.values(old.noise ?? {}), old.volume, ...Object.values(old.fx), old.out, old.reverb].forEach((node) => node?.dispose());
     }
     // La tira que se va termina sus notas y sus ecos, y después se desarma
     function retireStrip(old) {
@@ -653,14 +670,12 @@ export async function render(root) {
       if (!strip) return;
       const old = strip.synth;
       strip.synth = createStripSynth(strip, wave);
-      const oldLive = strip.live;
-      strip.live = null;   // el del Biodata se rearma con su próxima nota
-      oldLive?.releaseAll();
-      setTimeout(() => [old, oldLive].forEach((synth) => synth?.dispose()), 5000);
+      if (live) old.releaseAll();   // las del Biodata, sostenidas, no se apagarían solas
+      setTimeout(() => old.dispose(), 5000);
     }
     // Una nota para escuchar el cambio, si la capa no está sonando
     async function trySound() {
-      if ((controller.playing && playing) || seqEl.parentElement?.querySelector(".is-recording")) return;
+      if ((controller.playing && playing && !live) || seqEl.parentElement?.querySelector(".is-recording")) return;
       announceAudio();
       await startAudio();
       if (!seqEl.isConnected) return;
@@ -691,12 +706,12 @@ export async function render(root) {
 
     const toolbar = document.createElement("div");
     toolbar.className = "secuenciador__seq-toolbar";
-    const seqPlayBtn = createIconButton(PLAY_PAUSE_SVG, `Reproducir — ${layer.caption}`);
+    const seqPlayBtn = createIconButton(PLAY_PAUSE_SVG, `Reproducir — ${who}`);
     seqPlayBtn.classList.add("secuenciador__play", "secuenciador__seq-play");
-    const randomBtn = createIconButton(SHUFFLE_SVG, `Aleatorio — ${layer.caption}`);
-    const clearBtn = createIconButton(TRASH_SVG, `Borrar notas — ${layer.caption}`);
+    const randomBtn = createIconButton(SHUFFLE_SVG, `Aleatorio — ${who}`);
+    const clearBtn = createIconButton(TRASH_SVG, `Borrar notas — ${who}`);
 
-    const muteBtn = createIconButton(MUTE_SVG, `Silenciar — ${layer.caption}`);
+    const muteBtn = createIconButton(MUTE_SVG, `Silenciar — ${who}`);
     muteBtn.classList.add("secuenciador__mute");
     function setMuted(next) {
       muted = next;
@@ -715,14 +730,14 @@ export async function render(root) {
     const channelVolumeGroup = document.createElement("div");
     channelVolumeGroup.className = "secuenciador__channel-volume";
     channelVolumeGroup.setAttribute("role", "group");
-    channelVolumeGroup.setAttribute("aria-label", `Volumen — ${layer.caption}`);
+    channelVolumeGroup.setAttribute("aria-label", `Volumen — ${who}`);
     const channelVolumeKnob = createKnob({
       min: 0,
       max: LEVEL_MAX,
       defaultValue: LEVEL_DEFAULT,
-      ariaLabel: `Volumen — ${layer.caption}`,
+      ariaLabel: `Volumen — ${who}`,
       extraClass: "secuenciador__volume-knob--lg",
-      formatTitle: (value) => `Volumen — ${layer.caption}: ${value}/5`,
+      formatTitle: (value) => `Volumen — ${who}: ${value}/5`,
       onChange: (value) => {
         channelLevel = value;
         applyChannel();
@@ -741,7 +756,7 @@ export async function render(root) {
     pageLabel.setAttribute("aria-hidden", "true");   // ya lo dicen las líneas
     // Follow: prendido, la página sigue al play; apagado, la cambia la persona
     let follow = false;
-    const followBtn = createIconButton(FOLLOW_SVG, `Follow: la página sigue al play — ${layer.caption}`);
+    const followBtn = createIconButton(FOLLOW_SVG, `Follow: la página sigue al play — ${who}`);
     followBtn.classList.add("secuenciador__follow");
     followBtn.title = "Follow: la página sigue al play";
     function setFollow(next) {
@@ -750,7 +765,8 @@ export async function render(root) {
     }
     setFollow(false);
     followBtn.addEventListener("click", () => setFollow(!follow));
-    toolbar.append(seqPlayBtn, randomBtn, clearBtn, muteBtn, pageLabel, followBtn, channelVolumeGroup);
+    // El Biodata no tiene notas que tocar ni play: suena mientras está conectado
+    toolbar.append(...(live ? [] : [seqPlayBtn, randomBtn, clearBtn]), muteBtn, ...(live ? [] : [pageLabel, followBtn]), channelVolumeGroup);
     header.append(title, toolbar);
 
     // Barra de largo: los 8 segmentos de la página que se ve, se arrastra
@@ -763,7 +779,7 @@ export async function render(root) {
     lengthTrackRow.setAttribute("aria-orientation", "horizontal");
     lengthTrackRow.setAttribute("aria-valuemin", "1");
     lengthTrackRow.setAttribute("aria-valuemax", String(MAX_STEPS));
-    lengthTrackRow.setAttribute("aria-label", `Longitud de la secuencia — ${layer.caption}`);
+    lengthTrackRow.setAttribute("aria-label", `Longitud de la secuencia — ${who}`);
     const lengthTrackSpacer = document.createElement("div");
     lengthTrackSpacer.className = "secuenciador__row-label";
     const lengthTrack = document.createElement("div");
@@ -784,7 +800,7 @@ export async function render(root) {
     const pagesEl = document.createElement("div");
     pagesEl.className = "secuenciador__pages";
     pagesEl.setAttribute("role", "group");
-    pagesEl.setAttribute("aria-label", `Pasos a la vista — ${layer.caption}`);
+    pagesEl.setAttribute("aria-label", `Pasos a la vista — ${who}`);
     let page = 0;
     const pageBtns = ["1 a 8", "9 a 16"].map((text, i) => {
       const btn = document.createElement("button");
@@ -813,30 +829,33 @@ export async function render(root) {
     seqPanel.className = "secuenciador__seq-panel";
     const pulseField = createPanelSelect({
       label: "Pulse",
-      ariaLabel: `Pulse — ${layer.caption}`,
-      options: PULSE_OPTIONS,
-      defaultValue: "8n",
+      ariaLabel: `Pulse — ${who}`,
+      options: live ? [{ value: "", label: "Libre" }, ...PULSE_OPTIONS] : PULSE_OPTIONS,
+      defaultValue: live ? "" : "8n",
       onChange: (value) => controller.setResolution(value),
     });
     const stepsField = createPanelSelect({
       label: "Steps",
-      ariaLabel: `Steps — ${layer.caption}`,
-      options: Array.from({ length: MAX_STEPS }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
-      defaultValue: String(DEFAULT_STEPS),
+      ariaLabel: `Steps — ${who}`,
+      options: [
+        ...(live ? [{ value: "0", label: "Libre" }] : []),
+        ...Array.from({ length: MAX_STEPS }, (_, i) => ({ value: String(i + 1), label: String(i + 1) })),
+      ],
+      defaultValue: String(live ? 0 : DEFAULT_STEPS),
       onChange: (value) => changeLength(Number(value)),
     });
     const directionField = createPanelSelect({
       label: "Direction",
-      ariaLabel: `Direction — ${layer.caption}`,
+      ariaLabel: `Direction — ${who}`,
       options: DIRECTION_OPTIONS,
       defaultValue: "forward",
       onChange: (value) => controller.setDirection(value),
     });
     const scaleField = createPanelSelect({
       label: "Escala",
-      ariaLabel: `Escala — ${layer.caption}`,
-      options: SCALE_OPTIONS,
-      defaultValue: "pentatonic-major",
+      ariaLabel: `Escala — ${who}`,
+      options: live ? [{ value: "", label: "Como llegan" }, ...SCALE_OPTIONS] : SCALE_OPTIONS,
+      defaultValue: live ? "" : "pentatonic-major",
       onChange: (value) => controller.setScale(value),
     });
     const tuning = document.createElement("div");
@@ -844,7 +863,7 @@ export async function render(root) {
     tuning.append(directionField.el, scaleField.el);
     const swingField = createPanelSelect({
       label: "Swing",
-      ariaLabel: `Swing — ${layer.caption}`,
+      ariaLabel: `Swing — ${who}`,
       options: SWINGS.map((pct) => ({ value: String(pct), label: `${pct}%` })),
       defaultValue: "0",
       onChange: (value) => { swingPercent = Number(value); },
@@ -858,13 +877,13 @@ export async function render(root) {
     const octaveStepper = document.createElement("div");
     octaveStepper.className = "secuenciador__panel-stepper";
     octaveStepper.setAttribute("role", "group");
-    octaveStepper.setAttribute("aria-label", `Octave — ${layer.caption}`);
-    const octaveDownBtn = createIconButton("−", `Bajar octava — ${layer.caption}`);
+    octaveStepper.setAttribute("aria-label", `Octave — ${who}`);
+    const octaveDownBtn = createIconButton("−", `Bajar octava — ${who}`);
     octaveDownBtn.classList.add("secuenciador__panel-stepper-btn");
     const octaveValueEl = document.createElement("span");
     octaveValueEl.className = "secuenciador__panel-stepper-value";
     octaveValueEl.textContent = "0";
-    const octaveUpBtn = createIconButton("+", `Subir octava — ${layer.caption}`);
+    const octaveUpBtn = createIconButton("+", `Subir octava — ${who}`);
     octaveUpBtn.classList.add("secuenciador__panel-stepper-btn");
     octaveStepper.append(octaveDownBtn, octaveValueEl, octaveUpBtn);
     octaveField.append(octaveCaption, octaveStepper);
@@ -873,7 +892,7 @@ export async function render(root) {
     const fxGroup = document.createElement("div");
     fxGroup.className = "secuenciador__fx";
     fxGroup.setAttribute("role", "group");
-    fxGroup.setAttribute("aria-label", `Efectos — ${layer.caption}`);
+    fxGroup.setAttribute("aria-label", `Efectos — ${who}`);
     const fxKnobs = {};
     FX_KEYS.forEach((key) => {
       const label = FX.find((fx) => fx.key === key)?.label ?? "reverb";
@@ -886,7 +905,7 @@ export async function render(root) {
         min: 0,
         max: LEVEL_MAX,
         defaultValue: FX_DEFAULTS[key],
-        ariaLabel: `${label} — ${layer.caption}`,
+        ariaLabel: `${label} — ${who}`,
         extraClass: "secuenciador__volume-knob--lg",
         onChange: (value) => {
           fxLevels[key] = value;
@@ -900,13 +919,13 @@ export async function render(root) {
     const lfoGroup = document.createElement("div");
     lfoGroup.className = "secuenciador__lfo";
     lfoGroup.setAttribute("role", "group");
-    lfoGroup.setAttribute("aria-label", `LFO — ${layer.caption}`);
+    lfoGroup.setAttribute("aria-label", `LFO — ${who}`);
     lfoGroup.innerHTML = `
       <div class="secuenciador__lfo-screen">
         <svg viewBox="0 0 200 60" preserveAspectRatio="none" aria-hidden="true"><path></path></svg>
         <span class="secuenciador__lfo-dot" aria-hidden="true"></span>
         <button class="secuenciador__lfo-map" type="button"></button>
-        <button class="secuenciador__lfo-unmap" type="button" aria-label="Quitar la asignación — ${layer.caption}">×</button>
+        <button class="secuenciador__lfo-unmap" type="button" aria-label="Quitar la asignación — ${who}">×</button>
       </div>`;
     const wavePath = lfoGroup.querySelector("path");
     const waveDot = lfoGroup.querySelector(".secuenciador__lfo-dot");
@@ -923,10 +942,10 @@ export async function render(root) {
 
     // El punto recorre la onda mientras suena
     function moveDot() {
-      const on = controller.playing && playing && Boolean(lfo.target);
+      const on = controller.playing && (playing || live) && Boolean(lfo.target);
       waveDot.hidden = !on;
       if (!controller.playing || !seqEl.isConnected) return;
-      const turns = (transport.ticks / transport.PPQ / LFO_RATES[lfo.rate - 1].beats) % 2;
+      const turns = (beatsAt(Tone.immediate()) / LFO_RATES[lfo.rate - 1].beats) % 2;
       waveDot.style.left = `${turns * 50}%`;
       waveDot.style.top = `${40 + (waveY(turns) / 60) * 48}px`;
       requestAnimationFrame(moveDot);
@@ -941,14 +960,14 @@ export async function render(root) {
       return knob;
     };
     const lfoRate = lfoField("rate", createKnob({
-      min: 1, max: LFO_RATES.length, defaultValue: lfo.rate, ariaLabel: `Rate del LFO — ${layer.caption}`,
+      min: 1, max: LFO_RATES.length, defaultValue: lfo.rate, ariaLabel: `Rate del LFO — ${who}`,
       extraClass: "secuenciador__volume-knob--lg",
       formatValue: (value) => LFO_RATES[value - 1].label,
       formatTitle: (value) => `Rate: ${LFO_RATES[value - 1].title}`,
       onChange: (value) => { lfo.rate = value; drawWave(); },
     }));
     const lfoAmount = lfoField("depth", createKnob({
-      min: 0, max: LEVEL_MAX, defaultValue: lfo.amount, ariaLabel: `Depth del LFO — ${layer.caption}`,
+      min: 0, max: LEVEL_MAX, defaultValue: lfo.amount, ariaLabel: `Depth del LFO — ${who}`,
       extraClass: "secuenciador__volume-knob--lg",
       onChange: (value) => { lfo.amount = value; drawWave(); },
     }));
@@ -1002,12 +1021,16 @@ export async function render(root) {
       } else modKnob()?.clearMod();
     }
 
+    // Por qué negra va. El Biodata suena aunque el secuenciador esté parado:
+    // entonces cuenta con el reloj del audio
+    const beatsAt = (time) => (live && !playing ? (time * tempo) / 60 : transport.getTicksAtTime(time) / transport.PPQ);
+
     // El LFO en este paso: mueve el efecto, y devuelve lo que cambia en las
     // notas (octavas de más y volumen)
     function modulate(time, stepDuration) {
       const result = { octaves: 0, gain: 1 };
       if (!lfo.target || !lfo.amount) return result;
-      const beats = transport.getTicksAtTime(time) / transport.PPQ;
+      const beats = beatsAt(time);
       const swing = lfoWave(wave.base, beats / LFO_RATES[lfo.rate - 1].beats);
 
       if (lfo.target === "octave") {
@@ -1042,7 +1065,7 @@ export async function render(root) {
       if (!same) waveTimer ||= setTimeout(renewSynth, WAVE_DELAY);
     }
     const waveEditor = createWaveEditor({
-      caption: layer.caption,
+      caption: who,
       original: wave.base,
       fixed: Boolean(plant),   // la de la planta se modula, pero no se cambia por otra
       onChange: setWave,
@@ -1076,7 +1099,7 @@ export async function render(root) {
     // El ruido: qué tipo y cuánto. Se escucha al elegirlo o al soltar la perilla
     const noiseField = createPanelSelect({
       label: "Ruido",
-      ariaLabel: `Tipo de ruido — ${layer.caption}`,
+      ariaLabel: `Tipo de ruido — ${who}`,
       options: NOISE_OPTIONS,
       defaultValue: noise.type,
       onChange: (value) => { noise.type = value; applyNoise(); trySound(); },
@@ -1085,7 +1108,7 @@ export async function render(root) {
     noiseAmount.className = "secuenciador__panel-field secuenciador__fx-field";
     noiseAmount.innerHTML = `<span class="secuenciador__panel-label">cantidad</span>`;
     const noiseKnob = createKnob({
-      min: 0, max: LEVEL_MAX, defaultValue: noise.amount, ariaLabel: `Cantidad de ruido — ${layer.caption}`,
+      min: 0, max: LEVEL_MAX, defaultValue: noise.amount, ariaLabel: `Cantidad de ruido — ${who}`,
       extraClass: "secuenciador__volume-knob--lg",
       formatTitle: (value) => `Cantidad de ruido: ${value}/5`,
       onChange: (value) => {
@@ -1109,7 +1132,7 @@ export async function render(root) {
     const foldBtn = document.createElement("button");
     foldBtn.type = "button";
     foldBtn.className = "secuenciador__fold-btn";
-    foldBtn.setAttribute("aria-label", `Controles y efectos — ${layer.caption}`);
+    foldBtn.setAttribute("aria-label", `Controles y efectos — ${who}`);
     foldBtn.innerHTML = CONTROLS_SVG + CHEVRON_RIGHT;
     foldBtn.title = "Controles y efectos";
     const fold = document.createElement("div");
@@ -1122,16 +1145,16 @@ export async function render(root) {
     }
     setOpen(false);
     foldBtn.addEventListener("click", () => setOpen(!fold.classList.contains("is-open")));
-    seqBody.append(seqMain, foldBtn, fold);
+    seqBody.append(...(live ? [] : [seqMain]), foldBtn, fold);
     if (picker) {
       picker.el.hidden = !SHOW_PLANT_PICKER;
       seqEl.append(picker.el);
     }
     seqEl.append(header, seqBody);
-    sequencersEl.appendChild(seqEl);
+    if (!live) sequencersEl.appendChild(seqEl);
 
     let swingPercent = 0;          // 0–60 %: atrasa un pulso de cada dos
-    let sequenceLength = DEFAULT_STEPS;
+    let sequenceLength = live ? 0 : DEFAULT_STEPS;   // 0 = Steps libre (solo el Biodata)
     let octaveShift = 0;
 
     // La onda de un estado guardado: la de la planta es siempre la de su hoja
@@ -1177,6 +1200,7 @@ export async function render(root) {
       if (plant) setPlant(plant, wave);
       else waveEditor.setValue(wave);
       noiseField.select.value = noise.type;
+      paintDepends();
       noiseKnob.setValue(noise.amount);
       lfoRate.setValue(lfo.rate);
       lfoAmount.setValue(lfo.amount);
@@ -1226,26 +1250,12 @@ export async function render(root) {
     }
 
     const controller = {
-      resolution: "8n",
+      resolution: live ? "" : "8n",
       direction: "forward",
-      scale: "pentatonic-major",
+      scale: live ? "" : "pentatonic-major",
       run: null,
       playing: false,
       ensureSynth,
-      // Una nota en vivo (el Biodata): suena mientras no se apague. Usa un
-      // sintetizador aparte, así no se pisa con la secuencia. Devuelve cómo
-      // apagarla
-      playLive(midi, velocity) {
-        ensureSynth();
-        if (waveTimer) renewSynth();
-        strip.live ??= createStripSynth(strip, wave);
-        const synth = strip.live;
-        const pitch = Tone.Frequency(midi, "midi").transpose(octaveShift * 12).toNote();
-        const now = Tone.immediate();   // sin la anticipación de la secuencia: que responda ya
-        synth.triggerAttack(pitch, now, velocity / 127);
-        if (noise.amount) strip.noise?.envelope.triggerAttackRelease("8n", now, velocity / 127);
-        return () => { if (!synth.disposed) synth.triggerRelease(pitch, Tone.immediate()); };
-      },
       syncEcho() {
         [strip, queued?.strip].forEach((target) => { if (target?.fx.eco) target.fx.eco.delayTime.value = (60 / tempo) * 0.75; });
       },
@@ -1354,6 +1364,7 @@ export async function render(root) {
         pulseField.select.value = value;
         if (this.resolution === value) return;
         this.resolution = value;
+        paintDepends();
         if (this.playing) this.restart();
       },
 
@@ -1407,7 +1418,7 @@ export async function render(root) {
       paintPlay() {
         const on = this.playing && playing;
         seqPlayBtn.classList.toggle("is-playing", on);
-        seqPlayBtn.setAttribute("aria-label", `${on ? "Pausar" : "Reproducir"} — ${layer.caption}`);
+        seqPlayBtn.setAttribute("aria-label", `${on ? "Pausar" : "Reproducir"} — ${who}`);
         seqPlayBtn.title = on ? "Pausar" : "Reproducir";
       },
     };
@@ -1527,7 +1538,7 @@ export async function render(root) {
             min: STEP_VOLUME_MIN,
             max: LEVEL_MAX,
             defaultValue: stepVolume[c],
-            ariaLabel: `Volumen paso ${c + 1} — ${layer.caption}`,
+            ariaLabel: `Volumen paso ${c + 1} — ${who}`,
             formatTitle: (value) => `Volumen paso ${c + 1}: ${value}/5`,
             onChange: (value) => { stepVolume[c] = value; },
           });
@@ -1541,7 +1552,7 @@ export async function render(root) {
           toggle.append(led);
           const paintStep = () => {
             toggle.setAttribute("aria-pressed", String(stepOn[c]));
-            toggle.setAttribute("aria-label", `Paso ${c + 1} ${stepOn[c] ? "prendido" : "apagado"} — ${layer.caption}`);
+            toggle.setAttribute("aria-label", `Paso ${c + 1} ${stepOn[c] ? "prendido" : "apagado"} — ${who}`);
             cell.classList.toggle("is-step-off", !stepOn[c]);
             rows.forEach((cells) => cells[c].classList.toggle("is-step-off", !stepOn[c]));
           };
@@ -1558,20 +1569,27 @@ export async function render(root) {
 
     function applyLength(nextLength) {
       const before = sequenceLength;
-      sequenceLength = Math.min(MAX_STEPS, Math.max(1, Math.round(nextLength)));
+      sequenceLength = Math.min(MAX_STEPS, Math.max(live ? 0 : 1, Math.round(nextLength)));
       paintLength();
       if (controller.playing && sequenceLength !== before) controller.restart();
     }
     function paintLength() {
+      stepsField.select.value = String(sequenceLength);
+      if (live) { paintDepends(); return; }
       renderGrid();
       lengthTrackRow.setAttribute("aria-valuenow", String(sequenceLength));
-      lengthTrackRow.title = `Longitud — ${layer.caption}: ${sequenceLength}/${MAX_STEPS}`;
-      stepsField.select.value = String(sequenceLength);
+      lengthTrackRow.title = `Longitud — ${who}: ${sequenceLength}/${MAX_STEPS}`;
+    }
+    // En el Biodata, Steps y Swing necesitan un Pulse, y Direction además Steps
+    function paintDepends() {
+      if (!live) return;
+      stepsField.select.disabled = swingField.select.disabled = !controller.resolution;
+      directionField.select.disabled = !controller.resolution || !sequenceLength;
     }
     // Desde el desplegable o el teclado: además muestra la página del último paso
     function changeLength(nextLength) {
       applyLength(nextLength);
-      showPage(Math.floor((sequenceLength - 1) / PAGE_STEPS));
+      if (!live) showPage(Math.floor((sequenceLength - 1) / PAGE_STEPS));
     }
     applyLength(sequenceLength);
     paintLfo();
@@ -1610,7 +1628,7 @@ export async function render(root) {
 
     // Las notas de cada fila, según la escala y la octava…
     function tuneNotes() {
-      const shifted = buildScale(layer.note, controller.scale).map((n) => Tone.Frequency(n).transpose(octaveShift * 12).toNote());
+      const shifted = buildScale(layer.note, controller.scale || "pentatonic-major").map((n) => Tone.Frequency(n).transpose(octaveShift * 12).toNote());
       notes.splice(0, notes.length, ...shifted);
     }
     // …y sus nombres
@@ -1636,7 +1654,68 @@ export async function render(root) {
     randomBtn.addEventListener("click", () => withUndo("Notas nuevas.", [controller], (s) => s.randomize()));
     clearBtn.addEventListener("click", () => withUndo("Notas borradas.", [controller], (s) => s.clear()));
 
+    if (live) makeLive();
     return controller;
+
+    // La voz del Biodata: en vez de una secuencia, las notas que llegan
+    // (audio/live-notes.js). playing = conectado y sonando con esta voz
+    function makeLive() {
+      const root = Tone.Frequency(layer.note).toMidi();
+      // La nota que llega, llevada a la escala elegida y a la octava
+      const pitchOf = (midi, mod) => {
+        const note = controller.scale ? snapToScale(midi, root, SCALES[controller.scale]) : midi;
+        return Tone.Frequency(note + (octaveShift + mod.octaves) * 12, "midi").toNote();
+      };
+      const gainOf = (velocity, mod) => Math.min(1, (velocity / 127) * mod.gain);
+      const hitNoise = (duration, time, gain) => {
+        if (noise.amount) strip.noise?.envelope.triggerAttackRelease(duration, time, gain);
+      };
+      const engine = createLiveNotes({
+        Clock: Tone.Clock,
+        now: () => Tone.immediate(),   // sin la anticipación de la secuencia: que responda ya
+        startAt: () => Tone.now(),     // el reloj arranca junto con el transporte
+        beatsAt,
+        tempo: () => tempo,
+        settings: () => ({ resolution: controller.resolution, length: sequenceLength, direction: controller.direction, swing: swingPercent }),
+        modulate,
+        attack(midi, time, velocity, mod) {
+          const { synth } = strip;
+          const pitch = pitchOf(midi, mod);
+          synth.triggerAttack(pitch, time, gainOf(velocity, mod));
+          hitNoise("8n", time, gainOf(velocity, mod));
+          return () => { if (!synth.disposed) synth.triggerRelease(pitch, Tone.immediate()); };
+        },
+        hit(midi, duration, time, velocity, mod) {
+          strip.synth.triggerAttackRelease(pitchOf(midi, mod), duration, time, gainOf(velocity, mod));
+          hitNoise(duration, time, gainOf(velocity, mod));
+        },
+      });
+      const { syncEcho } = controller;
+      Object.assign(controller, {
+        el: seqEl,
+        note(midi, velocity) {
+          ensureSynth();
+          if (waveTimer) renewSynth();
+          return engine.note(midi, velocity);
+        },
+        play() {
+          if (this.playing) return;
+          ensureSynth();
+          this.playing = true;
+          engine.start();
+          requestAnimationFrame(moveDot);
+        },
+        stop() {
+          engine.stop();
+          strip?.synth.releaseAll();
+        },
+        restart() { if (this.playing) engine.restart(); },
+        syncEcho() {
+          syncEcho();
+          engine.retime();
+        },
+      });
+    }
   }
 
   // El play de una capa: la suma o la saca; en pausa, arranca solo esa
@@ -1675,7 +1754,7 @@ export async function render(root) {
     biodata?.dispose();
     setPlaying(false, { stop: true });
     Tone.getContext().lookAhead = LOOK_AHEAD;
-    sequencers.forEach((s) => {
+    [...sequencers, ...voices].forEach((s) => {
       s.pause();
       s.disposeSynth();
     });
@@ -1699,11 +1778,22 @@ export async function render(root) {
   $("[data-save-scene]").append(pieza.saveBtn);
   pieza.paint();
   ambient.restore();
+  // Las voces del Biodata: arrancan como su capa (planta y onda), sin grilla
+  voices = SEQUENCER_LAYERS.map((layer) => createSequencer({ ...layer, live: true }));
+  voices.forEach((voice, i) => {
+    const original = liveDefaults(originals[i]);
+    voice.setState(original);
+    const saved = data.biodata?.voices?.[i];
+    if (saved) voice.setState(cleanLive(saved, original, plantNames));
+  });
+  const savedVoice = [0, 1, 2].includes(data.biodata?.voice) ? data.biodata.voice : 0;
+  liveOriginal = JSON.stringify({ voice: 0, voices: originals.map(liveDefaults) });
   biodata = createBiodata({
-    layers: SEQUENCER_LAYERS.map(({ caption }) => caption),
+    names: SEQUENCER_LAYERS.map(({ caption }) => caption),
+    voices,
+    voice: savedVoice,
     async start() { announceAudio(); await startAudio(); },
     resume() { Tone.getContext().resume(); },
-    play: (i, midi, velocity) => sequencers[i].playLive(midi, velocity),
   });
   $("[data-biodata]").append(biodata.el);
 
@@ -1741,7 +1831,7 @@ export async function render(root) {
     tempoEl.setAttribute("aria-valuenow", String(tempo));
     tempoEl.setAttribute("aria-valuetext", `${tempo} bpm`);
     transport.bpm.value = tempo;
-    sequencers.forEach((s) => s.syncEcho());
+    [...sequencers, ...voices].forEach((s) => s.syncEcho());
     pieza?.paint();
   }
   let dragStartY = null;
