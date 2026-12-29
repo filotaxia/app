@@ -50,6 +50,8 @@ const PATHS = {
   "wave-triangle": `<path d="m2 12 5-7 10 14 5-7"/>`,
   "wind": `<path d="M12.8 19.6A2 2 0 1 0 14 16H2"/><path d="M17.5 8a2.5 2.5 0 1 1 2 4H2"/><path d="M9.8 4.4A2 2 0 1 1 11 8H2"/>`,
   "x": `<path d="M18 6 6 18"/><path d="m6 6 12 12"/>`,
+  "contrast": `<circle cx="12" cy="12" r="9"/><path d="M12 3a9 9 0 0 1 0 18z" fill="currentColor"/>`,
+  "log-out": `<path d="m16 17 5-5-5-5"/><path d="M21 12H9"/><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/>`,
 };
 
 export function icon(name, className = "") {

@@ -17,10 +17,10 @@
 // Arriba, como en el Manifiesto, una línea por pantalla (llenas hasta la
 // actual): tocar una va a esa pantalla, así se puede volver a la anterior.
 //
-// Sale en CADA escaneo: el QR (views/qr) conecta el terrario y abre
-// #/bienvenida/<id>; al cerrarla o seguir sin cuenta se va a Mi terrario (a
-// la vuelta de Google, también). Sale además al abrir el sitio sin escanear
-// (views/inicio), sin id: ahí se va a Mi terrario o, si todavía no tiene, a
+// Sale UNA sola vez (store/onboarding.js): en el primer escaneo, donde el QR
+// (views/qr) conecta el terrario y abre #/bienvenida/<id>, o al abrir el sitio
+// sin escanear (views/inicio), sin id. Al cerrarla o seguir sin cuenta se va a
+// Mi terrario (a la vuelta de Google, también) o, si todavía no tiene, a
 // Conectar. Abierta desde Ajustes, vuelve a Ajustes. Con el id de un terrario
 // que no es el propio (escrito a mano) se va a su ficha, sin conectarlo.
 //
@@ -43,6 +43,7 @@ import { STORY_PHONE, LAYER_PHONE, MASAOKA_PHONE, storyPhone, bindStory, playPho
 import { get, set } from "../../store/store.js";
 import { startGoogleSignIn } from "../../store/auth.js";
 import { myTerrarioId } from "../../store/my-terrario.js";
+import { markOnboardingSeen } from "../../store/onboarding.js";
 import { toast } from "../../components/toast/toast.js";
 import { getTerrario, welcomeArtOf, codeOf } from "../../content/terrarios.js";
 
@@ -327,12 +328,16 @@ export async function render(root, { params, from }) {
 
   function leave(event) {
     event?.preventDefault();
+    markOnboardingSeen();
     location.replace(exitHref);
     if (scanned) toast(`${codeOf(terrario)} es tu terrario`);
   }
   root.querySelectorAll("[data-leave]").forEach((link) => link.addEventListener("click", leave));
 
-  root.querySelector("[data-google]").addEventListener("click", () => startGoogleSignIn(exitHref));
+  root.querySelector("[data-google]").addEventListener("click", async () => {
+    await markOnboardingSeen();   // Google recarga la página
+    await startGoogleSignIn(exitHref);
+  });
 
   // --- El botón: apagado mientras se aprieta, como en la referencia ---
 

@@ -5,8 +5,8 @@
 // Router por hash. Las rutas de la app:
 //   #/inicio                 splash
 //   #/bienvenida/:id?        onboarding: 5 pantallas y la bienvenida con "Continuar
-//                            con Google"; sale en cada escaneo (views/qr) y al
-//                            abrir el sitio sin escanear; se cierra a Mi terrario
+//                            con Google"; sale una sola vez: en el primer escaneo
+//                            (views/qr) o al abrir el sitio; se cierra a Mi terrario
 //   #/mi-terrario            el terrario propio y sus cuidados
 //   #/mi-terrario/cuidados   riego, la guía general y las preguntas frecuentes
 //   #/escanear               escaneo del QR ("Conectar" en Mi terrario o el QR chico

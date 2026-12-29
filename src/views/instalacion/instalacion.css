@@ -19,7 +19,7 @@
     cursor: pointer;
 }
 
-.instalacion__volver {
+.instalacion__salir {
     position: fixed;
     top: calc(env(safe-area-inset-top) + var(--spacing-md));
     left: var(--spacing-md);
@@ -28,65 +28,245 @@
     place-items: center;
     width: var(--size-tap);
     height: var(--size-tap);
-    border-radius: 0;
     background: var(--color-bg);
     color: var(--color-text);
 }
 
-.instalacion__volver svg {
-    width: 20px;
-    height: 20px;
+.instalacion__salir svg {
+    width: 22px;
+    height: 22px;
 }
 
-/* La ventana de un terrario: la hoja de la app, pero al centro también en el
-   celular y sin la manija */
-.sheet.instalacion__modal {
-    width: calc(100% - 2 * var(--gutter));
-    max-width: 360px;
-    margin: auto;
-    border-radius: 0;
+/* La barra de la sala: salir y un botón por terrario, con el mismo estilo
+   que la de la app (layout/bottom-nav): píldora de vidrio negro, igual en los
+   dos temas, y el de enfrente en blanco. Si no entran, se desliza */
+.instalacion__indice {
+    position: fixed;
+    bottom: max(var(--spacing-sm), env(safe-area-inset-bottom));
+    left: 50%;
+    z-index: 1;
+    translate: -50% 0;
+    display: flex;
+    gap: var(--spacing-2xs);
+    width: max-content;
+    max-width: calc(100% - 2 * var(--spacing-md));
+    overflow-x: auto;
+    scrollbar-width: none;
+    padding: var(--spacing-xs);
+    border: 1px solid color-mix(in srgb, var(--color-white) 18%, transparent);
+    border-radius: 9999px;
+    background: color-mix(in srgb, #000 55%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(220%);
+    backdrop-filter: blur(20px) saturate(220%);
 }
 
-.sheet.instalacion__modal::before {
-    display: none;
-}
-
-@starting-style {
-    .sheet.instalacion__modal[open] {
-        transform: translateY(24px);
+/* Sin desenfoque (o "reducir transparencia"): fondo sólido, como la barra */
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .instalacion__indice {
+        background: #000;
     }
 }
 
-.instalacion__modal .sheet__inner {
-    padding: var(--spacing-md) var(--spacing-xl) var(--spacing-xl);
+@media (prefers-reduced-transparency: reduce) {
+    .instalacion__indice {
+        background: #000;
+    }
 }
 
-.instalacion__modal .sheet__body {
-    align-items: center;
-    gap: var(--gap-md);
-    text-align: center;
+.instalacion__indice button,
+.instalacion__indice-icono {
+    flex: none;
+    min-width: var(--size-tap);
+    height: var(--size-tap);
+    padding: 0 var(--spacing-md);
+    border: none;
+    border-radius: 9999px;       /* la excepción a los botones cuadrados, como la barra */
+    background: transparent;
+    color: var(--color-white);
+    font: inherit;
+    font-size: var(--font-sm-size);
+    cursor: pointer;
+    transition: color var(--transition-fast), background-color var(--transition-fast), transform var(--transition-fast);
 }
 
-.instalacion__modal-foto {
-    display: block;
+.instalacion__indice .instalacion__indice-icono {
+    display: grid;
+    place-items: center;
+    padding: 0;
+}
+
+.instalacion__indice-icono svg {
+    width: var(--icon-md);
+    height: var(--icon-md);
+}
+
+/* La rayita que separa salir de los terrarios, como en la barra */
+.instalacion__indice-sep {
+    flex: none;
+    align-self: center;
+    width: 1px;
+    height: 20px;
+    margin: 0 var(--spacing-2xs);
+    background: var(--color-white);
+    opacity: 0.3;
+}
+
+.instalacion__indice button[aria-current] {
+    background: var(--color-white);
+    color: var(--color-black);
+}
+
+@media (hover: hover) {
+    .instalacion__indice button:not([aria-current]):hover,
+    .instalacion__indice-icono:hover {
+        background: color-mix(in srgb, var(--color-white) 15%, transparent);
+    }
+}
+
+.instalacion__indice button:active,
+.instalacion__indice-icono:active {
+    transform: scale(0.92);
+}
+
+/* El globo del QR: flota arriba del terrario de enfrente, como el de la barra
+   de la app (.bottom-nav__tip). `left` lo pone instalacion.js */
+.instalacion__globo {
+    position: fixed;
+    /* la píldora: su margen + el botón + su relleno y borde */
+    bottom: calc(max(var(--spacing-sm), env(safe-area-inset-bottom)) + var(--size-tap) + 2 * var(--spacing-xs) + 2px + var(--spacing-sm));
+    z-index: 1;
+    display: grid;
+    place-items: center;
+    width: 64px;
+    height: var(--size-tap);
+    padding: 0;
+    border: 1px solid color-mix(in srgb, var(--color-white) 18%, transparent);
+    border-radius: 9999px;
+    background: color-mix(in srgb, #000 55%, transparent);
+    -webkit-backdrop-filter: blur(20px) saturate(220%);
+    backdrop-filter: blur(20px) saturate(220%);
+    color: var(--color-white);
+    cursor: pointer;
+    opacity: 0;
+    visibility: hidden;
+    translate: -50% 6px;
+    transition: opacity 0.2s var(--ease-out), translate 0.2s var(--ease-out), visibility 0.2s;
+}
+
+.instalacion__globo.is-on {
+    opacity: 1;
+    visibility: visible;
+    translate: -50% 0;
+}
+
+.instalacion__globo svg {
+    width: var(--icon-md);
+    height: var(--icon-md);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+    .instalacion__globo {
+        background: #000;
+    }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+    .instalacion__globo {
+        background: #000;
+    }
+}
+
+/* La ficha de un terrario sobre la sala desenfocada. El <dialog> ocupa toda
+   la pantalla y es él el que desenfoca */
+.instalacion__qr {
     width: 100%;
-    aspect-ratio: 4 / 3;
-    max-height: 30dvh;           /* en un celular bajo, todo entra sin scroll */
-    object-fit: cover;
+    max-width: 100%;
+    height: 100dvh;
+    max-height: 100dvh;
+    margin: 0;
+    padding: 0;
+    border: none;
+    outline: none;
+    background: var(--color-backdrop);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    transition: opacity 0.25s var(--ease-out);
 }
 
-.instalacion__modal-qr {
-    display: block;
-    height: 22dvh;
-    max-height: 160px;
-    aspect-ratio: 1;
+.instalacion__qr[open] {
+    display: grid;
+    place-content: center;
+    justify-items: center;
 }
 
-.instalacion__modal-texto {
+@starting-style {
+    .instalacion__qr[open] {
+        opacity: 0;
+    }
+}
+
+.instalacion__qr::backdrop {
+    background: transparent;
+}
+
+html:has(.instalacion__qr[open]) {
+    overflow: hidden;
+}
+
+/* El ancho también depende del alto, para que entre entera en pantallas bajas */
+.instalacion__ficha {
+    display: grid;
+    gap: var(--gap-md);
+    width: calc(100vw - 2 * var(--gutter));
+    max-width: min(400px, 76dvh);
+    padding: var(--spacing-xl);
+    background: var(--color-bg);
+    color: var(--color-text);
+}
+
+.instalacion__ficha-cabecera {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--gap-md);
+}
+
+.instalacion__ficha-texto {
     color: var(--color-text-muted);
     font-size: var(--font-sm-size);
     line-height: var(--font-sm-line);
-    text-wrap: balance;
+}
+
+.instalacion__ficha-nombre {
+    font-size: 32px;
+    line-height: 36px;
+}
+
+/* La caja mide lo mismo que el canvas: el logo se centra sobre ella */
+.instalacion__qr-caja {
+    position: relative;
+}
+
+.instalacion__qr-canvas {
+    display: block;
+    width: 100%;
+    aspect-ratio: 884 / 900;
+    cursor: grab;
+    touch-action: none;
+}
+
+.voxel-qr__logo {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    pointer-events: none;        /* el toque es del canvas */
+}
+
+.instalacion__qr-plano {
+    display: block;
+    width: 100%;
+    aspect-ratio: 1;
 }
 
 /* Sin la sala 3D: las fotos en columna */

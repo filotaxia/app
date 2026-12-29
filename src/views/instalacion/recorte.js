@@ -6,6 +6,8 @@
 // Las fotos tienen todas el mismo encuadre (cuadradas, fondo claro): se
 // sigue el contorno del vidrio y, adentro, lo que es igual al fondo queda
 // casi transparente (es vidrio: se ve la pared a través) y el resto opaco.
+// El filo claro que rodea a piedras y plantas (mezcla con el fondo de la
+// foto) se saca: sobre la sala de noche se veía como un borde blanco.
 
 // El contorno de cada pecera, en px de una foto de 800×800:
 // [borde arriba, borde izq, borde der, lo más ancho: izq, der y altura,
@@ -28,6 +30,33 @@ const CONTORNOS_QR = {
 };
 // El cuadrado del QR en esas fotos, en px de una foto de 800×800
 const QR = { x: 365, y: 550, lado: 62 };
+
+const VIDRIO = 0.14;                // cuánto se ve el vidrio vacío
+
+const cargar = (src) => new Promise((resolve, reject) => {
+  const img = new Image();
+  img.crossOrigin = "anonymous";    // las fotos subidas al panel vienen de Supabase
+  img.onload = () => resolve(img);
+  img.onerror = () => reject(new Error(`No se pudo cargar ${src}`));
+  img.src = src;
+});
+
+// Cada valor pasa a ser el menor (o el mayor) de los que tiene a `r` px:
+// primero por filas y después por columnas
+function filtrar(valores, ancho, alto, r, elegir) {
+  const pasada = (desde, largo, paso, lineas, salto) => {
+    const salida = new Float32Array(desde.length);
+    for (let l = 0; l < lineas; l++) {
+      for (let k = 0; k < largo; k++) {
+        let v = desde[l * salto + k * paso];
+        for (let d = Math.max(0, k - r); d <= Math.min(largo - 1, k + r); d++) v = elegir(v, desde[l * salto + d * paso]);
+        salida[l * salto + k * paso] = v;
+      }
+    }
+    return salida;
+  };
+  return pasada(pasada(valores, ancho, 1, alto, ancho), alto, ancho, ancho, 1);
+}
 
 // → canvas con la pecera sola, ajustado a su contorno
 export async function recortar(id, foto, conQr = false) {
@@ -58,22 +87,48 @@ export async function recortar(id, foto, conQr = false) {
   ctx.clip();
   ctx.drawImage(img, 0, 0, 800, 800);
 
-  // El color del fondo se toma de una esquina de la foto
-  const muestra = document.createElement("canvas").getContext("2d");
-  muestra.drawImage(img, 0, 0, 800, 800, 0, 0, 40, 40);
-  const [fr, fg, fb] = muestra.getImageData(1, 1, 1, 1).data;
-  const luzFondo = (fr + fg + fb) / 3;
+  // El fondo cambia de arriba a abajo: se lee en cada fila, a los dos costados
+  const fondo = document.createElement("canvas").getContext("2d", { willReadFrequently: true });
+  fondo.canvas.width = fondo.canvas.height = 800;
+  fondo.drawImage(img, 0, 0, 800, 800);
+  const costados = fondo.getImageData(0, 0, 800, 800).data;
+  const colorEn = (x, y) => [0, 1, 2].map((c) => costados[(y * 800 + x) * 4 + c]);
 
-  const datos = ctx.getImageData(0, 0, lienzo.width, lienzo.height);
+  const { width: ancho, height: alto } = lienzo;
+  const datos = ctx.getImageData(0, 0, ancho, alto);
   const px = datos.data;
-  for (let i = 0; i < px.length; i += 4) {
-    if (!px[i + 3]) continue;
-    const luz = (px[i] + px[i + 1] + px[i + 2]) / 3;
-    const oscuro = luzFondo - luz - 7;                   // más oscuro que el fondo
-    const calido = px[i] - px[i + 2] - (fr - fb) - 10;   // menos azulado: piedra, tierra
-    const brillo = luz - luzFondo - 6;                   // reflejos del vidrio
-    const contenido = Math.min(1, Math.max(0, oscuro / 28, calido / 22, brillo / 20));
-    px[i + 3] *= VIDRIO + (1 - VIDRIO) * contenido;
+  const solido = new Float32Array(ancho * alto);     // piedra, tierra, planta
+  const reflejo = new Float32Array(ancho * alto);    // brillos del vidrio
+  const claro = new Uint8Array(ancho * alto);        // parecido al fondo o más claro
+  for (let j = 0; j < alto; j++) {
+    const y = Math.min(799, Math.max(0, Math.round(arriba - 8 + j / escala)));
+    const a = colorEn(12, y), b = colorEn(787, y);
+    for (let k = 0; k < ancho; k++) {
+      const n = j * ancho + k, i = n * 4;
+      if (!px[i + 3]) continue;
+      const t = (izq + k / escala) / 800;
+      const [fr, fg, fb] = a.map((v, c) => v + (b[c] - v) * t);
+      const luzFondo = (fr + fg + fb) / 3;
+      const luz = (px[i] + px[i + 1] + px[i + 2]) / 3;
+      const oscuro = luzFondo - luz - 7;                   // más oscuro que el fondo
+      const calido = px[i] - px[i + 2] - (fr - fb) - 10;   // menos azulado: piedra, tierra
+      solido[n] = Math.min(1, Math.max(0, oscuro / 28, calido / 22));
+      reflejo[n] = Math.min(1, Math.max(0, (luz - luzFondo - 12) / 26));
+      claro[n] = luz > luzFondo - 100 ? 1 : 0;
+    }
+  }
+
+  // El filo: lo claro que toca el vidrio vacío pasa a ser vidrio. Lo oscuro
+  // (puntas de las plantas, líneas del vidrio) queda como está
+  const r = Math.round(2 * escala);
+  const adentro = filtrar(solido, ancho, alto, r, Math.min);
+  const cerca = filtrar(solido, ancho, alto, r + 1, Math.max);
+  for (let n = 0; n < solido.length; n++) {
+    const contenido = Math.max(
+      claro[n] ? adentro[n] : solido[n],
+      cerca[n] > 0.5 ? 0 : reflejo[n],       // un brillo pegado a algo es halo
+    );
+    px[n * 4 + 3] *= VIDRIO + (1 - VIDRIO) * contenido;
   }
   ctx.putImageData(datos, 0, 0);
 

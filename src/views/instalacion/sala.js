@@ -11,16 +11,44 @@
 //     se calculan una sola vez, porque nada se mueve)
 //   · el reflejo del piso es una copia de todo, dada vuelta, debajo de un piso
 //     apenas transparente
+//   · de noche se apaga todo lo pintado y la luz ambiente, y queda cada foco
+//     sobre su pecera, con su haz (ambiente)
 
 import { recortar } from "./recorte.js";
 
 const ALTO = 3.4;
 const PECERA = 0.66;      // ancho de cada pecera
+// Cuánta luz queda de noche (en color lineal: 0.009 se ve como un 9%)
+const PENUMBRA = 0.009;   // lo pintado: paredes, techo, zócalos, cuadros
+const PISO_NOCHE = 0.11;  // la madera bajo los focos
+const PISO_PAREJO = 0.035; // y lo poco que se ve fuera de ellos
+// El foco de cada escultura: cuánto abre y a qué altura apunta. De noche se
+// cierra sobre la pecera
+const FOCO_DIA = { angulo: 0.52, penumbra: 0.75, mira: 0.8 };
+const FOCO_NOCHE = { angulo: 0.27, penumbra: 0.65, mira: 1.25 };
 
 // Los colores de la sala (son parte de la escena, no de la interfaz: no
 // cambian con el tema)
 const PARED = "#b9b1a7", TECHO = "#bfb8ad", ZOCALO = 0xe9e5dd, BLOQUE = 0xf6f5f2,
-  RIEL = 0xe9e6df, LUZ = 0xffeeda;
+  RIEL = 0xe9e6df, LUZ = 0xffeeda, FONDO = 0x8d8479, FONDO_NOCHE = 0x070606;
+
+// El haz de un foco: un cono suave, más denso al centro y junto a la lámpara
+const HAZ_VERTICE = `
+  varying vec2 vUv; varying vec3 vNormal2; varying vec3 vVista;
+  void main() {
+    vUv = uv;
+    vec4 p = modelViewMatrix * vec4(position, 1.0);
+    vNormal2 = normalMatrix * normal;
+    vVista = -p.xyz;
+    gl_Position = projectionMatrix * p;
+  }`;
+const HAZ_FRAGMENTO = `
+  uniform float fuerza;
+  varying vec2 vUv; varying vec3 vNormal2; varying vec3 vVista;
+  void main() {
+    float centro = pow(abs(dot(normalize(vNormal2), normalize(vVista))), 2.5);
+    gl_FragColor = vec4(vec3(1.0, 0.9, 0.74), centro * smoothstep(0.0, 1.0, vUv.y) * fuerza);
+  }`;
 
 // Las esculturas, copiadas de la instalación. Cada bloque:
 // [ancho, alto, profundo, x, y de su base, esquina rota]
@@ -233,6 +261,8 @@ export function armarSala({ THREE, renderer, scene, terrarios, cuadros, alCargar
   const piso = plano(medio * 2, fondo, new THREE.MeshStandardMaterial({
     map: textura(vetas, vueltas), roughness: 0.34, transparent: true, opacity: 0.79,
   }), 0, 0, centroZ, -Math.PI / 2);
+  piso.material.emissive.set(0x000000);
+  piso.material.emissiveMap = piso.material.map;
   piso.receiveShadow = true;
   piso.renderOrder = -2;
 
@@ -248,7 +278,8 @@ export function armarSala({ THREE, renderer, scene, terrarios, cuadros, alCargar
   contraPared(fondo, medio - 0.35, centroZ, -Math.PI / 2);
 
   // ---- Luces: ambiente tenue y un foco por escultura ----
-  scene.add(new THREE.HemisphereLight(0xfff4e4, 0x8d745a, 1.35));
+  const cielo = new THREE.HemisphereLight(0xfff4e4, 0x8d745a, 1.35);
+  scene.add(cielo);
   const relleno = new THREE.DirectionalLight(0xdfe6ff, 0.35);   // un toque frío, del otro lado
   relleno.position.set(-3, 3, 4);
   scene.add(relleno);
@@ -256,6 +287,13 @@ export function armarSala({ THREE, renderer, scene, terrarios, cuadros, alCargar
   const riel = pintado({ color: RIEL });
   const carcasa = new THREE.MeshStandardMaterial({ color: 0xe4e1da, roughness: 0.55 });
   const lente = pintado({ color: 0xfff3dc });
+  lente.userData.propio = true;            // la lámpara no se apaga de noche
+  const focos = [];
+  const haces = [];
+  const haz = new THREE.ShaderMaterial({
+    uniforms: { fuerza: { value: 0 } }, vertexShader: HAZ_VERTICE, fragmentShader: HAZ_FRAGMENTO,
+    transparent: true, depthWrite: false, side: THREE.DoubleSide, blending: THREE.AdditiveBlending,
+  });
   const resplandor = new THREE.SpriteMaterial({
     map: textura(lienzo(128, 128, (c) => ovalo(c, 64, 64, 64, 64, "255,228,184", 1))),
     blending: THREE.AdditiveBlending, depthWrite: false, opacity: 0.28, toneMapped: false,
@@ -284,10 +322,10 @@ export function armarSala({ THREE, renderer, scene, terrarios, cuadros, alCargar
     // El foco cuelga del lado desde donde se mira (la primera, desde afuera)
     const haciaAfuera = donde.clone().normalize().multiplyScalar(i === 0 ? 1.15 : -1.15);
     const desde = donde.clone().add(haciaAfuera).setY(ALTO - 0.24);
-    const hacia = donde.clone().setY(0.8);
+    const hacia = donde.clone().setY(FOCO_DIA.mira);
     lata(desde, hacia);
 
-    const spot = new THREE.SpotLight(LUZ, 17, 9, 0.52, 0.75, 1.7);
+    const spot = new THREE.SpotLight(LUZ, 17, 9, FOCO_DIA.angulo, FOCO_DIA.penumbra, 1.7);
     spot.position.copy(desde);
     spot.target.position.copy(hacia);
     spot.castShadow = i < 8;
@@ -297,6 +335,16 @@ export function armarSala({ THREE, renderer, scene, terrarios, cuadros, alCargar
     spot.shadow.radius = 5;
     spot.shadow.bias = -0.0004;
     scene.add(spot, spot.target);
+    focos.push(spot);
+
+    // El haz va de la lámpara a la pecera
+    const punta = donde.clone().setY(FOCO_NOCHE.mira - 0.15);
+    const largo = desde.distanceTo(punta);
+    const cono = malla(new THREE.CylinderGeometry(0.045, 0.34, largo, 32, 1, true), haz);
+    cono.position.copy(desde).add(punta).multiplyScalar(0.5);
+    cono.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), desde.clone().sub(punta).normalize());
+    cono.visible = false;
+    haces.push(cono);
   }
   // Focos apagados hacia el fondo, como en la sala real
   lata(new THREE.Vector3(-ronda * 0.9, ALTO - 0.24, 0), new THREE.Vector3(-medio, 1.4, -1.6));
@@ -354,6 +402,41 @@ export function armarSala({ THREE, renderer, scene, terrarios, cuadros, alCargar
   // ---- Esculturas y peceras ----
   const peceras = [];
   const reflejos = [];
+
+  // ---- Día o noche: 0 es de día, 1 de noche (lo del medio es el fundido) ----
+  let noche = 0;
+  const mezcla = (dia, deNoche) => new THREE.Color(dia).lerp(new THREE.Color(deNoche), noche);
+  const tonoPeceras = () => {             // bajo su foco siguen iluminadas; el reflejo, apenas
+    for (const mesh of peceras) if (mesh.material.map) mesh.material.color.copy(mezcla(0xfff6ea, 0xfff0d6));
+    for (const mesh of reflejos) if (mesh.material.map) mesh.material.color.copy(mezcla(0xbcae9c, 0x2a251e));
+  };
+  function ambiente(valor) {
+    noche = valor;
+    scene.background = mezcla(FONDO, FONDO_NOCHE);
+    cielo.intensity = 1.35 - 1.29 * noche;
+    relleno.intensity = 0.35 * (1 - noche);
+    const entre = (campo) => FOCO_DIA[campo] + (FOCO_NOCHE[campo] - FOCO_DIA[campo]) * noche;
+    for (const foco of focos) {
+      foco.intensity = 17 + 13 * noche;
+      foco.angle = entre("angulo");
+      foco.penumbra = entre("penumbra");
+      foco.target.position.y = entre("mira");
+      // La sombra ya calculada sigue abarcando lo mismo aunque el foco se cierre
+      foco.shadow.focus = FOCO_DIA.angulo / foco.angle;
+    }
+    resplandor.opacity = 0.28 + 0.45 * noche;
+    haz.uniforms.fuerza.value = 0.26 * noche;
+    for (const cono of haces) cono.visible = noche > 0;
+    // Lo pintado no recibe luces: se apaga bajando su color
+    scene.traverse(({ material }) => {
+      if (!material?.isMeshBasicMaterial || material.userData.propio) return;
+      material.userData.dia ??= material.color.clone();
+      material.color.copy(material.userData.dia).multiplyScalar(1 - (1 - PENUMBRA) * noche);
+    });
+    piso.material.color.setScalar(1 - (1 - PISO_NOCHE) * noche);
+    piso.material.emissive.setScalar(PISO_PAREJO * noche);
+    tonoPeceras();
+  }
   // Para la sombra de la pecera: una esfera que no se ve, solo tapa la luz
   const invisible = new THREE.MeshBasicMaterial({ colorWrite: false, depthWrite: false });
   let terminado = false;
@@ -388,7 +471,11 @@ export function armarSala({ THREE, renderer, scene, terrarios, cuadros, alCargar
       donde.x, tope + PECERA * 0.36, donde.z);
     tapa.castShadow = true;
 
-    const vacia = () => pintado({ transparent: true, depthWrite: false, opacity: 0 });
+    const vacia = () => {
+      const material = pintado({ transparent: true, depthWrite: false, opacity: 0 });
+      material.userData.propio = true;     // su tono lo pone tonoPeceras
+      return material;
+    };
     const pecera = malla(new THREE.PlaneGeometry(1, 1), vacia(), donde.x, tope + PECERA * 0.4, donde.z);
     const espejo = malla(new THREE.PlaneGeometry(1, 1), vacia(), donde.x, -pecera.position.y, donde.z);
     espejo.renderOrder = -3;          // se dibuja antes que el piso: queda debajo
@@ -403,20 +490,20 @@ export function armarSala({ THREE, renderer, scene, terrarios, cuadros, alCargar
         mesh.geometry.dispose();
         mesh.geometry = new THREE.PlaneGeometry(PECERA, alto);
         mesh.material.map = map;
-        mesh.material.color.set(mesh === pecera ? 0xfff6ea : 0xbcae9c);   // la luz cálida de la sala
         mesh.material.opacity = 1;
         mesh.material.needsUpdate = true;
       }
       pecera.position.y = tope + alto / 2 - 0.004;
       espejo.position.y = -pecera.position.y;
       espejo.scale.y = -1;
+      tonoPeceras();                       // la luz cálida de la sala
       alCargar();
     });
   });
   Promise.all(pendientes).catch((error) => console.warn("[instalacion] foto", error));
 
   return {
-    peceras, reflejos, angulo, ronda, frente, pecera: PECERA,
+    peceras, reflejos, angulo, ronda, frente, ambiente, pecera: PECERA,
     soltar() {
       terminado = true;
       scene.traverse((objeto) => {

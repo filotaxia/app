@@ -8,10 +8,10 @@
 // #/t/k7f2q9 y esta vista busca de qué terrario es ese código
 // (store/catalog.js: si no lo conoce, le pregunta de nuevo a Supabase).
 // - Si lo encuentra: lo conecta (connectScanned: pasa a ser Mi terrario) y
-//   abre la Bienvenida (el onboarding, en cada escaneo), que al cerrarse
-//   lleva a Mi terrario. Se conecta acá, y no al cerrar, para que una recarga
-//   en el medio no lo pierda. replace(): esta pantalla no queda en el
-//   historial, así "volver" no reconecta.
+//   va derecho a Mi terrario. Solo la primera vez, antes pasa por la
+//   Bienvenida (store/onboarding.js). Se conecta acá, y no al cerrarla, para
+//   que una recarga en el medio no lo pierda. replace(): esta pantalla no
+//   queda en el historial, así "volver" no reconecta.
 // - Si Supabase dice que no existe: "No encontramos este terrario", con salida a Conectar.
 // - Si no se pudo preguntar (sin red): "Sin conexión" y "Reintentar". Un QR
 //   válido nunca tiene que parecer muerto por falta de internet.
@@ -19,6 +19,9 @@
 
 import { findByQr, CatalogOfflineError } from "../../store/catalog.js";
 import { connectScanned } from "../../store/collection.js";
+import { onboardingSeen } from "../../store/onboarding.js";
+import { codeOf } from "../../content/terrarios.js";
+import { toast } from "../../components/toast/toast.js";
 
 export const title = "Conectando";
 export const nav = false;
@@ -38,8 +41,10 @@ export async function render(root, { params }) {
   }
 
   if (terrario) {
+    const seen = await onboardingSeen();   // antes de conectar: conectar ya cuenta
     await connectScanned(terrario.id);
-    location.replace(`#/bienvenida/${terrario.id}`);
+    location.replace(seen ? "#/mi-terrario" : `#/bienvenida/${terrario.id}`);
+    if (seen) toast(`${codeOf(terrario)} es tu terrario`);
     return;
   }
 

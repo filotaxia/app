@@ -10,7 +10,9 @@
 //   0 → 0.96     se visita cada escultura, frenando en cada una: la primera de
 //                frente y las demás desde el centro de la ronda, girando
 //   resto        queda frente a la última, entera
-// Solo se dibuja cuando algo cambia (scroll, toque o tamaño).
+// Los botones de abajo no recorren el camino: la cámara viaja directo de donde
+// está al terrario elegido (irA).
+// Solo se dibuja cuando algo cambia (scroll, viaje, luz, toque o tamaño).
 
 import { armarSala } from "./sala.js";
 
@@ -19,13 +21,17 @@ const GSAP_URL = "https://cdn.jsdelivr.net/npm/gsap@3.12.5/+esm";
 const TRIGGER_URL = "https://cdn.jsdelivr.net/npm/gsap@3.12.5/ScrollTrigger/+esm";
 
 const CAMINO = 0.96;
+// Parte de cada tramo en la que la cámara se queda quieta frente al terrario
+// (la mitad al llegar y la mitad antes de irse)
+const PAUSA = 0.45;
 
 const OJOS = 1.5;
-const MIRA_Y = 0.95;      // altura que se mira: la mitad de una escultura
+const MIRA_Y = 1.15;      // altura que se mira: cerca de la pecera
 const FOV = 52;           // apertura vertical en apaisado
 const MIN_TAN_H = 0.37;   // lo mínimo que se ve a lo ancho (celular en vertical)
+const VIAJE = 1.6;        // segundos de un viaje directo
 
-export async function crearEscena({ recorrido, escenario, canvas, terrarios, cuadros, largo, alElegir }) {
+export async function crearEscena({ recorrido, escenario, canvas, terrarios, cuadros, largo, noche, alElegir, alFrenar }) {
   const [THREE, { gsap }, { ScrollTrigger }] = await Promise.all([
     import(THREE_URL), import(GSAP_URL), import(TRIGGER_URL),
   ]);
@@ -55,7 +61,7 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
 
   function armarCamino(tanV, tanH) {
     // Distancia para ver una escultura entera, y para la vista general
-    const cerca = Math.max(1.05 / tanV, 0.75 / tanH);
+    const cerca = Math.max(0.85 / tanV, 0.5 / tanH);
     const lejos = Math.max((RONDA + 0.5) / tanH, RONDA + 3.6);
     // Desde arriba, para que la del frente no tape a la del fondo
     paradas = [{ pos: new THREE.Vector3(0, 2.8, Math.min(lejos, FRENTE - 0.5)), rumbo: Math.PI, miraY: 0.6 }];
@@ -64,7 +70,7 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
       // La primera se mira desde la entrada (apenas de costado, para no ver la
       // del fondo justo detrás del vidrio); las demás, desde adentro
       const radio = i === 0 ? RONDA + cerca : RONDA - cerca;
-      const costado = i === 0 ? -0.55 : 0;
+      const costado = i === 0 ? -0.4 : 0;
       const pos = new THREE.Vector3(Math.sin(angulo(i)) * radio + costado, OJOS, Math.cos(angulo(i)) * radio);
       paradas.push({
         pos,
@@ -85,12 +91,8 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
   }
 
   const actual = { pos: new THREE.Vector3(), mira: new THREE.Vector3() };
-  function poseDelAvance(p) {
-    const tramo = Math.min(1, p / CAMINO) * n;
-    const k = Math.min(Math.floor(tramo), n - 1);
-    const f = suave(tramo - k);
-    const a = paradas[k], b = paradas[k + 1];
-    tramos[k].getPoint(f, actual.pos);
+  // Hacia dónde mira, a mitad de camino (f) entre dos vistas
+  function mirar(a, b, f) {
     // El giro va por el camino más corto
     const giro = Math.atan2(Math.sin(b.rumbo - a.rumbo), Math.cos(b.rumbo - a.rumbo));
     const rumbo = a.rumbo + giro * f;
@@ -99,14 +101,73 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
       actual.pos.x + Math.sin(rumbo) * lejos,
       a.miraY + (b.miraY - a.miraY) * f,
       actual.pos.z + Math.cos(rumbo) * lejos);
+  }
+
+  function poseDelAvance(p) {
+    const tramo = Math.min(1, p / CAMINO) * n;
+    const k = Math.min(Math.floor(tramo), n - 1);
+    const salida = k === 0 ? 0 : PAUSA / 2;   // de la vista general se sale enseguida
+    const f = suave(gsap.utils.clamp(0, 1, (tramo - k - salida) / (1 - PAUSA / 2 - salida)));
+    // Frente a qué terrario está quieta (-1: en camino)
+    actual.parado = f > 0.97 ? k : f < 0.03 && k > 0 ? k - 1 : -1;
+    tramos[k].getPoint(f, actual.pos);
+    mirar(paradas[k], paradas[k + 1], f);
     return actual;
+  }
+
+  // ---- Viaje directo a un terrario ----
+  let vuelo = null;       // { i, curva, desde, hasta, t, tween }
+
+  function poseDelVuelo() {
+    vuelo.curva.getPoint(vuelo.t, actual.pos);
+    mirar(vuelo.desde, vuelo.hasta, vuelo.t);
+    actual.parado = -1;
+    return actual;
+  }
+
+  function irA(i) {
+    const hasta = paradas[i + 1];
+    const dx = actual.mira.x - actual.pos.x, dz = actual.mira.z - actual.pos.z;
+    const desde = { pos: actual.pos.clone(), rumbo: Math.atan2(dx, dz), lejos: Math.hypot(dx, dz), miraY: actual.mira.y };
+    const puntos = [desde.pos, hasta.pos];
+    // Entre la ronda y afuera se pasa por un hueco, no a través de una escultura
+    const fuera = (v) => Math.hypot(v.x, v.z) > RONDA;
+    if (fuera(desde.pos) !== fuera(hasta.pos)) {
+      const adentro = fuera(desde.pos) ? hasta.pos : desde.pos;
+      const hueco = (adentro.x < 0 ? 1 : -1) * angulo(1) / 2;
+      puntos.splice(1, 0, new THREE.Vector3(Math.sin(hueco) * RONDA, OJOS, Math.cos(hueco) * RONDA));
+    }
+    vuelo?.tween.kill();
+    vuelo = { i, desde, hasta, t: 0, curva: new THREE.CatmullRomCurve3(puntos, false, "centripetal") };
+    vuelo.tween = gsap.to(vuelo, {
+      t: 1, duration: VIAJE, ease: "power2.inOut",
+      onUpdate: dibujar,
+      onComplete: () => { vuelo = null; dibujar(); },
+    });
+    // El scroll ya queda en ese terrario: desde ahí se sigue recorriendo
+    window.scrollTo({ top: ((i + 1) / n) * CAMINO * largo, behavior: "instant" });
+  }
+
+  // Si la persona se pone a recorrer durante un viaje, manda el scroll
+  function cortar() {
+    if (!vuelo) return;
+    vuelo.tween.kill();
+    vuelo = null;
+    dibujar();
   }
 
   // ---- Dibujar ----
   const estado = { avance: 0 };
+  let avisado = "-1,-1";
 
   function dibujar() {
-    const { pos, mira } = poseDelAvance(estado.avance);
+    const { pos, mira, parado } = vuelo ? poseDelVuelo() : poseDelAvance(estado.avance);
+    // En un viaje queda marcado el destino, aunque todavía no haya llegado
+    const marcado = vuelo ? vuelo.i : parado;
+    if (avisado !== `${parado},${marcado}`) {
+      avisado = `${parado},${marcado}`;
+      alFrenar(parado, marcado);
+    }
     camera.position.copy(pos);
     camera.lookAt(mira);
     // Las peceras (y su reflejo) giran para quedar de frente a la cámara
@@ -148,6 +209,8 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
   canvas.addEventListener("pointerdown", alApoyar);
   canvas.addEventListener("click", alTocar);
   canvas.addEventListener("keydown", alTeclear);
+  canvas.addEventListener("touchstart", cortar, { passive: true });
+  window.addEventListener("wheel", cortar, { passive: true });
 
   // ---- Tamaño: la sala llena la pantalla, sea cual sea su forma ----
   function medir() {
@@ -180,8 +243,18 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
   const observador = new ResizeObserver(medir);
   observador.observe(escenario);
 
+  // ---- Día o noche ----
+  const luz = { noche: noche ? 1 : 0 };
+  const encender = () => { sala.ambiente(luz.noche); dibujar(); };
+  encender();
+  const ponerNoche = (si) => gsap.to(luz, { noche: si ? 1 : 0, duration: 0.7, overwrite: true, onUpdate: encender });
+
   // ---- Al salir: soltar todo ----
-  return () => {
+  const soltar = () => {
+    vuelo?.tween.kill();
+    gsap.killTweensOf(luz);
+    window.removeEventListener("wheel", cortar);
+    canvas.removeEventListener("touchstart", cortar);
     animacion.scrollTrigger.kill();
     animacion.kill();
     observador.disconnect();
@@ -192,4 +265,6 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
     renderer.dispose();
     renderer.forceContextLoss();
   };
+
+  return { irA, ponerNoche, soltar };
 }
