@@ -282,9 +282,11 @@ function bindCatalog(root, plantas) {
 //   compare(key)       → el HTML, con la hoja `key` ("puntiaguda"…)
 //   bindCompare(root)  → la arranca; devuelve la función que la apaga
 //
-// La línea es siempre recta: está justo donde está el dedo y la capa de la
-// hoja se corta en ese x. Arrastrar despacio la deja donde se suelta; un
-// tirón con envión la lleva hasta el borde. La línea es el propio grip (un
+// Solo se arrastra agarrando la perilla del centro: en el resto de la caja el
+// dedo sigue haciendo scroll de la página.
+// La línea es siempre recta: sigue al dedo y la capa de la hoja se corta en
+// ese x. Arrastrar despacio la deja donde se suelta; un tirón con envión la
+// lleva hasta el borde. La línea es el propio grip (un
 // div, no un SVG), así puede ser de vidrio como la perilla.
 const SHAPES = Object.keys(LEAVES);
 
@@ -303,7 +305,7 @@ function compare(key) {
         <span class="cmp__tag" data-cmp-tag="before"><span class="cmp__caption">hoja</span> ${escapeHTML(label)}</span>
       </div>
       <span class="cmp__grip" data-cmp-grip>
-        <span class="cmp__knob">
+        <span class="cmp__knob" data-cmp-knob>
           <svg width="16" height="10" viewBox="0 0 16 10" aria-hidden="true">
             <path d="M5 1 1 5l4 4M11 1l4 4-4 4" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" />
           </svg>
@@ -317,6 +319,7 @@ function bindCompare(root) {
   const box = root.querySelector("[data-cmp]");
   const before = box.querySelector("[data-cmp-before]");
   const grip = box.querySelector("[data-cmp-grip]");
+  const knob = box.querySelector("[data-cmp-knob]");
   const tagBefore = box.querySelector('[data-cmp-tag="before"]');
   const tagAfter = box.querySelector('[data-cmp-tag="after"]');
   const still = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -332,10 +335,13 @@ function bindCompare(root) {
     const x = (cur * W).toFixed(2);
     before.style.clipPath = `inset(0 ${W - x}px 0 0)`;
     grip.style.left = `${x}px`;
+    // En los bordes la perilla no se sale de la caja: es lo único que se agarra
+    const r = knob.offsetWidth / 2;
+    knob.style.marginLeft = `${(clamp(cur * W, r, W - r) - cur * W).toFixed(2)}px`;
     box.setAttribute("aria-valuenow", String(Math.round(cur * 100)));
   }
 
-  // Desliza la línea hasta target (al tocar, con las flechas o con un tirón)
+  // Desliza la línea hasta target (con las flechas o con un tirón)
   function loop() {
     if (raf) return;
     let prev = performance.now();
@@ -355,7 +361,7 @@ function bindCompare(root) {
   }
 
   const glide = (to) => { target = to; loop(); };
-  // Bajo el dedo: la línea va justo donde está el dedo
+  // Mientras se arrastra, sin animación
   const place = (v) => {
     target = null;
     cancelAnimationFrame(raf);
@@ -369,11 +375,13 @@ function bindCompare(root) {
   };
 
   const onDown = (event) => {
+    if (!knob.contains(event.target)) return;
     box.setPointerCapture?.(event.pointerId);
     const v = at(event.clientX);
-    drag = { v: 0, t: performance.now(), last: v };
+    place(cur);   // frena un deslizamiento en curso
+    // offset: la distancia entre el dedo y la línea, para que no salte al agarrarla
+    drag = { v: 0, t: performance.now(), last: v, offset: cur - v };
     box.toggleAttribute("data-held", true);
-    glide(v);
   };
   const onMove = (event) => {
     if (!drag) return;
@@ -382,7 +390,7 @@ function bindCompare(root) {
     drag.v = (v - drag.last) / Math.max(1, now - drag.t);
     drag.t = now;
     drag.last = v;
-    place(v);
+    place(clamp(v + drag.offset, 0, 1));
   };
   const onUp = (event) => {
     const d = drag;

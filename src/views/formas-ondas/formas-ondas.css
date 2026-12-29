@@ -159,7 +159,8 @@
 /* --- Arte y música experimental --- el bloque negro de la página
    Manifiesto de filotaxia.com (manifiesto__cta-mesh), copiado con las
    medidas de la web en el celular (allá 1rem = 20px), pero más bajo (55vh;
-   allá 85vh): 10px de margen a los bordes de la pantalla, textos 16/22 sin tracking. El
+   allá 85vh): con los mismos márgenes laterales que el resto de la página, textos 16/22
+   sin tracking. El
    título, en cambio, del mismo tamaño que los otros títulos de la app
    (--font-xl). Con su mismo fondo animado (components/ocean-particles):
    siempre negro, no sigue al tema. Arriba el título y el botón;
@@ -169,7 +170,7 @@
     overflow: hidden;
     display: flex;
     height: 55vh;
-    margin: var(--spacing-4xl) calc(10px - var(--gutter)) 0;
+    margin: var(--spacing-4xl) 0 0;
     padding: 20px 15px;
     background: var(--color-black);
     color: var(--color-white);
@@ -337,8 +338,6 @@
     aspect-ratio: 4 / 5;
     overflow: hidden;
     border: 1px solid color-mix(in srgb, var(--color-feature-text) 15%, transparent);
-    touch-action: pan-y;
-    cursor: ew-resize;
     user-select: none;
     -webkit-user-select: none;
 }
@@ -444,6 +443,19 @@
     /* flechas blancas: sobre el fondo oscuro, el gris de la ficha no se lee */
     color: var(--color-feature-text);
     transition: scale 220ms var(--ease-out);
+    /* Lo único que se puede agarrar (el grip no recibe toques): acá el dedo
+       arrastra la línea; en el resto de la caja hace scroll */
+    pointer-events: auto;
+    touch-action: none;
+    cursor: ew-resize;
+}
+
+/* Zona de toque un poco más grande que el círculo (56px) */
+.cmp__knob::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
 }
 
 /* Sin desenfoque (navegadores viejos o "reducir transparencia"): sólido */

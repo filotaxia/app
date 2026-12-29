@@ -253,8 +253,6 @@
     overflow: hidden;
     border-radius: var(--radius-sm);
     background: var(--color-art-shade);   /* mientras cargan las fotos */
-    touch-action: pan-y;
-    cursor: ew-resize;
     user-select: none;
     -webkit-user-select: none;
 }
@@ -313,6 +311,19 @@
     backdrop-filter: blur(12px) saturate(180%);
     color: var(--color-text-muted);
     transition: scale 220ms var(--ease-out);
+    /* Lo único que se puede agarrar (el grip no recibe toques): acá el dedo
+       arrastra la línea; en el resto de la foto hace scroll */
+    pointer-events: auto;
+    touch-action: none;
+    cursor: ew-resize;
+}
+
+/* Zona de toque un poco más grande que el círculo (56px) */
+.photo-cmp__knob::after {
+    content: "";
+    position: absolute;
+    inset: -8px;
+    border-radius: 50%;
 }
 
 /* Sin desenfoque (navegadores viejos o "reducir transparencia"): blanco sólido */

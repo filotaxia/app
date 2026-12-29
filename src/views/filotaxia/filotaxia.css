@@ -31,17 +31,17 @@
     letter-spacing: var(--font-xl-tracking);
 }
 
-/* --- "Filotaxia" (antes "Tu recorrido"): un solo cuadro de punta a punta
-   (como .leafwave en Formas), con el título arriba y, debajo, la animación
-   de los 3 pasos. El fondo y el color salen de acá; el connect-loop de
-   adentro pierde los suyos para no duplicar el cuadro. */
+/* --- "Filotaxia" (antes "Tu recorrido"): un solo cuadro, con los mismos
+   márgenes laterales que el resto de la página. El título arriba y, debajo,
+   la animación de los 3 pasos. El fondo y el color salen de acá; el
+   connect-loop de adentro pierde los suyos para no duplicar el cuadro. */
 .journey {
     display: flex;
     flex-direction: column;
     align-items: center;
     text-align: center;
     gap: var(--gap-xl);
-    margin: var(--spacing-xl) calc(var(--gutter) * -1) calc(var(--gap-xl) * -1);
+    margin: var(--spacing-xl) 0 calc(var(--gap-xl) * -1);
     padding: var(--spacing-3xl) var(--spacing-2xl);
     background: var(--color-inverse-surface);
     color: var(--color-inverse-text);

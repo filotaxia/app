@@ -311,7 +311,7 @@
     display: flex;
     flex: none;
     align-self: flex-end;
-    margin: -22px -13px 0 auto;
+    margin: -22px -12px 0 auto;   /* no más que --gutter: se saldría de la pantalla */
 }
 
 .secuenciador__plant-arrows .secuenciador__icon-btn {
