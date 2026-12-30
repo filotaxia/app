@@ -9,6 +9,9 @@
 // mute. Con dos Biodata conectados, cada uno tiene su voz y su panel. Leer el
 // cable es audio/midi-input.js.
 //
+// Son dos tarjetas: `setup` (pestaña Biodata: conectar y "Suena como") y `el`
+// (el bloque de Capas, con el panel de la voz; solo mientras está conectado).
+//
 // host: { names: ["planta", …], voices: [{ el, play(), pause(), note(midi, velocity) → apagar }],
 //         chosen: la voz de cada Biodata al abrir, start(), resume(), onChange() }
 // onChange(): se conectó, se desconectó o cambió una voz (lo mira el mixer)
@@ -20,27 +23,36 @@ import { createPanelSelect } from "./secuenciador-controles.js";
 
 const TEXT = {
   unsupported: "Este navegador no puede leer MIDI. En iPhone, abrí esta página con la app MIDIWeb Browser; en Android o en la compu, con Chrome.",
-  idle: "Conectalo por cable y el teléfono hace de sintetizador.",
+  idle: "Por cable, el teléfono hace de sintetizador del Biodata.",
   empty: "No encuentro el Biodata. Revisá el cable y el adaptador.",
   denied: "No se pudo leer el MIDI. Aceptá el permiso y volvé a intentar.",
 };
 
 export function createBiodata(host) {
   const supported = midiSupported();
-  const el = document.createElement("section");
-  el.className = "biodata";
-  el.setAttribute("aria-label", "Biodata");
-  el.innerHTML = `
-    <div class="biodata__head">
-      <h2 class="biodata__title">Biodata</h2>
-      <span class="biodata__note" aria-hidden="true" hidden></span>
-    </div>
-    <p class="biodata__status" role="status">${supported ? TEXT.idle : TEXT.unsupported}</p>
-    <div class="biodata__controls"></div>
-  `;
-  const status = el.querySelector(".biodata__status");
-  const headNote = el.querySelector(".biodata__note");
-  const controls = el.querySelector(".biodata__controls");
+  // Una tarjeta con el título y la última nota que llegó
+  function createCard(label) {
+    const card = document.createElement("section");
+    card.className = "biodata";
+    card.setAttribute("aria-label", label);
+    card.innerHTML = `
+      <div class="biodata__head">
+        <h2 class="biodata__title">Biodata</h2>
+        <span class="biodata__note" aria-hidden="true" hidden></span>
+      </div>
+      <div class="biodata__controls"></div>`;
+    return { card, note: card.querySelector(".biodata__note"), controls: card.querySelector(".biodata__controls") };
+  }
+
+  const block = createCard("Biodata");                 // en Capas
+  const config = createCard("Conexión del Biodata");   // en su pestaña
+  const headNotes = [block.note, config.note];
+
+  const status = document.createElement("p");
+  status.className = "biodata__status";
+  status.setAttribute("role", "status");
+  status.textContent = supported ? TEXT.idle : TEXT.unsupported;
+  config.card.insertBefore(status, config.controls);
 
   let close = null;       // deja de escuchar; null = desconectado
   let connecting = false;
@@ -54,7 +66,7 @@ export function createBiodata(host) {
     return close && taken.length ? taken : [0];
   };
 
-  // Un bloque por Biodata: con qué voz suena y el panel de esa voz
+  // Por Biodata: con qué voz suena (en la pestaña) y el panel de esa voz (en Capas)
   const slots = devices.map((_, slot) => {
     const box = document.createElement("div");
     box.className = "biodata__slot";
@@ -75,9 +87,10 @@ export function createBiodata(host) {
     });
     voice.el.classList.add("biodata__voice");
     const panel = document.createElement("div");
-    box.append(voice.el, panel);
+    box.append(panel);
     return {
-      box, panel, select: voice.select,
+      box, panel, voice: voice.el, select: voice.select,
+      caption: voice.el.querySelector(".secuenciador__panel-label"),
       head: box.querySelector(".biodata__slot-head"),
       title: box.querySelector(".biodata__slot-title"),
       note: box.querySelector(".biodata__note"),
@@ -88,7 +101,13 @@ export function createBiodata(host) {
   button.type = "button";
   button.className = "btn btn--primary btn--block";
   button.addEventListener("click", () => (close ? stop() : start()));
-  if (supported) controls.append(...slots.map(({ box }) => box), button);
+  const where = document.createElement("p");
+  where.className = "biodata__status";
+  where.textContent = "Al conectarlo, su sonido se ajusta en el bloque Biodata de Capas.";
+  if (supported) {
+    block.controls.append(...slots.map(({ box }) => box));
+    config.controls.append(...slots.map(({ voice }) => voice), button, where);
+  }
 
   // Suenan las voces de los lugares que se ven; las demás, en pausa
   function update() {
@@ -103,17 +122,21 @@ export function createBiodata(host) {
     const two = shown.length > 1;
     button.textContent = close ? "Desconectar" : "Conectar Biodata";
     button.className = `btn ${close ? "btn--ghost" : "btn--primary"} btn--block`;
+    block.card.hidden = !close;   // en Capas aparece recién al activarlo
     host.voices.forEach(({ el: panel }, i) => { panel.hidden = !shown.some((slot) => chosen[slot] === i); });
     slots.forEach((slot, i) => {
+      slot.voice.hidden = !used().includes(i);
+      slot.caption.textContent = two ? `Biodata ${i + 1} suena como` : "Suena como";
+      slot.select.value = String(chosen[i]);
       slot.box.hidden = !shown.includes(i);
       if (slot.box.hidden) return;
       slot.head.hidden = !two;
       slot.title.textContent = `Biodata ${i + 1} · ${devices[i]}`;
-      slot.select.value = String(chosen[i]);
       const panel = host.voices[chosen[i]].el;
       if (panel.parentElement !== slot.panel) slot.panel.replaceChildren(panel);
     });
-    if (!close || two) headNote.hidden = true;
+    if (!close) headNotes.forEach((note) => { note.hidden = true; });
+    else if (two) block.note.hidden = true;   // cada uno muestra la suya
     host.onChange();
   }
 
@@ -146,9 +169,11 @@ export function createBiodata(host) {
       if (disposed) return;
       close = listenMidi(access, {
         onNote(midi, velocity, slot) {
-          const noteEl = used().length > 1 ? slots[slot].note : headNote;
-          noteEl.textContent = noteName(midi);
-          noteEl.hidden = false;
+          const notes = used().length > 1 ? [slots[slot].note, config.note] : headNotes;
+          notes.forEach((noteEl) => {
+            noteEl.textContent = noteName(midi);
+            noteEl.hidden = false;
+          });
           return host.voices[chosen[slot]].note(midi, velocity);
         },
         onDevices(names, bySlot) {
@@ -181,7 +206,8 @@ export function createBiodata(host) {
   paint();
 
   return {
-    el,
+    el: block.card,
+    setup: config.card,
     stop,
     chosen: () => [...chosen],
     used,

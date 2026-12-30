@@ -27,8 +27,8 @@
 
 const STEPS = [
   ["(Paso01)", "El QR de su base"],
-  ["(Paso02)", "Conectalo con la cámara"],
-  ["(Paso03)", "Escuchá su pieza"],
+  ["(Paso02)", "Conexión con la cámara"],
+  ["(Paso03)", "Su pieza sonora"],
 ];
 
 export function connectLoop({ inverse = false } = {}) {

@@ -56,16 +56,17 @@ export function createInstrument(Tone, instrument, oscillator) {
   return synth;
 }
 
-// Cómo entra y cómo se apaga cada nota (segundos). Con 0.02 y 0.8 cada
-// instrumento queda como viene: MetalSynth es un golpe (su caída es el decay)
-// y el piano ya trae su propio ataque
-export function shapeEnvelope(synth, instrument, { attack, release }) {
+// La envolvente ADSR de cada nota (utils/sequencer.js → envTimes). Con los
+// valores de arranque cada instrumento queda como viene. MetalSynth es un golpe
+// (su largo es el release) y el piano ya trae su ataque: ninguno de los dos usa
+// decay ni sustain
+export function shapeEnvelope(synth, instrument, { attack, decay, sustain, release }) {
   if (instrument === "piano") {
     synth.attack = Math.max(0, attack - ENVELOPE.attack);
     synth.release = release * 1.25;
   } else if (instrument === "metal") {
     synth.set({ envelope: { attack: Math.max(0.001, attack - 0.019), decay: release / 2, release: release / 4 } });
-  } else synth.set({ envelope: { attack, release } });
+  } else synth.set({ envelope: { attack, decay, sustain, release } });
 }
 
 // El piano es el Sampler del ejemplo, con sus mismas grabaciones (Salamander

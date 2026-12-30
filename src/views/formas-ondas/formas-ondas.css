@@ -193,6 +193,7 @@
     line-height: var(--font-xl-line);
     letter-spacing: var(--font-xl-tracking);
     color: var(--color-white);
+    text-wrap: balance;
 }
 
 /* "Explorar": el botón terciario de la web (texto, flecha a la

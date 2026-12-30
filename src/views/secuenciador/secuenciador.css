@@ -162,8 +162,7 @@
 }
 
 /* En el celular, como en la web: solo los íconos */
-.secuenciador__global-random span,
-.secuenciador__master-volume-label {
+.secuenciador__global-random span {
     display: none;
 }
 
@@ -171,12 +170,6 @@
     display: flex;
     align-items: center;
     gap: 10px;
-}
-
-.secuenciador__master-volume-label {
-    font-size: 14px;
-    letter-spacing: 0.02em;
-    color: var(--color-text);
 }
 
 
@@ -214,8 +207,8 @@
     background-color: var(--color-bg);
 }
 
-/* General: arriba el transporte (.secuenciador__deck, pegado bajo las
-   pestañas en las cuatro) y, en Capas, abajo lo de las tres capas. Se ven como
+/* Master: arriba el transporte (.secuenciador__deck, pegado bajo las
+   pestañas en las cinco) y, en Capas, abajo lo de las tres capas. Se ven como
    una sola tarjeta */
 .secuenciador__deck {
     position: sticky;
@@ -370,6 +363,38 @@
 .secuenciador__seq-title-caption,
 .secuenciador__seq-wave {
     flex: none;
+}
+
+/* La flecha para abrir y cerrar el bloque, a la izquierda del título (que
+   también se puede tocar). 44px para el dedo, sin agrandar la fila */
+.secuenciador__seq-title {
+    cursor: pointer;
+}
+
+.secuenciador__collapse {
+    flex: none;
+    align-self: center;
+    width: var(--size-tap);
+    height: var(--size-tap);
+    margin: -11px -10px -11px -14px;
+}
+
+.secuenciador__collapse svg {
+    transition: transform var(--transition-fast);
+}
+
+.secuenciador__collapse[aria-expanded="true"] svg {
+    transform: rotate(90deg);
+}
+
+/* Cerrado: queda solo el encabezado */
+.secuenciador__seq.is-collapsed > :not(.secuenciador__seq-header),
+.secuenciador__seq.is-collapsed .secuenciador__when-open {
+    display: none;
+}
+
+.secuenciador__seq.is-collapsed .secuenciador__seq-header {
+    padding-bottom: var(--spacing-md);
 }
 
 /* ‹ › para cambiar de planta, a la derecha de todo. 44px para tocarlas, que
@@ -668,7 +693,7 @@
 }
 
 /* Direction y Escala, a lo ancho como Ruido: en cada capa y, para las tres a
-   la vez, en la tarjeta General */
+   la vez, en la tarjeta Master */
 .secuenciador__tuning {
     display: flex;
     gap: 12px;
@@ -1514,7 +1539,9 @@
     border-top: 1px solid var(--color-line);
 }
 
+.biodata[hidden],
 .biodata__controls:empty,
+.biodata__voice[hidden],
 .biodata__slot[hidden],
 .biodata__slot-head[hidden],
 .biodata .secuenciador__seq[hidden] {
@@ -1590,10 +1617,10 @@
 
 /* Los envíos: de a dos, A B / C D */
 .mixer__sends {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    grid-template-rows: repeat(var(--send-rows, 1), var(--size-tap));
-    align-self: stretch;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-xs);
 }
 
 .mixer__send {
@@ -1608,13 +1635,7 @@
     color: var(--color-text-muted);
 }
 
-.mixer__knob--send {
-    width: 26px;
-    height: 26px;
-}
-
-/* Las perillas de envío y de paneo: un arco de 270° y la aguja.
-   --at, --from y --to van de 0 a 1 (secuenciador-mixer.js) */
+.mixer__knob--send,
 .mixer__knob--pan {
     width: 40px;
     height: 40px;
@@ -1641,11 +1662,6 @@
         transparent 0);
     -webkit-mask: radial-gradient(circle, transparent 60%, #000 63%);
     mask: radial-gradient(circle, transparent 60%, #000 63%);
-}
-
-.mixer__knob--send .mixer__knob-pointer {
-    top: 4px;
-    height: calc(50% - 4px);
 }
 
 .mixer__knob-pointer {
@@ -1971,6 +1987,75 @@
     margin-inline: calc(-1 * var(--spacing-md) - 1px);
 }
 
+/* Cada columna: sus escenas y, abajo, el pad que las graba */
+.pads__column,
+.pads__clips {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-2xs);
+    min-width: 0;
+}
+
+.pads__column[hidden],
+.pads__clips:empty {
+    display: none;
+}
+
+.pads__clip,
+.pads__slot {
+    height: var(--size-tap);
+    border: 1px solid var(--color-line);
+}
+
+.pads__slot {
+    border-style: dashed;
+    opacity: 0.5;
+}
+
+.pads__clip {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 0;
+    border-radius: 0;
+    background: color-mix(in srgb, var(--color-text) 14%, transparent);
+    color: var(--color-text);
+    cursor: pointer;
+}
+
+.pads__clip svg {
+    width: 14px;
+    height: 14px;
+}
+
+/* La última tocada: la que borra "Borrar escena" */
+.pads__clip.is-selected {
+    border-color: var(--color-text);
+}
+
+.pads__clip.is-playing {
+    border-color: var(--color-text);
+    background: var(--color-text);
+    color: var(--color-bg);
+}
+
+.pads__clip.is-queued {
+    animation: secuenciador-blink 0.4s ease-in-out infinite alternate;
+}
+
+/* Por dónde va el loop: --at de 0 a 1 (secuenciador-pads.js) */
+.pads__progress {
+    position: absolute;
+    bottom: 2px;
+    left: 2px;
+    right: 2px;
+    height: 2px;
+    background: currentColor;
+    transform: scaleX(var(--at, 0));
+    transform-origin: left;
+}
+
 .pads__pad {
     display: flex;
     flex-direction: column;
@@ -1981,17 +2066,11 @@
     padding: var(--spacing-sm) var(--spacing-2xs);
     border: 1px solid var(--color-line);
     border-radius: 0;
-    background: radial-gradient(circle,
-        color-mix(in srgb, var(--color-text) 26%, var(--color-bg)),
-        color-mix(in srgb, var(--color-text) 9%, var(--color-bg)) 75%);
+    background: var(--color-bg);
     color: var(--color-text);
     font: inherit;
     cursor: pointer;
     touch-action: manipulation;
-}
-
-.pads__pad[hidden] {
-    display: none;
 }
 
 .pads__pad:active:not(:disabled) {
@@ -2016,14 +2095,6 @@
     border-radius: 50%;
 }
 
-.pads__pad:not(.is-empty):not(.is-recording) .pads__mark {
-    border-width: 6px 0 6px 10px;
-    border-color: transparent transparent transparent currentColor;
-    border-radius: 0;
-    width: 0;
-    height: 0;
-}
-
 .pads__pad.is-recording .pads__mark {
     background: currentColor;
     animation: secuenciador-blink 0.4s ease-in-out infinite alternate;
@@ -2046,11 +2117,6 @@
     background: currentColor;
 }
 
-.pads__pad.is-empty {
-    border-style: dashed;
-    background: var(--color-bg);
-}
-
 .pads__pad.is-missing {
     color: var(--color-text-muted);
 }
@@ -2058,12 +2124,6 @@
 .pads__pad.is-recording {
     border-color: var(--color-text);
     background: var(--color-bg);
-}
-
-.pads__pad.is-sounding {
-    border-color: var(--color-text);
-    background: var(--color-text);
-    color: var(--color-bg);
 }
 
 .pads__tool {
@@ -2079,12 +2139,6 @@
 }
 
 /* Armado: el próximo pad que se toca se borra */
-.pads__tool[aria-pressed="true"] {
-    border-color: var(--color-text);
-    background: var(--color-text);
-    color: var(--color-bg);
-}
-
 .pads button:disabled {
     opacity: 0.35;
     cursor: default;
@@ -2385,10 +2439,9 @@ RESPONSIVE
 }
 
 /* Pantallas grandes: los efectos a la derecha de Octave, los textos de
-   Aleatorio / Borrar / Master a la vista, y cuatro escenas por fila */
+   Aleatorio y Borrar con su nombre, y cuatro escenas por fila */
 @media (min-width: 768px) {
-    .secuenciador__global-random span,
-    .secuenciador__master-volume-label {
+    .secuenciador__global-random span {
         display: inline;
     }
 

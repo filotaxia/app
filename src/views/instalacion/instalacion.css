@@ -176,6 +176,29 @@
     }
 }
 
+/* La mano que enseña a deslizar (gesto.js): chica y al centro. La sombra
+   oscura es para que la línea blanca se lea también sobre el bloque */
+.instalacion__gesto {
+    position: fixed;
+    left: 50%;
+    translate: -50% 0;
+    /* arriba del globo del QR */
+    bottom: calc(max(var(--spacing-sm), env(safe-area-inset-bottom)) + 2 * var(--size-tap) + 2 * var(--spacing-xs) + var(--spacing-2xl));
+    z-index: 1;
+    width: 80px;
+    height: 80px;
+    pointer-events: none;        /* el dedo pasa de largo: hay que poder deslizar */
+    filter: drop-shadow(0 0 2px var(--color-black)) drop-shadow(0 0 6px color-mix(in srgb, var(--color-black) 75%, transparent));
+    opacity: 0;
+    visibility: hidden;
+    transition: opacity 0.25s var(--ease-out), visibility 0.25s;
+}
+
+.instalacion__gesto.is-on {
+    opacity: 1;
+    visibility: visible;
+}
+
 /* La ficha de un terrario sobre la sala desenfocada. El <dialog> ocupa toda
    la pantalla y es él el que desenfoca */
 .instalacion__qr {
@@ -267,6 +290,42 @@ html:has(.instalacion__qr[open]) {
     display: block;
     width: 100%;
     aspect-ratio: 1;
+}
+
+/* La ventana de entrada (intro.js): la misma ficha, con el texto, la línea
+   de carga y "Empezar". No se puede scrollear la sala por detrás */
+.instalacion__intro {
+    touch-action: none;
+}
+
+.instalacion__intro .instalacion__ficha {
+    max-width: 400px;
+    max-height: calc(100dvh - 2 * var(--spacing-md));
+    overflow-y: auto;
+    touch-action: pan-y;
+}
+
+.instalacion__intro-texto {
+    color: var(--color-text-muted);
+}
+
+.instalacion__carga {
+    display: grid;
+    gap: var(--spacing-xs);
+    font-variant-numeric: tabular-nums;
+}
+
+.instalacion__carga-linea {
+    height: 2px;
+    background: var(--color-line);
+}
+
+.instalacion__carga-linea span {
+    display: block;
+    height: 100%;
+    background: var(--color-text);
+    transform-origin: left;
+    transition: transform 0.4s var(--ease-out);
 }
 
 /* Sin la sala 3D: las fotos en columna */

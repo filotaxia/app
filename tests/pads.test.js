@@ -30,8 +30,14 @@ test("por dónde va el loop, contando desde donde empezó", () => {
   assert.equal(loopPosition(0, BAR / 4, BAR), 0.75);
 });
 
-test("lo guardado: un loop incompleto se descarta", () => {
-  const take = { id: "abc", bars: 2, tempo: 150, anchor: 96, level: 4, reverb: 0.3, key: "planta", sampleRate: 48000 };
-  assert.deepEqual(cleanPads({ planta: take, piedras: { ...take, bars: 20 }, sustrato: { ...take, level: 0 }, otro: take }), { planta: take });
+test("lo guardado: una escena incompleta se descarta", () => {
+  const take = { id: "abc", bars: 2, tempo: 150, level: 4, reverb: 0.3, key: "planta", sampleRate: 48000 };
+  const saved = { planta: [take, { ...take, bars: 20 }], piedras: [{ ...take, level: 0 }], otro: [take] };
+  assert.deepEqual(cleanPads(saved), { planta: [take] });
   assert.deepEqual(cleanPads(null), {});
+});
+
+test("lo guardado antes (un loop por pad) pasa a ser su primera escena", () => {
+  const take = { id: "abc", bars: 2, tempo: 150, level: 4, reverb: 0.3, key: "planta", sampleRate: 48000 };
+  assert.deepEqual(cleanPads({ planta: { ...take, anchor: 96 } }), { planta: [take] });
 });

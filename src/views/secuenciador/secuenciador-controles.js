@@ -162,3 +162,23 @@ export function createPanelSelect({ label, ariaLabel, options, defaultValue, onC
   select.addEventListener("change", () => onChange(select.value));
   return { el: field, select };
 }
+
+// Abrir y cerrar un bloque (planta, piedras, sustrato, Ambient, Biodata): con
+// la flecha a la izquierda del título o tocando el título. Cerrado queda el
+// encabezado, con silenciar, volumen y play (css: .is-collapsed). Arrancan
+// abiertos
+export function makeCollapsible(block, title, who) {
+  const button = createIconButton(CHEVRON_RIGHT, `Abrir o cerrar — ${who}`);
+  button.classList.add("secuenciador__collapse");
+  const setOpen = (open) => {
+    button.setAttribute("aria-expanded", String(open));
+    block.classList.toggle("is-collapsed", !open);
+  };
+  setOpen(true);
+  title.prepend(button);
+  title.addEventListener("click", (event) => {
+    // Las flechas de planta están en el título y hacen lo suyo
+    if (event.target.closest(".secuenciador__plant-arrows")) return;
+    setOpen(block.classList.contains("is-collapsed"));
+  });
+}

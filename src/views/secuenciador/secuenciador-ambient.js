@@ -25,7 +25,7 @@
 import { saveRecording, recordingBlob, deleteRecording } from "../../store/secuenciador.js";
 import { LEVEL_MAX, roundLevel, AMBIENT_SPEEDS, AMBIENT_PITCH, AMBIENT_GRAINS, AMBIENT_TEXTURE } from "../../utils/sequencer.js";
 import { makeLoop, BARS } from "../../utils/loop.js";
-import { PLAY_PAUSE_SVG, TRASH_SVG, MUTE_SVG, createIconButton, createKnob } from "./secuenciador-controles.js";
+import { PLAY_PAUSE_SVG, TRASH_SVG, MUTE_SVG, createIconButton, createKnob, makeCollapsible } from "./secuenciador-controles.js";
 
 const REC_MAX = 30;   // segundos
 const REC_MIN = 1;
@@ -99,6 +99,8 @@ export function createAmbient(host, saved) {
     paint();
   }
   toolbar.append(playLayerBtn, clearBtn, muteBtn, volumeGroup);
+  clearBtn.classList.add("secuenciador__when-open");
+  makeCollapsible(el, el.querySelector(".secuenciador__seq-title"), "Ambient");
 
   const position = (time = Tone.now()) => (startedAt === null ? offset
     : Math.max(0, offset + (time - startedAt) * rate) % recording.buffer.duration);

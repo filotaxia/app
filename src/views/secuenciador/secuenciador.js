@@ -27,7 +27,8 @@
 // volumen master; y un reverb compartido, al que cada una le manda lo que
 // diga su perilla. Al salir de la página se apaga y se desarma todo.
 //
-// Arriba de las capas, el Biodata (secuenciador-biodata.js): las notas que
+// En la pestaña Biodata se conecta (secuenciador-biodata.js) y, conectado,
+// aparece su bloque arriba de las capas: las notas que
 // llegan por cable (de uno o dos aparatos) suenan cada uno con su propia voz,
 // que se configura con el mismo panel que las capas (una "capa en vivo": sin
 // grilla, y sus notas las hace sonar audio/live-notes.js).
@@ -56,7 +57,7 @@ import {
 import { sceneLayer, sameLayers, cleanScenes, cleanPiece } from "../../utils/pieza.js";
 import {
   SHUFFLE_SVG, TRASH_SVG, PLAY_PAUSE_SVG, CONTROLS_SVG, MUTE_SVG, FOLLOW_SVG, CHEVRON_LEFT, CHEVRON_RIGHT,
-  createIconButton, createKnob, createPanelSelect,
+  createIconButton, makeCollapsible, createKnob, createPanelSelect,
 } from "./secuenciador-controles.js";
 import { createAmbient } from "./secuenciador-ambient.js";
 import { createBiodata } from "./secuenciador-biodata.js";
@@ -116,7 +117,7 @@ const SCENE_MARGIN = 0.25;                       // segundos: con menos que esto
 const LOOK_AHEAD = 0.1;                          // segundos de anticipación con que se programa el sonido (lo normal de Tone.js)…
 const PIECE_LOOK_AHEAD = 0.2;                    // …y en la pieza: más, para que un teléfono lento llegue a cada cambio
 const PIECE_FADE = 2;                            // segundos en que baja Ambient al final de la pieza
-const TABS = [{ key: "capas", label: "Capas" }, { key: "mixer", label: "Mixer" }, { key: "efectos", label: "Efectos" }, { key: "pieza", label: "Pieza" }];
+const TABS = [{ key: "capas", label: "Capas" }, { key: "mixer", label: "Mixer" }, { key: "efectos", label: "Efectos" }, { key: "pieza", label: "Pieza" }, { key: "biodata", label: "Biodata" }];
 const SAVE_DELAY = 400;                          // ms sin cambios antes de guardar
 
 // Efectos por capa: perilla de 0 (apagado) a 5. El orden es el de la cadena;
@@ -202,11 +203,11 @@ export async function render(root) {
       </div>
       </div>
 
-      <!-- La tarjeta General: el transporte queda a la vista en las cuatro
+      <!-- La tarjeta Master: el transporte queda a la vista en todas las
            pestañas; en Capas sigue abajo con lo que es de las tres capas -->
       <div class="secuenciador__deck">
       <section class="secuenciador__card secuenciador__deck-card">
-        <h2 class="secuenciador__card-title">General</h2>
+        <h2 class="secuenciador__card-title">Master</h2>
         <div class="secuenciador__transport">
           <button class="secuenciador__icon-btn secuenciador__play" data-play type="button" aria-label="Reproducir" title="Reproducir">
             ${PLAY_PAUSE_SVG}
@@ -222,7 +223,6 @@ export async function render(root) {
             ${TRASH_SVG}<span>Borrar</span>
           </button>
           <div class="secuenciador__master-volume" data-master role="group" aria-label="Volumen master">
-            <span class="secuenciador__master-volume-label">Master</span>
           </div>
         </div>
       </section>
@@ -238,6 +238,7 @@ export async function render(root) {
       <div role="tabpanel" id="panel-mixer" aria-labelledby="tab-mixer" hidden></div>
       <div role="tabpanel" id="panel-efectos" aria-labelledby="tab-efectos" hidden></div>
       <div role="tabpanel" id="panel-pieza" aria-labelledby="tab-pieza" hidden></div>
+      <div role="tabpanel" id="panel-biodata" aria-labelledby="tab-biodata" hidden></div>
     </section>
     </div>
   `;
@@ -603,7 +604,9 @@ export async function render(root) {
   };
 
   // --- Pestañas: cambiar de una a otra no corta el sonido ---
-  const tabs = [...root.querySelectorAll("[data-tab]")];
+  // Solo los botones: la sección también lleva data-tab (para el CSS), y si se
+  // la toma como pestaña, cada toque adentro vuelve a subir la pantalla
+  const tabs = [...root.querySelectorAll('[role="tab"]')];
   function showTab(key) {
     tab = key;
     $(".secuenciador__sequencer").dataset.tab = key;
@@ -663,12 +666,12 @@ export async function render(root) {
     let wave = { base: plant ? getPlanta(plant).wave : layer.wave, harmonics: null };
     const noise = { ...NOISE_DEFAULTS };
     let instrument = "synth";
-    const env = { ...ENV_DEFAULT };   // ataque y caída de cada nota
+    const env = { ...ENV_DEFAULT };   // la envolvente ADSR de cada nota
     const channelDb = () => (muted ? -Infinity : levelToDb(channelLevel, LEVEL_MAX));
 
     const currentSound = () => ({ instrument, env, wave, noise, fx: fxLevels, lfo });
     // Lo que obliga a armar otra tira al cambiar de escena
-    const soundKey = ({ instrument, env, wave, noise, fx, lfo }) => JSON.stringify([instrument, env.attack, env.release, wave.base, wave.harmonics, noise.type, noise.amount, FX_KEYS.map((key) => fx[key]), lfo.target]);
+    const soundKey = ({ instrument, env, wave, noise, fx, lfo }) => JSON.stringify([instrument, env.attack, env.decay, env.sustain, env.release, wave.base, wave.harmonics, noise.type, noise.amount, FX_KEYS.map((key) => fx[key]), lfo.target]);
 
     // La "tira" de la capa: instrumento (con el oscilador de su onda) y ruido →
     // volumen → efectos → la salida, y de ahí a su canal del mixer y al reverb
@@ -1189,6 +1192,9 @@ export async function render(root) {
       title.append(arrows);
       title.querySelector(".secuenciador__seq-name").setAttribute("role", "status");   // se lee al cambiar
     }
+    makeCollapsible(seqEl, title, who);
+    // Con el bloque cerrado no se ve la grilla: estos se esconden con ella
+    [randomBtn, clearBtn, pageLabel, followBtn].forEach((el) => el.classList.add("secuenciador__when-open"));
     function setPlant(name, saved = null) {   // saved: la onda guardada, si era la de esta hoja
       plant = name;
       const planta = getPlanta(name);
@@ -1241,10 +1247,12 @@ export async function render(root) {
     });
     instrumentField.el.classList.add("secuenciador__instrument");
 
-    // Ataque y caída: cómo entra y cómo se apaga cada nota. Se escucha al soltar
+    // ADSR: cómo entra, cae, se sostiene y se apaga cada nota. Se escucha al soltar
     const envelopeGroup = document.createElement("div");
     envelopeGroup.className = "secuenciador__knob-row";
-    const [attackKnob, releaseKnob] = [["attack", "ataque"], ["release", "caída"]].map(([key, label]) => {
+    const envelopeFields = {};
+    const envelopeKnobs = Object.fromEntries(Object.keys(ENV_DEFAULT).map((key) => {
+      const label = key;
       const field = document.createElement("div");
       field.className = "secuenciador__panel-field secuenciador__fx-field";
       field.innerHTML = `<span class="secuenciador__panel-label">${label}</span>`;
@@ -1258,8 +1266,9 @@ export async function render(root) {
       knob.el.addEventListener("keyup", (e) => { if (e.key === "ArrowUp" || e.key === "ArrowDown") trySound(); });
       field.append(knob.el);
       envelopeGroup.append(field);
-      return knob;
-    });
+      envelopeFields[key] = field;
+      return [key, knob];
+    }));
 
     seqPanel.append(instrumentField.el, waveEditor.el, envelopeGroup, noiseGroup, tuning, pulseField.el, stepsField.el, swingField.el, octaveField, fxGroup, lfoGroup);
 
@@ -1340,8 +1349,7 @@ export async function render(root) {
       else waveEditor.setValue(wave);
       noiseField.select.value = noise.type;
       instrumentField.select.value = instrument;
-      attackKnob.setValue(env.attack);
-      releaseKnob.setValue(env.release);
+      Object.entries(envelopeKnobs).forEach(([key, knob]) => knob.setValue(env[key]));
       paintDepends();
       noiseKnob.setValue(noise.amount);
       lfoRate.setValue(lfo.rate);
@@ -1724,9 +1732,11 @@ export async function render(root) {
     }
     // En el Biodata, Steps y Swing necesitan un Pulse, y Direction además Steps
     function paintDepends() {
-      // Con MetalSynth o el piano la onda no se usa: se ve apagada
-      waveEditor.el.inert = !usesWave(instrument);
-      waveEditor.el.classList.toggle("is-off", !usesWave(instrument));
+      // Con MetalSynth o el piano la onda, decay y sustain no se usan: apagados
+      [waveEditor.el, envelopeFields.decay, envelopeFields.sustain].forEach((el) => {
+        el.inert = !usesWave(instrument);
+        el.classList.toggle("is-off", !usesWave(instrument));
+      });
       if (!live) return;
       stepsField.select.disabled = swingField.select.disabled = !controller.resolution;
       directionField.select.disabled = !controller.resolution || !sequenceLength;
@@ -1946,6 +1956,7 @@ export async function render(root) {
     onChange: () => { mixer?.paint(); pads?.sync(); },
   });
   $("[data-biodata]").append(biodata.el);
+  $("#panel-biodata").append(biodata.setup);
 
   // Un canal del mixer por Biodata: el de la voz elegida en su "Suena como".
   // El segundo aparece recién al conectar otro aparato
