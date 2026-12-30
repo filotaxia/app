@@ -23,12 +23,14 @@ import { finishGoogleSignIn } from "./store/auth.js";
 import { toast } from "./components/toast/toast.js";
 import { mountPlayerDock } from "./layout/player-dock/player-dock.js";
 import { mountBottomNavTips } from "./layout/bottom-nav/bottom-nav.js";
+import { mountMediaLoader } from "./components/loader/media-loader.js";
 import { startRouter } from "./router.js";
 
 applyTheme((await get("prefs")).theme);
 subscribe("prefs", (prefs) => applyTheme(prefs.theme));
 
 mountBottomNavTips();
+mountMediaLoader();   // antes que las vistas: así ve cada foto y video que aparece
 
 // Si se vuelve de elegir la cuenta de Google: antes del router, porque el
 // hash trae los tokens y no una pantalla. El aviso espera a que se vaya el loader

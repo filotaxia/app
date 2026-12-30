@@ -7,6 +7,9 @@
 // Estrategia "primero la red": con internet siempre se usa la versión más
 // nueva (y se guarda una copia); sin internet se usa la copia guardada.
 // Así nunca queda una versión vieja trabada después de publicar cambios.
+// Las fotos, los videos y la letra van al revés (MEDIA): si ya están
+// guardados se muestran al instante y se actualizan por detrás, para la
+// próxima vez. Pesan mucho más que el código y así no se hacen esperar.
 //
 // Vive en la raíz (no en src/) para que controle toda la app.
 
@@ -18,6 +21,7 @@ const CACHE = "filotaxia-v5";
 // Si no contesta en este tiempo se usa la copia guardada, y durante un rato
 // no se vuelve a esperar.
 const NETWORK_TIMEOUT_MS = 3000;
+const MEDIA = ["image", "video", "font"];
 const SLOW_FOR_MS = 30000;
 let slowUntil = 0;
 
@@ -77,6 +81,8 @@ const SHELL = [
   "./src/components/list-row/list-row.css",
   "./src/components/loader/loader.css",
   "./src/components/loader/loader.js",
+  "./src/components/loader/media-loader.js",
+  "./src/components/loader/loader-morph.svg",
   "./src/components/now-playing/now-playing.css",
   "./src/components/now-playing/now-playing.js",
   "./src/components/ocean-particles/ocean-particles.css",
@@ -274,6 +280,10 @@ async function respond(request) {
   }
 
   const orCached = network.catch(() => cached);
+  if (MEDIA.includes(request.destination)) {
+    orCached.catch(() => {});
+    return cached;
+  }
   if (Date.now() < slowUntil) return cached;   // la red igual actualiza la copia
 
   let timer;

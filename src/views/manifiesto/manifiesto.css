@@ -27,6 +27,13 @@ html:has(.manifiesto) body {
     overscroll-behavior: none;
 }
 
+/* Con la barra: se le deja justo su lugar (sin el aire extra que las demás
+   páginas guardan al final del scroll, acá no hay scroll): en un teléfono
+   chico son 56px que las pantallas necesitan */
+.app-shell[data-nav]:has(.manifiesto) {
+    --view-pad-bottom: calc(var(--size-nav) + env(safe-area-inset-bottom));
+}
+
 .app-shell[data-nav] .manifiesto {
     height: calc(100dvh - var(--view-pad-bottom));
 }
@@ -464,14 +471,15 @@ html:has(.manifiesto) body {
      --h      el alto de la caja: el lugar que hay, hasta el ancho (100cqw)
      --side   el lado al que se agranda la foto cuadrada para cubrir la caja
      --focus-x / --focus-y  qué parte queda a la vista al recortar (0 = un
-              borde, 0.5 = el centro, 1 = el otro); 0.6 en alto deja el
-              terrario entero (sus puntos van del 38% al 81% de la foto)
+              borde, 0.5 = el centro, 1 = el otro); 0.55 en alto deja la
+              pecera entera y centrada (va del 16% al 87% de la foto, así
+              que alcanza con una caja de 3/4 del ancho)
    No subas el 100cqw: más alto que ancho vuelve a cortar los costados. */
 .anatomy__figure {
     --h: min(100cqh, 100cqw);
     --side: max(100cqw, var(--h));
     --focus-x: 0.5;
-    --focus-y: 0.6;
+    --focus-y: 0.55;
     position: relative;
     width: 100%;
     height: var(--h);
@@ -778,9 +786,11 @@ html:has(.manifiesto) body {
     padding-top: calc(var(--manifiesto-top) + var(--spacing-xl));
 }
 
+/* El cuadro mide 460px y, si no entran, lo que quede (nunca más: el texto
+   de cada parte va al pie del cuadro y tiene que verse) */
 .manifiesto__slide--production > .production-loop {
-    flex: 0 0 auto;
-    min-height: 460px;
+    flex: 0 1 460px;
+    min-height: 0;
     justify-content: center;
 }
 
@@ -821,6 +831,29 @@ html:has(.manifiesto) body {
 /* ============================================
 RESPONSIVE
 ============================================ */
+
+/* Pantallas bajas (un teléfono chico dentro del navegador): en la 4, las
+   tarjetas se llevan todo el alto posible y las hojas se ven grandes */
+@media (max-height: 720px) {
+    .manifiesto__slide--split {
+        gap: var(--gap-xs);
+        padding-top: calc(var(--manifiesto-top) + var(--spacing-lg));
+        padding-bottom: 0;
+    }
+
+    .manifiesto__slide--split > .manifiesto__title {
+        margin-bottom: var(--spacing-md);
+    }
+
+    .manifiesto__slide--split .leaf-wave__face {
+        gap: var(--gap-xs);
+        padding: var(--spacing-md);
+    }
+
+    .manifiesto__slide--split .leaf-wave__photo {
+        max-height: none;
+    }
+}
 
 @media (min-width: 768px) {
     .manifiesto__big {

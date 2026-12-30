@@ -183,7 +183,7 @@ export async function render(root, { params, from }) {
       </section>
 
       <section class="onb-welcome" hidden aria-labelledby="onb-welcome-title">
-        ${terrarioArt(terrario ?? getTerrario(ownId))}
+        <div class="onb-welcome__art">${terrarioArt(terrario ?? getTerrario(ownId))}</div>
         <div class="onb-welcome__body">
           <span class="onb-welcome__logo" aria-hidden="true"></span>
           <h1 class="onb-welcome__title" id="onb-welcome-title" tabindex="-1">Esto es Filotaxia</h1>

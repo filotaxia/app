@@ -15,13 +15,13 @@
 
 /* Lo que no está elegido queda en este gris.
    Abajo el cuadro guarda lugar fijo para el texto (que va en posición
-   absoluta, ver .production-loop__info): el chip, su aire y tres líneas,
-   más el aire que lo separa del dibujo. Así, cambie el texto lo que cambie,
-   el dibujo no se mueve */
+   absoluta, ver .production-loop__info): el chip, su aire y cinco líneas
+   (el texto más largo, en un teléfono angosto). Así, cambie el texto lo que
+   cambie, el dibujo no se mueve ni queda debajo */
 .production-loop {
     --off: 0.4;
     position: relative;
-    padding-bottom: calc(var(--spacing-md) + 28px + var(--spacing-sm) + var(--font-base-line) * 3 + var(--spacing-lg));
+    padding-bottom: calc(var(--spacing-md) + 28px + var(--spacing-sm) + var(--font-base-line) * 5 + var(--spacing-md));
 }
 
 /* --- Las partes que se tocan --- */

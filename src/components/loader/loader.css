@@ -26,3 +26,17 @@
     0%, 100% { opacity: 1; }
     50% { opacity: 0.4; }
 }
+
+/* Fotos y videos que todavía no llegaron (media-loader.js les pone
+   data-loading): el mismo "Morph", de fondo y centrado, sobre el gris de los
+   bloques. Así se ve que algo está cargando y no un hueco vacío */
+img[data-loading],
+video[data-loading] {
+    background: var(--color-block-bg) url("./loader-morph.svg") center / min(28px, 60%) no-repeat;
+    color: transparent;   /* que no asome el texto alternativo */
+}
+
+/* Dentro del teléfono del onboarding la pantalla es negra */
+.onb-story__video[data-loading] {
+    background-color: transparent;
+}

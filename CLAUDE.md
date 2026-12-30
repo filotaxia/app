@@ -38,6 +38,9 @@ Vanilla HTML, CSS and JS (ES modules). Font: PP Neue Montreal (same as filotaxia
 
 ### Phone
 
+- **Short screens first.** Inside Safari an iPhone 13 mini leaves about 375×610 (the installed app, 812): check every full-screen layout at both (`max-height: 720px` rules in Bienvenida and Manifiesto).
+- **Loading media.** `components/loader/media-loader.js` (mounted in `main.js`) marks every `<img>` / `<video>` that isn't ready with `data-loading`, and `loader.css` draws the Conectar "Morph" behind it (`loader-morph.svg`); views do nothing. Images that are on screen at once are `loading="eager"`, and give an image its size or `aspect-ratio` so it doesn't jump when it arrives.
+
 - **QR — they never die.** Each printed QR is `https://app.filotaxia.com/t/<qr_code>` (6 chars from `abcdefghjkmnpqrstuvwxyz23456789`, never changes). GitHub Pages serves `404.html` for that path, which `location.replace`s to `/#/t/<qr_code>`; the `t/:code` route (`views/qr`) finds the terrarium (`findByQr`, asking Supabase again if the local copy doesn't have it) and opens its ficha as a scan. The in-app scanner reads the same link (`utils/qr.js` → `parseQrLink`); old number formats (`04`, `filotaxia:04`, `#/terrario/04`) no longer connect. Never print a QR with another domain (`*.github.io`, localhost). The panel (`/admin/`) draws, downloads (SVG/PNG) and prints them (error correction H; `qrLink`/`qrSvg` in `utils/qr.js`), with the isotipo small in the centre: a blank hole of whole modules (`logoLayout`/`clearHole`, 9×7 of 33×33, ~6% of the modules; the logo fills it, 8.4 modules wide) so most of H's ~30% stays free for dirt and scratches — don't make the hole bigger (tested: 11×7 and up read worse when dirty); to make the logo more visible, print the QR bigger.
 - **Camera needs HTTPS** (or localhost). Over the LAN (`http://192.168…`) the scanner shows the "insecure" hint; publish over https to test it on a phone.
 - **iPhone audio:** `navigator.audioSession.type = "playback"` so Web Audio plays with the silent switch on; the player resumes the AudioContext when the app comes back to the foreground.
@@ -46,7 +49,8 @@ Vanilla HTML, CSS and JS (ES modules). Font: PP Neue Montreal (same as filotaxia
 ```
 index.html              app shell: header (hidden by default), <main id="view">, bottom nav (hidden by default)
 manifest.webmanifest    PWA: name, icons, standalone
-sw.js                   service worker, network-first (always fresh online; cached copy offline or after 3 s of bad signal).
+sw.js                   service worker, network-first (always fresh online; cached copy offline or after 3 s of bad signal);
+                        photos, videos and fonts are cache-first, refreshed behind (a replaced one shows on the next load).
                         It precaches the whole app + Tone.js on install: add every new .js / .css to its SHELL list
 admin/index.html        the private panel (/admin/, no link from the app): Supabase Auth login, create/edit terrariums,
                         upload photo/video/MIDI, publish/retire, QR download (SVG/PNG), print sheet and backups (src/views/admin/)

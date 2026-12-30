@@ -30,6 +30,7 @@ import { escapeHTML } from "../../utils/html.js";
 import { qrLink } from "../../utils/qr.js";
 import { icon } from "../../utils/icons.js";
 import { crearEscena } from "./escena.js";
+import { loader, bindLoader } from "../../components/loader/loader.js";
 import { abrirIntro } from "./intro.js";
 import { mostrarGesto } from "./gesto.js";
 
@@ -136,6 +137,7 @@ export async function render(root) {
           <a class="btn btn--primary" href="#/t/${escapeHTML(terrario.qr_code)}">Conectar</a>
         </header>
         <div class="instalacion__qr-caja">
+          ${loader({ size: 28, label: "Armando el QR" })}
           <canvas class="instalacion__qr-canvas" tabindex="0" role="button" aria-pressed="false"
             aria-label="Código QR de ${codigo}. Tocar para cambiar entre árbol y código."></canvas>
         </div>
@@ -163,9 +165,18 @@ export async function render(root) {
     dialogo.focus();
 
     const lienzo = dialogo.querySelector("canvas");
+    const carga = bindLoader(dialogo);
+    const sacarLoader = () => {
+      carga.stop();
+      dialogo.querySelector(".loader")?.remove();
+    };
     voxelQr(lienzo, qrLink(terrario.qr_code))
-      .then((creado) => { if (cerrado) creado.destroy(); else voxel = creado; })
+      .then((creado) => {
+        sacarLoader();
+        if (cerrado) creado.destroy(); else voxel = creado;
+      })
       .catch((error) => {
+        sacarLoader();
         console.warn("[instalacion] qr", error);
         // Sin la animación queda el QR plano, si ese terrario lo tiene guardado
         const qr = qrImageOf(terrario);
