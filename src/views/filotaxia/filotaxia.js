@@ -29,9 +29,9 @@ export const title = "Conectar";
 export const subtitle = "De la planta a la música";
 export const header = true;
 
-// Los mismos 3 títulos que connect-loop.js (STEPS), pareados acá con la
-// foto y el texto de HOW_IT_WORKS (mismo orden: ubicar, escanear, escuchar)
-const HOW_TITLES = ["El QR de su base", "Conexión con la cámara", "Su pieza sonora"];
+// Los títulos de los 3 pasos, pareados con la foto y el texto de
+// HOW_IT_WORKS (mismo orden: ubicar, escanear, escuchar)
+const HOW_TITLES = ["El QR del Terrario", "Conexión con la cámara", "Su pieza sonora"];
 
 export function render(root) {
   root.innerHTML = `

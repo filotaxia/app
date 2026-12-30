@@ -26,7 +26,7 @@
 // propio dibujo.
 
 const STEPS = [
-  ["(Paso01)", "El QR de su base"],
+  ["(Paso01)", "El QR del Terrario"],
   ["(Paso02)", "Conexión con la cámara"],
   ["(Paso03)", "Su pieza sonora"],
 ];
