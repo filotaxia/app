@@ -23,10 +23,10 @@
     <!-- Pantalla de carga nativa del iPhone (antes de que cargue esta página):
          iOS no mira el manifest para esto, solo estos links (uno por tamaño de
          pantalla, por eso tantos) — sin ellos muestra una pantalla negra en vez
-         de blanca. Blanco + el isotipo y "Filotaxia" centrados, igual que el
-         loader de abajo (src/assets/images/splash/, generadas desde
-         src/assets/images/marca/). Si falta el tamaño de un iPhone, en ese
-         iPhone la app abre con la pantalla negra. -->
+         de blanca. Son blancas y lisas (src/assets/images/splash/): el logo no
+         va acá, porque el loader de abajo arranca vacío y lo hace entrar.
+         Si falta el tamaño de un iPhone, en ese iPhone la app abre con la
+         pantalla negra. -->
     <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1320x2868.png"
         media="(device-width: 440px) and (device-height: 956px) and (-webkit-device-pixel-ratio: 3) and (orientation: portrait)" />
     <link rel="apple-touch-startup-image" href="./src/assets/images/splash/splash-1290x2796.png"
@@ -63,18 +63,16 @@
 
     <!-- Arranque (layout/boot): tapa la pantalla mientras carga el catálogo
          (store/catalog.js, puede pedirle a Supabase) y arranca el router. El
-         logo (las clases .splash__ son las de views/inicio) se arma con
-         partículas en el canvas; .boot__brand queda invisible y solo da la
-         posición y los tamaños (se ve quieto con "reducir movimiento" o sin
-         WebGL). main.js avisa cuando ya se puede navegar, con
-         "filotaxia:ready", y recién ahí se saca, con un fade. -->
-    <div class="boot boot--particles" data-boot role="status" aria-label="Cargando Filotaxia">
-        <div class="boot__brand" data-boot-brand aria-hidden="true">
+         logo (las clases .splash__ son las de views/inicio) entra como en
+         filotaxia.com: las hojas desde arriba, "Filotaxia" desde abajo.
+         main.js avisa cuando ya se puede navegar, con "filotaxia:ready", y
+         recién ahí se saca, con un fade. -->
+    <div class="boot" data-boot role="status" aria-label="Cargando Filotaxia">
+        <div class="boot__brand" aria-hidden="true">
             <span class="splash__isotipo"></span>
             <span class="splash__logotipo"></span>
             <span class="splash__tagline">Armonía en Plantas</span>
         </div>
-        <canvas class="boot__canvas" data-boot-canvas aria-hidden="true"></canvas>
     </div>
     <script type="module">
         import { bindBoot } from "./src/layout/boot/boot.js";
