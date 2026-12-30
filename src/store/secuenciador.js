@@ -35,6 +35,8 @@ export async function loadSequencer() {
     ...(Array.isArray(saved?.scenes) && { scenes: saved.scenes }),
     ...(Array.isArray(saved?.piece) && { piece: saved.piece }),
     ...(isObject(saved?.biodata) && { biodata: saved.biodata }),
+    ...(isObject(saved?.mix) && { mix: saved.mix }),   // paneos y envíos (utils/mixer.js)
+    ...(isObject(saved?.pads) && { pads: saved.pads }),   // los loops (utils/pads.js)
     ...(isObject(terrarios) && { terrarios }),
   };
 }

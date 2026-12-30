@@ -73,7 +73,6 @@
     align-items: center;
     justify-content: center;
     gap: 4px;
-    margin-bottom: 20px;
 }
 
 .secuenciador__icon-btn {
@@ -83,7 +82,7 @@
     padding: 0;
     background: none;
     border: none;
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
     cursor: pointer;
     transition: color 0.15s ease;
 }
@@ -128,7 +127,7 @@
     touch-action: none;
     outline: none;
     padding: 12px 0;
-    margin: 0 8px;
+    margin: 0 4px;
     text-align: center;
 }
 
@@ -181,11 +180,79 @@
 }
 
 
+/* --- Las tarjetas: cada bloque en su caja, con las esquinas rectas y oscura
+   en los dos temas, para que se distinga. color-scheme: dark hace que todos los
+   alias (light-dark) tomen adentro su valor oscuro; lo que se toca va sobre el
+   color del fondo, más oscuro que la tarjeta --- */
+.secuenciador__card,
+.secuenciador__seq,
+.biodata,
+.mixer__channel {
+    color-scheme: dark;
+    /* Sobre una tarjeta, el gris apagado y las líneas del tema oscuro casi no
+       se ven: un paso más claros */
+    --color-text-faint: color-mix(in srgb, var(--color-text-muted) 60%, var(--color-block-bg));
+    --color-line: var(--color-track);
+    border: 1px solid var(--color-track);
+    background-color: var(--color-block-bg);
+    color: var(--color-text);
+}
+
+.secuenciador__card,
+.biodata {
+    padding: var(--spacing-lg) var(--spacing-md);
+}
+
+.secuenciador__card-title {
+    margin-bottom: var(--spacing-md);
+    font-size: var(--font-lg-size);
+    line-height: var(--font-lg-line);
+}
+
+.secuenciador__card .btn--ghost,
+.biodata .btn--ghost {
+    background-color: var(--color-bg);
+}
+
+/* General: arriba el transporte (.secuenciador__deck, pegado bajo las
+   pestañas en las cuatro) y, en Capas, abajo lo de las tres capas. Se ven como
+   una sola tarjeta */
+.secuenciador__deck {
+    position: sticky;
+    top: calc(env(safe-area-inset-top) + var(--size-tap) + var(--spacing-sm));
+    z-index: 4;
+    margin-inline: calc(var(--gutter) * -1);
+    padding: 0 var(--gutter) var(--spacing-md);
+    background: var(--color-bg);
+}
+
+.secuenciador__deck-card {
+    padding-block: var(--spacing-sm);
+}
+
+.secuenciador__deck .secuenciador__card-title {
+    margin-bottom: 0;
+}
+
+[data-tab="capas"] .secuenciador__deck {
+    padding-bottom: 0;
+}
+
+[data-tab="capas"] .secuenciador__deck-card {
+    border-bottom: none;
+}
+
+.secuenciador__general {
+    margin-bottom: var(--spacing-md);
+    padding-top: var(--spacing-sm);
+    border-top: none;
+}
+
 /* --- Un secuenciador por planta --- */
 .secuenciador__sequencers {
     display: flex;
     flex-direction: column;
-    gap: 60px;
+    gap: var(--spacing-md);
 }
 
 .secuenciador__seq {
@@ -259,14 +326,15 @@
     align-items: stretch;
     justify-content: space-between;
     gap: 2px;
-    margin-bottom: 4px;
+    padding: var(--spacing-lg) var(--spacing-md) var(--spacing-xs);
     flex-direction: column;
 }
 
 .secuenciador__seq-title {
     display: flex;
     align-items: baseline;
-    font-size: 15px;
+    font-size: var(--font-lg-size);
+    line-height: var(--font-lg-line);
     letter-spacing: 0.02em;
     color: var(--color-text);
 }
@@ -333,7 +401,7 @@
 }
 
 .secuenciador__seq-play {
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
 }
 
 .secuenciador__seq-play.is-playing {
@@ -346,11 +414,9 @@
     margin-left: auto;
 }
 
-/* La barra de largo, la grilla y el panel comparten el fondo gris */
 .secuenciador__seq-body {
     display: flex;
     flex-direction: column;
-    background-color: var(--color-block-bg);
 }
 
 .secuenciador__seq-main {
@@ -598,11 +664,11 @@
     font-size: 11px;
     letter-spacing: 0.02em;
     text-transform: lowercase;
-    color: var(--color-text-faint);
+    color: var(--color-text-muted);
 }
 
 /* Direction y Escala, a lo ancho como Ruido: en cada capa y, para las tres a
-   la vez, debajo del transporte */
+   la vez, en la tarjeta General */
 .secuenciador__tuning {
     display: flex;
     gap: 12px;
@@ -615,7 +681,12 @@
 }
 
 .secuenciador__tuning--global {
-    margin-bottom: 12px;
+    flex-wrap: wrap;
+}
+
+.secuenciador__tuning--global .secuenciador__panel-field:nth-child(2) {
+    flex: 1;
+    min-width: 0;
 }
 
 .secuenciador__panel-select {
@@ -1023,6 +1094,59 @@
     line-height: 20px;
 }
 
+/* Perillas en fila: ataque y caída; la textura de Ambient */
+.secuenciador__knob-row {
+    display: flex;
+    gap: var(--spacing-xl);
+    width: 100%;
+}
+
+.secuenciador__knob-row[hidden] {
+    display: none;
+}
+
+/* La pantalla de lo que suena en vivo: se toca para cambiar onda ↔ espectro */
+.secuenciador__lfo-screen.secuenciador__scope {
+    display: block;
+    flex: none;
+    width: 100%;
+    padding: 0;
+    border: none;
+    border-radius: 0;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+}
+
+/* En el Mixer es una tarjeta más, separada de los faders */
+#panel-mixer .secuenciador__scope {
+    margin-top: var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+    border: 1px solid var(--color-track);
+    background-color: var(--color-block-bg);
+}
+
+/* Grabar y bajar el audio */
+.grabadora {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    margin-top: var(--spacing-lg);
+}
+
+.grabadora__file {
+    display: flex;
+    gap: var(--spacing-md);
+}
+
+.grabadora__file[hidden] {
+    display: none;
+}
+
+.grabadora__file > * {
+    flex: 1;
+}
+
 .secuenciador__wave-shapes {
     display: flex;
     justify-content: space-between;
@@ -1089,6 +1213,14 @@
 
 
 /* --- Ruido: el tipo, a lo ancho, y la perilla de la cantidad --- */
+.secuenciador__instrument {
+    width: 100%;
+}
+
+.secuenciador__wave.is-off {
+    opacity: 0.35;
+}
+
 .secuenciador__noise {
     display: flex;
     align-items: flex-end;
@@ -1114,8 +1246,9 @@
     flex: 1;
     min-width: 0;
     height: 96px;
-    background: var(--color-inverse-surface);
-    color: var(--color-inverse-text);
+    color-scheme: dark;
+    background: var(--color-bg);
+    color: var(--color-text);
 }
 
 .secuenciador__lfo-screen svg {
@@ -1272,18 +1405,14 @@
 }
 
 
-/* --- Barra: transporte y pestañas, siempre a la vista --- */
+/* --- Barra: las pestañas, siempre a la vista --- */
 .secuenciador__bar {
     position: sticky;
     top: 0;
     z-index: 5;
-    margin: 0 calc(var(--gutter) * -1) 20px;
-    padding: env(safe-area-inset-top) var(--gutter) 0;
+    margin: 0 calc(var(--gutter) * -1);
+    padding: env(safe-area-inset-top) var(--gutter) var(--spacing-sm);
     background: var(--color-bg);
-}
-
-.secuenciador__bar .secuenciador__transport {
-    margin-bottom: 0;
 }
 
 .secuenciador__tabs {
@@ -1316,19 +1445,13 @@
     display: none;
 }
 
-.secuenciador__save-scene {
-    margin-bottom: 40px;
-}
-
 
 /* --- Biodata: el teléfono como sintetizador --- */
 .biodata {
     display: flex;
     flex-direction: column;
     gap: var(--spacing-md);
-    margin-bottom: var(--spacing-2xl);
-    padding-bottom: var(--spacing-2xl);
-    border-bottom: 1px solid var(--color-line);
+    margin-bottom: var(--spacing-md);
 }
 
 .biodata__head {
@@ -1362,14 +1485,59 @@
     gap: var(--spacing-md);
 }
 
+.biodata__slot {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+/* Con dos Biodata: el nombre de cada uno y una línea entre ellos */
+.biodata__slot-head {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--spacing-md);
+}
+
+.biodata__slot-title {
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: var(--font-base-size);
+    line-height: var(--font-base-line);
+}
+
+.biodata__slot:not([hidden]) ~ .biodata__slot {
+    margin-inline: calc(var(--spacing-md) * -1);
+    padding: var(--spacing-lg) var(--spacing-md) 0;
+    border-top: 1px solid var(--color-line);
+}
+
 .biodata__controls:empty,
-.biodata__voice[hidden],
+.biodata__slot[hidden],
+.biodata__slot-head[hidden],
 .biodata .secuenciador__seq[hidden] {
     display: none;
 }
 
-/* La voz del Biodata: el mismo panel de una capa, sin grilla arriba */
+/* La voz del Biodata: el mismo panel de una capa, sin grilla arriba y sin
+   caja propia (ya está dentro de la tarjeta del Biodata) */
+.biodata .secuenciador__seq {
+    border: none;
+    background: none;
+}
+
+.biodata .secuenciador__seq-header {
+    padding: 0 0 var(--spacing-xs);
+}
+
+.biodata .secuenciador__seq-panel {
+    padding-inline: 0;
+}
+
 .biodata .secuenciador__fold-btn {
+    padding-inline: 0;
     border-top: none;
 }
 
@@ -1383,103 +1551,560 @@
 }
 
 
-/* --- Mixer: un fader por canal --- */
-.mixer {
-    display: grid;
-    grid-template-columns: repeat(4, 1fr);
-    gap: 8px;
+/* --- Mixer: como el de Ableton. Los canales, en columnas que entran todas a lo
+   ancho; envíos y Master, acostados debajo. Se arrastra la perilla o el fader
+   que se toca: hacia arriba en las columnas, de costado en las filas --- */
+.mixer__columns,
+.mixer__rows {
+    display: flex;
+    gap: var(--spacing-2xs);
 }
 
-.mixer__channel {
+.mixer__rows {
+    flex-direction: column;
+    margin-top: var(--spacing-md);
+}
+
+.mixer__channel[hidden] {
+    display: none;
+}
+
+.mixer__channel--column {
+    display: flex;
+    flex: 1 1 0;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-sm);
+    min-width: 0;
+    padding: var(--spacing-sm) 0 var(--spacing-md);
+}
+
+.mixer__name {
+    max-width: 100%;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    font-size: 12px;
+    line-height: 18px;
+}
+
+/* Los envíos: de a dos, A B / C D */
+.mixer__sends {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    grid-template-rows: repeat(var(--send-rows, 1), var(--size-tap));
+    align-self: stretch;
+}
+
+.mixer__send {
     display: flex;
     flex-direction: column;
     align-items: center;
-    gap: 8px;
-    min-width: 0;
 }
 
-.mixer__name,
+.mixer__send-letter {
+    font-size: 11px;
+    line-height: 14px;
+    color: var(--color-text-muted);
+}
+
+.mixer__knob--send {
+    width: 26px;
+    height: 26px;
+}
+
+/* Las perillas de envío y de paneo: un arco de 270° y la aguja.
+   --at, --from y --to van de 0 a 1 (secuenciador-mixer.js) */
+.mixer__knob--pan {
+    width: 40px;
+    height: 40px;
+}
+
+.mixer__knob {
+    position: relative;
+    flex: none;
+    border-radius: 50%;
+    cursor: ns-resize;
+    touch-action: pan-x;
+    -webkit-user-select: none;
+    user-select: none;
+}
+
+.mixer__knob-ring {
+    position: absolute;
+    inset: 2px;
+    border-radius: 50%;
+    background: conic-gradient(from 225deg,
+        var(--color-line) calc(var(--from, 0) * 270deg),
+        var(--color-text) 0 calc(var(--to, 0) * 270deg),
+        var(--color-line) 0 270deg,
+        transparent 0);
+    -webkit-mask: radial-gradient(circle, transparent 60%, #000 63%);
+    mask: radial-gradient(circle, transparent 60%, #000 63%);
+}
+
+.mixer__knob--send .mixer__knob-pointer {
+    top: 4px;
+    height: calc(50% - 4px);
+}
+
+.mixer__knob-pointer {
+    position: absolute;
+    top: 6px;
+    left: calc(50% - 1px);
+    width: 2px;
+    height: calc(50% - 6px);
+    background: var(--color-text);
+    transform: rotate(calc(-135deg + var(--at, 0) * 270deg));
+    transform-origin: 50% 100%;
+}
+
+.mixer__knob:focus-visible,
+.mixer__fader:focus-visible {
+    outline: 2px solid var(--color-focus);
+    outline-offset: -2px;
+}
+
+/* Pico y volumen, en dB */
+.mixer__peak,
 .mixer__value {
-    font-size: 14px;
+    width: calc(100% - var(--spacing-xs) * 2);
+    max-width: 64px;
+    height: 22px;
+    overflow: hidden;
+    font: inherit;
+    font-size: 11px;
     line-height: 20px;
+    font-variant-numeric: tabular-nums;
+    text-align: center;
     white-space: nowrap;
 }
 
-.mixer__value {
-    font-variant-numeric: tabular-nums;
+.mixer__peak {
+    padding: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 0;
+    background: var(--color-bg);
+    color: var(--color-text-muted);
+    cursor: pointer;
 }
 
-/* --level y --meter: de 0 a 1 (secuenciador-mixer.js) */
+/* Pasó de 0 dB */
+.mixer__peak.is-clip {
+    border-color: var(--color-text);
+    background: var(--color-text);
+    color: var(--color-bg);
+}
+
+.mixer__value {
+    border: 1px solid var(--color-line);
+    background: var(--color-bg);
+}
+
+/* El fader: medidor izquierdo y derecho, el triángulo y la escala.
+   --level: dónde está el fader, de 0 (abajo, -60 dB) a 1 (0 dB) */
 .mixer__fader {
-    --thumb: 28px;
     position: relative;
-    width: 100%;
-    max-width: 96px;
-    height: 280px;
-    background: var(--color-block-bg);
     cursor: ns-resize;
     touch-action: none;
     -webkit-user-select: none;
     user-select: none;
 }
 
-.mixer__track {
-    position: absolute;
-    top: calc(var(--thumb) / 2);
-    bottom: calc(var(--thumb) / 2);
-    left: calc(50% - 1px);
-    width: 2px;
-    background: var(--color-track);
+.mixer__channel--column .mixer__fader {
+    display: flex;
+    justify-content: center;
+    align-self: stretch;
+    height: 220px;
+    margin-block: var(--spacing-sm);
 }
 
-.mixer__thumb {
-    position: absolute;
-    bottom: calc((100% - var(--thumb)) * var(--level, 0));
-    left: calc(50% - 20px);
-    width: 40px;
-    height: var(--thumb);
-    background: var(--color-text);
+.mixer__meters {
+    display: flex;
+    gap: 1px;
 }
 
-/* La raya del medio marca el valor justo */
-.mixer__thumb::after {
-    content: "";
-    position: absolute;
-    top: calc(50% - 0.5px);
-    right: 6px;
-    left: 6px;
-    height: 1px;
-    background: var(--color-bg);
+.mixer__channel--column .mixer__meters {
+    margin-left: -10px;
 }
 
 .mixer__meter {
-    position: absolute;
-    top: calc(var(--thumb) / 2);
-    right: 6px;
-    bottom: calc(var(--thumb) / 2);
-    width: 3px;
-    background: var(--color-track);
+    position: relative;
+    background: var(--color-bg);
 }
 
-.mixer__meter span {
+.mixer__channel--column .mixer__meter {
+    width: 6px;
+    height: 100%;
+}
+
+/* El pico, apagado, y encima el promedio (RMS), lleno */
+.mixer__meter-peak,
+.mixer__meter-rms {
     position: absolute;
     inset: 0;
     background: var(--color-text);
-    transform: scaleY(var(--meter, 0));
+    transform: scaleY(var(--rms, 0));
     transform-origin: bottom;
 }
 
-.mixer__channel.is-muted .mixer__thumb {
-    background: var(--color-text-faint);
+.mixer__meter-peak {
+    opacity: 0.45;
+    transform: scaleY(var(--peak, 0));
 }
 
+.mixer__meter-hold {
+    position: absolute;
+    right: 0;
+    bottom: calc(var(--hold, 0) * 100% - 1px);
+    left: 0;
+    height: 1px;
+    background: var(--color-text);
+}
+
+.mixer__meter.is-silent .mixer__meter-hold {
+    display: none;
+}
+
+/* El triángulo del fader, pegado al medidor */
+.mixer__thumb {
+    position: absolute;
+    bottom: calc(var(--level, 0) * 100% - 7px);
+    left: calc(50% + 3px);
+    width: 10px;
+    height: 14px;
+    background: var(--color-text);
+    clip-path: polygon(100% 0, 100% 100%, 0 50%);
+}
+
+.mixer__scale {
+    position: absolute;
+    top: 0;
+    bottom: 0;
+    left: calc(50% + 14px);
+    width: 12px;
+    pointer-events: none;
+}
+
+.mixer__scale span {
+    position: absolute;
+    right: 0;
+    margin-bottom: -6px;
+    font-size: 9px;
+    line-height: 12px;
+    font-variant-numeric: tabular-nums;
+    color: var(--color-text-muted);
+}
+
+/* Abajo: paneo, activador y solo */
+.mixer__channel--column .mixer__foot {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--spacing-xs);
+}
+
+/* Las filas (envíos y Master): a la izquierda el activador, en el medio el
+   nombre con pico y volumen y, debajo, el fader; a la derecha el paneo */
+.mixer__channel--row {
+    display: grid;
+    grid-template-columns: var(--size-tap) 1fr auto auto var(--size-tap);
+    grid-template-areas:
+        "on name peak value pan"
+        "on fader fader fader pan";
+    align-items: center;
+    column-gap: var(--spacing-sm);
+    padding: var(--spacing-sm);
+}
+
+.mixer__channel--row .mixer__name {
+    grid-area: name;
+}
+
+.mixer__channel--row .mixer__peak {
+    grid-area: peak;
+    width: 48px;
+}
+
+.mixer__channel--row .mixer__value {
+    grid-area: value;
+    width: 48px;
+}
+
+.mixer__channel--row .mixer__foot {
+    display: contents;
+}
+
+.mixer__channel--row .mixer__activator {
+    grid-area: on;
+}
+
+.mixer__channel--row .mixer__knob--pan {
+    grid-area: pan;
+}
+
+.mixer__channel--row .mixer__fader {
+    grid-area: fader;
+    height: 28px;
+    cursor: ew-resize;
+    touch-action: pan-y;
+}
+
+.mixer__channel--row .mixer__meters {
+    flex-direction: column;
+    height: 100%;
+    justify-content: center;
+}
+
+.mixer__channel--row .mixer__meter {
+    width: 100%;
+    height: 6px;
+}
+
+.mixer__channel--row .mixer__meter-peak,
+.mixer__channel--row .mixer__meter-rms {
+    transform: scaleX(var(--rms, 0));
+    transform-origin: left;
+}
+
+.mixer__channel--row .mixer__meter-peak {
+    transform: scaleX(var(--peak, 0));
+}
+
+.mixer__channel--row .mixer__meter-hold {
+    top: 0;
+    bottom: 0;
+    left: calc(var(--hold, 0) * 100% - 1px);
+    width: 1px;
+    height: auto;
+}
+
+.mixer__channel--row .mixer__thumb {
+    top: 2px;
+    bottom: 2px;
+    left: calc(var(--level, 0) * 100% - 2px);
+    width: 4px;
+    height: auto;
+    clip-path: none;
+}
+
+.mixer__activator,
+.mixer__solo {
+    width: var(--size-tap);
+    height: var(--size-tap);
+    padding: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 0;
+    background: none;
+    color: var(--color-text-muted);
+    font: inherit;
+    font-size: 14px;
+    font-variant-numeric: tabular-nums;
+    cursor: pointer;
+}
+
+/* Prendido: lleno */
+.mixer__activator[aria-pressed="true"],
+.mixer__solo[aria-pressed="true"] {
+    border-color: var(--color-text);
+    background: var(--color-text);
+    color: var(--color-bg);
+}
+
+.mixer__channel.is-muted .mixer__meters,
+.mixer__channel.is-muted .mixer__thumb,
 .mixer__channel.is-empty .mixer__name,
 .mixer__channel.is-empty .mixer__fader {
     opacity: 0.35;
 }
 
 
+/* --- Efectos: el reverb de las capas y los envíos, una tarjeta cada uno --- */
+.efectos,
+.efectos__list {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.efectos__list:empty {
+    display: none;
+}
+
+.efectos .secuenciador__card {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
+.efectos .secuenciador__card-title {
+    margin-bottom: 0;
+}
+
+.efectos__hint {
+    font-size: var(--font-sm-size);
+    line-height: var(--font-sm-line);
+    color: var(--color-text-muted);
+}
+
+
+/* --- Pads: uno por tira del Mixer, cada uno graba un loop. Van arriba, en
+   las mismas columnas que las tiras.
+   Punteado = vacío; con luz = grabado; lleno = sonando --- */
+.pads {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+    margin-bottom: var(--spacing-md);
+}
+
+.pads .secuenciador__card-title {
+    margin-bottom: 0;
+}
+
+/* De borde a borde de la tarjeta, para caer justo sobre las tiras */
+.pads__grid {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: var(--spacing-2xs);
+    margin-inline: calc(-1 * var(--spacing-md) - 1px);
+}
+
+.pads__pad {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: space-between;
+    min-width: 0;
+    min-height: 112px;
+    padding: var(--spacing-sm) var(--spacing-2xs);
+    border: 1px solid var(--color-line);
+    border-radius: 0;
+    background: radial-gradient(circle,
+        color-mix(in srgb, var(--color-text) 26%, var(--color-bg)),
+        color-mix(in srgb, var(--color-text) 9%, var(--color-bg)) 75%);
+    color: var(--color-text);
+    font: inherit;
+    cursor: pointer;
+    touch-action: manipulation;
+}
+
+.pads__pad[hidden] {
+    display: none;
+}
+
+.pads__pad:active:not(:disabled) {
+    transform: scale(0.96);
+}
+
+.pads__name,
+.pads__state {
+    max-width: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    font-size: 12px;
+    line-height: 16px;
+    font-variant-numeric: tabular-nums;
+}
+
+/* El punto de grabar: hueco si está vacío, lleno y titilando al grabar */
+.pads__mark {
+    width: 16px;
+    height: 16px;
+    border: 1px solid currentColor;
+    border-radius: 50%;
+}
+
+.pads__pad:not(.is-empty):not(.is-recording) .pads__mark {
+    border-width: 6px 0 6px 10px;
+    border-color: transparent transparent transparent currentColor;
+    border-radius: 0;
+    width: 0;
+    height: 0;
+}
+
+.pads__pad.is-recording .pads__mark {
+    background: currentColor;
+    animation: secuenciador-blink 0.4s ease-in-out infinite alternate;
+}
+
+/* Los ocho pasos del compás */
+.pads__steps {
+    display: grid;
+    grid-template-columns: repeat(8, 1fr);
+    gap: 1px;
+    width: 100%;
+}
+
+.pads__steps i {
+    height: 8px;
+    background: color-mix(in srgb, currentColor 25%, transparent);
+}
+
+.pads__steps i.is-on {
+    background: currentColor;
+}
+
+.pads__pad.is-empty {
+    border-style: dashed;
+    background: var(--color-bg);
+}
+
+.pads__pad.is-missing {
+    color: var(--color-text-muted);
+}
+
+.pads__pad.is-recording {
+    border-color: var(--color-text);
+    background: var(--color-bg);
+}
+
+.pads__pad.is-sounding {
+    border-color: var(--color-text);
+    background: var(--color-text);
+    color: var(--color-bg);
+}
+
+.pads__tool {
+    min-height: var(--size-tap);
+    padding: 0;
+    border: 1px solid var(--color-line);
+    border-radius: 0;
+    background: var(--color-bg);
+    color: var(--color-text);
+    font: inherit;
+    font-size: 14px;
+    cursor: pointer;
+}
+
+/* Armado: el próximo pad que se toca se borra */
+.pads__tool[aria-pressed="true"] {
+    border-color: var(--color-text);
+    background: var(--color-text);
+    color: var(--color-bg);
+}
+
+.pads button:disabled {
+    opacity: 0.35;
+    cursor: default;
+}
+
+.pads__hint {
+    min-height: 40px;
+    font-size: var(--font-sm-size);
+    line-height: var(--font-sm-line);
+    color: var(--color-text-muted);
+}
+
+
 /* --- Pieza: las escenas --- */
+.pieza {
+    display: flex;
+    flex-direction: column;
+    gap: var(--spacing-md);
+}
+
 .pieza__hint {
     margin-bottom: 16px;
     font-size: 14px;
@@ -1501,6 +2126,7 @@
 .pieza__scene {
     display: flex;
     border: 1px solid var(--color-line);
+    background-color: var(--color-bg);
 }
 
 .pieza__pad {
@@ -1581,10 +2207,6 @@
 
 
 /* --- Pieza: la lista --- */
-.pieza__piece {
-    margin-top: 40px;
-}
-
 .pieza__head {
     display: flex;
     align-items: center;
@@ -1697,7 +2319,7 @@
     padding: 0;
     border: 1px solid var(--color-line);
     border-radius: 0;
-    background: none;
+    background: var(--color-bg);
     color: var(--color-text);
     font: inherit;
     font-size: 14px;
@@ -1816,14 +2438,19 @@ RESPONSIVE
         margin-left: auto;
     }
 
-    /* Mixer y Pieza no se estiran de más: quedan centrados */
-    .mixer,
-    .pieza {
-        max-width: 640px;
-        margin-inline: auto;
-    }
-
     .pieza__scenes {
         grid-template-columns: repeat(4, 1fr);
+    }
+}
+
+/* Compu: con lugar de sobra, los envíos y los nombres más grandes */
+@media (min-width: 768px) {
+    .mixer__knob--send {
+        width: 36px;
+        height: 36px;
+    }
+
+    .mixer__name {
+        font-size: 13px;
     }
 }

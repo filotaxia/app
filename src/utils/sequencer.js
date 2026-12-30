@@ -33,6 +33,27 @@ export const LFO_TARGETS = ["octave", "volumen", ...FX_KEYS];
 export const LFO_RATE_COUNT = 4;
 export const WAVES = ["triangle", "sine", "sawtooth", "square"];
 export const NOISES = ["white", "pink", "brown"];
+// Con qué instrumento suena una capa (audio/synth.js). MetalSynth y el piano
+// no usan la onda de la capa: tienen la suya
+export const INSTRUMENTS = ["synth", "mono", "fm", "am", "fat", "metal", "piano"];
+export const usesWave = (instrument) => instrument !== "metal" && instrument !== "piano";
+
+// La envolvente de una nota, en segundos por nivel de perilla (0 a 5). Con los
+// niveles de arranque suena como siempre
+export const ATTACK_TIMES = [0.005, 0.02, 0.1, 0.35, 0.8, 1.5];
+export const RELEASE_TIMES = [0.1, 0.35, 0.8, 1.6, 3, 5];
+export const ENV_DEFAULT = { attack: 1, release: 2 };
+export const envTimes = ({ attack, release }) => ({ attack: ATTACK_TIMES[attack], release: RELEASE_TIMES[release] });
+
+// El tamaño del reverb compartido: cuánto tarda en apagarse, en segundos
+export const ROOMS = { chica: 1.2, media: 3, grande: 6, enorme: 10 };
+
+// La textura de Ambient: a qué velocidad corre (nivel 0 a 5), cuántos
+// semitonos sube o baja y en qué tamaño de grano se desarma (0 = entero)
+export const AMBIENT_SPEEDS = [0.25, 0.5, 0.75, 1, 1.5, 2];
+export const AMBIENT_PITCH = 12;
+export const AMBIENT_GRAINS = [0.2, 0.15, 0.1, 0.06, 0.04, 0.02];
+export const AMBIENT_TEXTURE = { speed: 3, pitch: 0, grain: 0 };
 export const HARMONICS = 8;     // las barras que cambian el timbre
 
 const clamp = (value, min, max) => Math.min(max, Math.max(min, value));
@@ -155,8 +176,9 @@ export function wavePoints(wave, count) {
 
 // Lo que sirve se usa; lo que falta o está roto vuelve al valor original
 const int = (value, min, max, fallback) => (Number.isInteger(value) && value >= min && value <= max ? value : fallback);
-// El volumen de un canal: de a 0,1, como los faders del mixer
-export const roundLevel = (value) => Math.round(clamp(value, 0, LEVEL_MAX) * 10) / 10;
+// El volumen de un canal: con dos decimales, así el fader en dB del mixer
+// llega fino hasta abajo
+export const roundLevel = (value) => Math.round(clamp(value, 0, LEVEL_MAX) * 100) / 100;
 const level = (value, fallback) => (Number.isFinite(value) && value >= 0 && value <= LEVEL_MAX ? roundLevel(value) : fallback);
 const bool = (value, fallback) => (typeof value === "boolean" ? value : fallback);
 const oneOf = (value, options, fallback) => (options.includes(value) ? value : fallback);
@@ -192,6 +214,11 @@ export function cleanLayer(saved, original, plants = []) {
     octave: int(s.octave, -OCTAVE_LIMIT, OCTAVE_LIMIT, original.octave),
     fx: Object.fromEntries(FX_KEYS.map((key) => [key, int(s.fx?.[key], 0, LEVEL_MAX, original.fx[key])])),
     plant: original.plant && oneOf(s.plant, plants, original.plant),
+    instrument: oneOf(s.instrument, INSTRUMENTS, original.instrument),
+    env: {
+      attack: int(s.env?.attack, 0, LEVEL_MAX, original.env.attack),
+      release: int(s.env?.release, 0, LEVEL_MAX, original.env.release),
+    },
     wave: cleanWave(s.wave, original.wave),
     noise: {
       type: oneOf(s.noise?.type, NOISES, original.noise.type),
@@ -218,13 +245,31 @@ export function cleanLive(saved, original, plants = []) {
   };
 }
 
+// Las voces de los dos Biodata (0 planta, 1 piedras, 2 sustrato), siempre
+// distintas. Sin nada guardado: plantas y sustrato, como en el terrario
+export function cleanVoices(saved) {
+  const valid = (v) => [0, 1, 2].includes(v);
+  const first = valid(saved?.voice) ? saved.voice : 0;
+  const second = valid(saved?.voice2) && saved.voice2 !== first ? saved.voice2 : first === 2 ? 0 : 2;
+  return [first, second];
+}
+
+// Un Biodata cambia de voz: si el otro ya la tenía, se las intercambian
+export const chooseVoice = (chosen, slot, voice) =>
+  chosen.map((other, i) => (i === slot ? voice : other === voice ? chosen[slot] : other));
+
 export const cleanAmbient = (saved) => ({
   level: level(saved?.level, LEVEL_DEFAULT),
   muted: bool(saved?.muted, false),
   recording_id: typeof saved?.recording_id === "string" ? saved.recording_id : null,
+  speed: int(saved?.speed, 0, LEVEL_MAX, AMBIENT_TEXTURE.speed),
+  pitch: int(saved?.pitch, -AMBIENT_PITCH, AMBIENT_PITCH, AMBIENT_TEXTURE.pitch),
+  grain: int(saved?.grain, 0, LEVEL_MAX, AMBIENT_TEXTURE.grain),
 });
 
 export const cleanGlobals = (saved) => ({
   tempo: int(saved?.tempo, TEMPO_MIN, TEMPO_MAX, TEMPO_DEFAULT),
-  master: int(saved?.master, 0, LEVEL_MAX, LEVEL_DEFAULT),
+  master: level(saved?.master, LEVEL_DEFAULT),
+  // La sala solo se guarda si no es la de siempre
+  ...(saved?.room !== "media" && Object.keys(ROOMS).includes(saved?.room) && { room: saved.room }),
 });

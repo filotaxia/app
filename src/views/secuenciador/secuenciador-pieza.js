@@ -24,6 +24,7 @@
 //   hold() · release()           aparta lo que hay en Capas · para y lo devuelve
 //   load(escena)                 la pone en Capas, sin tocarla
 //   undo(texto, fn) · dismissUndo() · notify(texto) · save()
+//   recorder                     graba el audio (secuenciador-grabadora.js)
 
 import {
   MAX_SCENES, MAX_SECONDS, barSeconds, barsIn, totalBars, placeAt, fitPiece, takeToPiece, sameLayers, freeId,
@@ -64,7 +65,8 @@ export function createPieza(host, saved) {
   const el = document.createElement("div");
   el.className = "pieza";
   el.innerHTML = `
-    <section aria-label="Escenas">
+    <section class="secuenciador__card" aria-label="Escenas">
+      <h2 class="secuenciador__card-title">Escenas</h2>
       <p class="pieza__hint" data-hint role="status"></p>
       <div class="pieza__scenes" data-scenes></div>
       <div class="pieza__row" data-edit>
@@ -73,7 +75,8 @@ export function createPieza(host, saved) {
       </div>
       <div data-save></div>
     </section>
-    <section class="pieza__piece" aria-label="Pieza">
+    <section class="secuenciador__card pieza__piece" aria-label="Pieza">
+      <h2 class="secuenciador__card-title">Tu pieza</h2>
       <div class="pieza__head">
         <button class="secuenciador__icon-btn secuenciador__play" type="button" data-listen>${PLAY_PAUSE_SVG}<span class="secuenciador__play-label"></span></button>
         <button class="pieza__stop" type="button" data-stop>Detener</button>
@@ -86,6 +89,7 @@ export function createPieza(host, saved) {
         ${TARGETS.map((seconds) => `<button type="button" data-seconds="${seconds}">${formatTime(seconds)}</button>`).join("")}
       </div>
       <button class="btn btn--primary btn--block pieza__live" type="button" data-live></button>
+      <div data-export></div>
     </section>`;
   const $ = (name) => el.querySelector(`[data-${name}]`);
 
@@ -97,15 +101,24 @@ export function createPieza(host, saved) {
   /* Escenas */
   /* ---------------------------------------- */
 
-  // El botón está dos veces: en Capas y en Pieza
-  const saveBtns = [0, 1].map(() => {
-    const btn = document.createElement("button");
-    btn.type = "button";
-    btn.className = "btn btn--ghost btn--block";
-    btn.addEventListener("click", saveScene);
-    return btn;
+  const saveBtn = document.createElement("button");
+  saveBtn.type = "button";
+  saveBtn.className = "btn btn--ghost btn--block";
+  saveBtn.addEventListener("click", saveScene);
+  $("save").append(saveBtn);
+
+  // Bajar la pieza: la toca entera desde el principio y la va grabando
+  const exportView = host.recorder.view({
+    name: "pieza",
+    label: "Bajar la pieza en audio",
+    async onStart() {
+      stop();
+      if (!(await host.recorder.start("pieza"))) return;
+      await playFrom(0);
+    },
+    onStop: () => stop(),
   });
-  $("save").append(saveBtns[1]);
+  $("export").append(exportView);
 
   function saveScene() {
     const id = freeId(scenes);
@@ -204,15 +217,22 @@ export function createPieza(host, saved) {
     const nextIndex = index >= 0 ? index + 1 : place.index;
     const next = piece[nextIndex];
     const bar = Math.max(index >= 0 ? place.start + place.block.bars : 0, host.nextBar());
-    if (!next) { host.end(bar, stop); return; }
+    if (!next) { host.end(bar, ended); return; }
     host.queue(sceneOf(next.scene), bar, () => {
       place = { block: next, index: nextIndex, start: bar };
       follow();
     });
   }
 
+  // La pieza llegó al final: si se estaba grabando, queda el archivo
+  function ended() {
+    host.recorder.finish("pieza");
+    stop();
+  }
+
   // Para la pieza o la grabación y devuelve lo que había en Capas
   function stop() {
+    host.recorder.cancel("pieza");   // detenida a mitad de camino, no se guarda
     if (mode === "idle") return;
     mode = "idle";
     place = null;
@@ -303,10 +323,8 @@ export function createPieza(host, saved) {
 
   function paint() {
     const id = freeId(scenes);
-    saveBtns.forEach((btn) => {
-      btn.textContent = id ? `Guardar escena ${id}` : `Ya hay ${MAX_SCENES} escenas`;
-      btn.disabled = !id;
-    });
+    saveBtn.textContent = id ? `Guardar escena ${id}` : `Ya hay ${MAX_SCENES} escenas`;
+    saveBtn.disabled = !id;
     if (visible) keepFocus(paintTab);
     tick();
   }
@@ -358,6 +376,7 @@ export function createPieza(host, saved) {
         </li>`;
     }).join("");
     $("fit").hidden = !piece.length || recording;
+    $("export").hidden = !piece.length || recording;
     $("live").textContent = mode === "live" ? "Terminar la grabación" : mode === "armed" ? "Cancelar" : "Grabar en vivo";
     $("live").disabled = !scenes.length;
     el.classList.toggle("is-recording", mode === "live");
@@ -385,7 +404,11 @@ export function createPieza(host, saved) {
 
   $("update").addEventListener("click", updateScene);
   $("delete").addEventListener("click", deleteScene);
-  $("listen").addEventListener("click", () => (mode === "piece" ? host.setPlaying(!host.isPlaying()) : playFrom(0)));
+  $("listen").addEventListener("click", () => {
+    if (mode !== "piece") { playFrom(0); return; }
+    host.setPlaying(!host.isPlaying());
+    host.recorder.pause("pieza", !host.isPlaying());   // en pausa, tampoco graba
+  });
   $("stop").addEventListener("click", stop);
   $("live").addEventListener("click", () => (mode === "live" ? finishLive() : mode === "armed" ? stop() : arm()));
   const actions = {
@@ -401,7 +424,6 @@ export function createPieza(host, saved) {
 
   return {
     el,
-    saveBtn: saveBtns[0],
     paint,
     getState: () => ({ scenes, piece }),
     setVisible(next) { visible = next; paint(); },

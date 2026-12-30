@@ -94,7 +94,7 @@ test("cleanLive: acepta Pulse, Steps y Escala libres; lo roto vuelve al original
   const original = liveDefaults({
     pattern: [], stepVolume: [], stepOn: [], channelLevel: 4, muted: false, follow: false, resolution: "8n", length: 8,
     direction: "forward", scale: "major", swing: 0, octave: 0, fx: {}, plant: null,
-    wave: { base: "sine", harmonics: null }, noise: { type: "white", amount: 0 }, lfo: { target: "", rate: 2, amount: 3 },
+    env: { attack: 1, release: 2 }, wave: { base: "sine", harmonics: null }, noise: { type: "white", amount: 0 }, lfo: { target: "", rate: 2, amount: 3 },
   });
   const free = cleanLive({ resolution: "", length: 0, scale: "" }, original);
   assert.deepEqual([free.resolution, free.length, free.scale], ["", 0, ""]);

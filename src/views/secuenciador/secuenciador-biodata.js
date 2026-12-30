@@ -4,15 +4,18 @@
 
 // El teléfono como sintetizador del Biodata: las notas MIDI que llegan por el
 // cable suenan con una voz propia (Planta, Piedras o Sustrato), que se
-// configura con el mismo panel que las capas: onda, ruido, escala, pulse,
-// steps, direction, swing, octave, efectos, LFO, volumen y mute. Leer el cable
-// es audio/midi-input.js.
+// configura con el mismo panel que las capas: instrumento, onda, ruido,
+// escala, pulse, steps, direction, swing, octave, efectos, LFO, volumen y
+// mute. Con dos Biodata conectados, cada uno tiene su voz y su panel. Leer el
+// cable es audio/midi-input.js.
 //
 // host: { names: ["planta", …], voices: [{ el, play(), pause(), note(midi, velocity) → apagar }],
-//         voice: la elegida al abrir, start(), resume() }
+//         chosen: la voz de cada Biodata al abrir, start(), resume(), onChange() }
+// onChange(): se conectó, se desconectó o cambió una voz (lo mira el mixer)
 
-import { listenMidi, midiSupported, requestMidi } from "../../audio/midi-input.js";
+import { listenMidi, midiSupported, requestMidi, SLOTS } from "../../audio/midi-input.js";
 import { noteName } from "../../utils/midi.js";
+import { chooseVoice } from "../../utils/sequencer.js";
 import { createPanelSelect } from "./secuenciador-controles.js";
 
 const TEXT = {
@@ -36,40 +39,82 @@ export function createBiodata(host) {
     <div class="biodata__controls"></div>
   `;
   const status = el.querySelector(".biodata__status");
-  const noteEl = el.querySelector(".biodata__note");
+  const headNote = el.querySelector(".biodata__note");
   const controls = el.querySelector(".biodata__controls");
 
   let close = null;       // deja de escuchar; null = desconectado
   let connecting = false;
   let wakeLock = null;
-  let selected = host.voice;
+  let chosen = [...host.chosen];                 // la voz de cada lugar
+  let devices = new Array(SLOTS).fill(null);     // el aparato en cada lugar
 
-  const voice = createPanelSelect({
-    label: "Suena como",
-    ariaLabel: "Capa con la que suena el Biodata",
-    options: host.names.map((name, i) => ({ value: String(i), label: name[0].toUpperCase() + name.slice(1) })),
-    defaultValue: String(selected),
-    onChange: (value) => {
-      host.voices[selected].pause();
-      selected = Number(value);
-      if (close) host.voices[selected].play();
-      paint();
-    },
+  // Los lugares que se ven: los que tienen un aparato; sin ninguno, el primero
+  const used = () => {
+    const taken = devices.map((name, i) => (name ? i : null)).filter((i) => i !== null);
+    return close && taken.length ? taken : [0];
+  };
+
+  // Un bloque por Biodata: con qué voz suena y el panel de esa voz
+  const slots = devices.map((_, slot) => {
+    const box = document.createElement("div");
+    box.className = "biodata__slot";
+    box.innerHTML = `
+      <div class="biodata__slot-head">
+        <h3 class="biodata__slot-title"></h3>
+        <span class="biodata__note" aria-hidden="true" hidden></span>
+      </div>`;
+    const voice = createPanelSelect({
+      label: "Suena como",
+      ariaLabel: `Capa con la que suena el Biodata ${slot + 1}`,
+      options: host.names.map((name, i) => ({ value: String(i), label: name[0].toUpperCase() + name.slice(1) })),
+      defaultValue: String(chosen[slot]),
+      onChange: (value) => {
+        chosen = chooseVoice(chosen, slot, Number(value));
+        update();
+      },
+    });
+    voice.el.classList.add("biodata__voice");
+    const panel = document.createElement("div");
+    box.append(voice.el, panel);
+    return {
+      box, panel, select: voice.select,
+      head: box.querySelector(".biodata__slot-head"),
+      title: box.querySelector(".biodata__slot-title"),
+      note: box.querySelector(".biodata__note"),
+    };
   });
-  voice.el.classList.add("biodata__voice");
 
   const button = document.createElement("button");
   button.type = "button";
   button.className = "btn btn--primary btn--block";
   button.addEventListener("click", () => (close ? stop() : start()));
-  if (supported) controls.append(voice.el, ...host.voices.map(({ el: panel }) => panel), button);
+  if (supported) controls.append(...slots.map(({ box }) => box), button);
+
+  // Suenan las voces de los lugares que se ven; las demás, en pausa
+  function update() {
+    const shown = close ? used() : [];
+    const playing = shown.map((slot) => chosen[slot]);
+    host.voices.forEach((voice, i) => (playing.includes(i) ? voice.play() : voice.pause()));
+    paint();
+  }
 
   function paint() {
+    const shown = close ? used() : [];
+    const two = shown.length > 1;
     button.textContent = close ? "Desconectar" : "Conectar Biodata";
     button.className = `btn ${close ? "btn--ghost" : "btn--primary"} btn--block`;
-    voice.el.hidden = !close;
-    host.voices.forEach(({ el: panel }, i) => { panel.hidden = !close || i !== selected; });
-    if (!close) noteEl.hidden = true;
+    host.voices.forEach(({ el: panel }, i) => { panel.hidden = !shown.some((slot) => chosen[slot] === i); });
+    slots.forEach((slot, i) => {
+      slot.box.hidden = !shown.includes(i);
+      if (slot.box.hidden) return;
+      slot.head.hidden = !two;
+      slot.title.textContent = `Biodata ${i + 1} · ${devices[i]}`;
+      slot.select.value = String(chosen[i]);
+      const panel = host.voices[chosen[i]].el;
+      if (panel.parentElement !== slot.panel) slot.panel.replaceChildren(panel);
+    });
+    if (!close || two) headNote.hidden = true;
+    host.onChange();
   }
 
   // La pantalla prendida mientras está conectado: al bloquearse, el teléfono
@@ -100,15 +145,19 @@ export function createBiodata(host) {
       await audio;
       if (disposed) return;
       close = listenMidi(access, {
-        onNote(midi, velocity) {
+        onNote(midi, velocity, slot) {
+          const noteEl = used().length > 1 ? slots[slot].note : headNote;
           noteEl.textContent = noteName(midi);
           noteEl.hidden = false;
-          return host.voices[selected].note(midi, velocity);
+          return host.voices[chosen[slot]].note(midi, velocity);
         },
-        onDevices(names) { status.textContent = names.length ? `Conectado: ${names.join(", ")}.` : TEXT.empty; },
+        onDevices(names, bySlot) {
+          status.textContent = names.length ? `Conectado: ${names.join(", ")}.` : TEXT.empty;
+          devices = bySlot;
+          if (close) update();   // la primera vez lo llama abajo
+        },
       });
-      host.voices[selected].play();
-      paint();
+      update();
       keepAwake();
     } catch (error) {
       console.warn("[biodata] no se pudo leer el MIDI", error);
@@ -122,10 +171,11 @@ export function createBiodata(host) {
     if (!close) return;
     close();
     close = null;
-    host.voices[selected].pause();
+    devices = new Array(SLOTS).fill(null);
+    slots.forEach(({ note }) => { note.hidden = true; });
     letSleep();
     status.textContent = TEXT.idle;
-    paint();
+    update();
   }
 
   paint();
@@ -133,7 +183,9 @@ export function createBiodata(host) {
   return {
     el,
     stop,
-    voice: () => selected,
+    chosen: () => [...chosen],
+    used,
+    connected: () => Boolean(close),
     dispose() {
       disposed = true;
       stop();
