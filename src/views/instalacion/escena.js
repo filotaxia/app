@@ -266,5 +266,5 @@ export async function crearEscena({ recorrido, escenario, canvas, terrarios, cua
     renderer.forceContextLoss();
   };
 
-  return { irA, ponerNoche, soltar };
+  return { irA, ponerNoche, soltar, fotos: sala.fotos };
 }

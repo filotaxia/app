@@ -13,17 +13,17 @@
 // Las fotos son las de los tres pasos de la web (QR, escanear, escuchar).
 export const HOW_IT_WORKS = [
   {
-    text: "Colocá el terrario en un lugar con luz indirecta, preferentemente cerca de una ventana. Esto asegura que las plantas reciban la iluminación adecuada para mantenerse saludables.",
+    text: "El terrario se ubica en un lugar con luz indirecta, preferentemente cerca de una ventana. Esto asegura que las plantas reciban la iluminación adecuada para mantenerse saludables.",
     image: "src/assets/images/guia/paso-1.jpg",
     alt: "Un terrario con su código QR en la base",
   },
   {
-    text: "Escaneando el código QR accedés directamente a la armonía de las plantas: la pieza musical generada a partir de su actividad y al mismo tiempo a material exclusivo asociado a tu terrario.",
+    text: "Al escanear el código QR se accede directamente a la armonía de las plantas: la pieza musical generada a partir de su actividad y, al mismo tiempo, material exclusivo asociado al terrario.",
     image: "src/assets/images/guia/paso-2.jpg",
     alt: "Una persona escanea el terrario con el teléfono",
   },
   {
-    text: "Vas a escuchar el terrario y descubrir una conversación sutil que nace del ecosistema mismo y se traduce en música. De esta manera podés oír y observar al mismo tiempo tu terrario.",
+    text: "Al escuchar el terrario se descubre una conversación sutil que nace del ecosistema mismo y se traduce en música. De esta manera se lo puede oír y observar al mismo tiempo.",
     image: "src/assets/images/guia/paso-3.jpg",
     alt: "El teléfono reproduce la pieza del terrario, junto a unos auriculares",
   },
@@ -193,11 +193,11 @@ export const PROCESS = [
 
 // El bloque negro "Arte y música experimental" de la página Manifiesto de
 // filotaxia.com (manifiesto__cta-mesh; ahora en Formas, debajo del
-// Proceso): mismo título y bajada. El botón dice "Explorar"
+// Proceso): con título y bajada propios. El botón dice "Explorar"
 // (allá, "Ver Terrarios") y lleva a la página Secuenciador.
 export const CTA_MESH = {
-  title: "Tocá tu propio terrario",
-  subtitle: "Combiná planta, piedras y sustrato en el Secuenciador y escuchá cómo suenan juntos.",
+  title: "La música secreta de las plantas",
+  subtitle: "Cada terrario de Filotaxia incluye una pieza sonora creada a partir de las bioemisiones registradas durante su creación.",
   cta: "Explorar",
   href: "#/secuenciador",
 };

@@ -504,6 +504,7 @@ export function armarSala({ THREE, renderer, scene, terrarios, cuadros, alCargar
 
   return {
     peceras, reflejos, angulo, ronda, frente, ambiente, pecera: PECERA,
+    fotos: pendientes,      // una promesa por pecera: se cumple cuando ya se ve
     soltar() {
       terminado = true;
       scene.traverse((objeto) => {

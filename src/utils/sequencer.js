@@ -38,12 +38,17 @@ export const NOISES = ["white", "pink", "brown"];
 export const INSTRUMENTS = ["synth", "mono", "fm", "am", "fat", "metal", "piano"];
 export const usesWave = (instrument) => instrument !== "metal" && instrument !== "piano";
 
-// La envolvente de una nota, en segundos por nivel de perilla (0 a 5). Con los
-// niveles de arranque suena como siempre
+// La envolvente ADSR de una nota, por nivel de perilla (0 a 5): attack, decay y
+// release en segundos; sustain es el volumen que queda mientras se sostiene (0
+// a 1). Con los niveles de arranque suena como siempre
 export const ATTACK_TIMES = [0.005, 0.02, 0.1, 0.35, 0.8, 1.5];
+export const DECAY_TIMES = [0.05, 0.2, 0.4, 0.8, 1.5, 3];
+export const SUSTAIN_LEVELS = [0, 0.3, 0.5, 0.7, 0.85, 1];
 export const RELEASE_TIMES = [0.1, 0.35, 0.8, 1.6, 3, 5];
-export const ENV_DEFAULT = { attack: 1, release: 2 };
-export const envTimes = ({ attack, release }) => ({ attack: ATTACK_TIMES[attack], release: RELEASE_TIMES[release] });
+export const ENV_DEFAULT = { attack: 1, decay: 1, sustain: 1, release: 2 };
+export const envTimes = ({ attack, decay, sustain, release }) => ({
+  attack: ATTACK_TIMES[attack], decay: DECAY_TIMES[decay], sustain: SUSTAIN_LEVELS[sustain], release: RELEASE_TIMES[release],
+});
 
 // El tamaño del reverb compartido: cuánto tarda en apagarse, en segundos
 export const ROOMS = { chica: 1.2, media: 3, grande: 6, enorme: 10 };
@@ -217,6 +222,8 @@ export function cleanLayer(saved, original, plants = []) {
     instrument: oneOf(s.instrument, INSTRUMENTS, original.instrument),
     env: {
       attack: int(s.env?.attack, 0, LEVEL_MAX, original.env.attack),
+      decay: int(s.env?.decay, 0, LEVEL_MAX, original.env.decay),
+      sustain: int(s.env?.sustain, 0, LEVEL_MAX, original.env.sustain),
       release: int(s.env?.release, 0, LEVEL_MAX, original.env.release),
     },
     wave: cleanWave(s.wave, original.wave),

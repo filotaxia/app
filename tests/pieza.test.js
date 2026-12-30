@@ -14,7 +14,7 @@ const LAYER = {
   stepVolume: new Array(16).fill(3), stepOn: new Array(16).fill(true),
   channelLevel: 4, muted: false, follow: false, resolution: "8n", length: 8, direction: "forward", scale: "pentatonic-major", swing: 0, octave: 0,
   fx: { reverb: 2, eco: 0, filtro: 0, paneo: 0, tremolo: 0, tono: 0 },
-  plant: null, instrument: "synth", env: { attack: 1, release: 2 }, wave: { base: "triangle", harmonics: null }, noise: { type: "white", amount: 0 },
+  plant: null, instrument: "synth", env: { attack: 1, decay: 1, sustain: 1, release: 2 }, wave: { base: "triangle", harmonics: null }, noise: { type: "white", amount: 0 },
   lfo: { target: "", rate: 2, amount: 3 },
 };
 const ORIGINALS = [LAYER, LAYER, LAYER];

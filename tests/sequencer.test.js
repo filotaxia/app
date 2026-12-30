@@ -12,7 +12,7 @@ const ORIGINAL = {
   stepOn: new Array(16).fill(true),
   channelLevel: 4, muted: false, follow: false, resolution: "8n", length: 8, direction: "forward", scale: "pentatonic-major", swing: 0, octave: 0,
   fx: { reverb: 2, eco: 0, filtro: 0, paneo: 0, tremolo: 0, tono: 0 },
-  plant: null, instrument: "synth", env: { attack: 1, release: 2 }, wave: { base: "triangle", harmonics: null }, noise: { type: "white", amount: 0 },
+  plant: null, instrument: "synth", env: { attack: 1, decay: 1, sustain: 1, release: 2 }, wave: { base: "triangle", harmonics: null }, noise: { type: "white", amount: 0 },
   lfo: { target: "", rate: 2, amount: 3 },
 };
 
@@ -174,7 +174,10 @@ test("voces de los dos Biodata: distintas siempre, y al repetir se intercambian"
 });
 
 test("envolvente: se guarda, y lo de antes queda con la de siempre", () => {
-  assert.deepEqual(cleanLayer({ env: { attack: 5, release: 0 } }, ORIGINAL).env, { attack: 5, release: 0 });
+  const env = { attack: 5, decay: 4, sustain: 3, release: 0 };
+  assert.deepEqual(cleanLayer({ env }, ORIGINAL).env, env);
+  // Lo guardado antes tenía solo attack y release
+  assert.deepEqual(cleanLayer({ env: { attack: 5, release: 0 } }, ORIGINAL).env, { ...ORIGINAL.env, attack: 5, release: 0 });
   assert.deepEqual(cleanLayer({ env: { attack: 9 } }, ORIGINAL).env, ORIGINAL.env);
-  assert.deepEqual(envTimes(ORIGINAL.env), { attack: 0.02, release: 0.8 });
+  assert.deepEqual(envTimes(ORIGINAL.env), { attack: 0.02, decay: 0.2, sustain: 0.3, release: 0.8 });
 });

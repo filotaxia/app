@@ -15,6 +15,9 @@
 // recorriendo con su celular no puede leer su propia pantalla: para eso está
 // "Conectar", que entra igual que el QR de la base (views/qr).
 //
+// Al entrar, una ventana (intro.js) cuenta el recorrido y hace de cargador
+// hasta que las peceras ya se ven.
+//
 // La escena está en escena.js. Three.js y GSAP se piden a jsDelivr recién al
 // entrar; sin ellos (o sin WebGL, o con "reducir movimiento") quedan las
 // fotos en lista, cada una con el link a su ficha.
@@ -27,6 +30,8 @@ import { escapeHTML } from "../../utils/html.js";
 import { qrLink } from "../../utils/qr.js";
 import { icon } from "../../utils/icons.js";
 import { crearEscena } from "./escena.js";
+import { abrirIntro } from "./intro.js";
+import { mostrarGesto } from "./gesto.js";
 
 // Pantalla completa: sin header ni barra de la app. En la sala, abajo, una
 // propia: salir, día o noche (solo para la sala, se recuerda en este teléfono)
@@ -75,6 +80,7 @@ export async function render(root) {
       ${terrarios.map((t, i) => `<button type="button" data-ir="${i}">${escapeHTML(codeOf(t))}</button>`).join("")}
     </nav>
     <button class="instalacion__globo" type="button" data-qr>${icon("qr-code")}</button>
+    <div class="instalacion__gesto" data-gesto aria-hidden="true"></div>
     <div data-recorrido>
       <div class="instalacion__escenario" data-escenario>
         <canvas class="instalacion__canvas" data-canvas tabindex="0" role="button"
@@ -172,6 +178,17 @@ export async function render(root) {
 
   let escena = null;
   let salio = false;
+  // Al empezar, la cámara va sola de la vista general al primer terrario; desde
+  // ahí se sigue con el scroll
+  let quitarGesto = null;
+  const intro = abrirIntro(terrarios.length, {
+    alEntrar: () => {
+      canvas.focus({ preventScroll: true });
+      escena?.irA(0);
+      // La mano aparece cuando la cámara ya llegó (VIAJE, en escena.js)
+      quitarGesto = mostrarGesto(root.querySelector("[data-gesto]"), 1600);
+    },
+  });
   botones.forEach((boton, i) => boton.addEventListener("click", () => escena?.irA(i)));
   const luz = root.querySelector("[data-noche]");
   luz.addEventListener("click", async () => {
@@ -193,15 +210,22 @@ export async function render(root) {
         cuadros: terrarios.map((t) => t.model_photo).filter(Boolean),
       });
       if (salio) creada.soltar();
-      else escena = creada;
+      else {
+        escena = creada;
+        // Una pecera que falla cuenta igual: la sala no se queda esperando
+        creada.fotos.forEach((foto) => foto.catch(() => {}).then(intro.avanzar));
+      }
     } catch (error) {
       console.warn("[instalacion]", error);
+      intro.cerrar();
       if (!salio) root.innerHTML = lista(terrarios);
     }
   });
 
   return () => {
     salio = true;
+    intro.cerrar();
+    quitarGesto?.();
     cerrarQr?.();
     window.removeEventListener("resize", ubicarGlobo);
     escena?.soltar();

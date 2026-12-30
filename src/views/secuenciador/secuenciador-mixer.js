@@ -4,8 +4,8 @@
 
 // Como el mixer de Ableton: una tira vertical por canal (las tres capas,
 // Ambient y Biodata), todas a la vista sin deslizar; debajo, acostadas, las de
-// los envíos (A a D) y el Master. Cada tira: envíos, pico y volumen en dB,
-// fader con medidor estéreo, paneo, activador (apaga el canal) y S (solo). El
+// los envíos (A a D) y el Master. Cada tira: pico y volumen en dB, fader con
+// medidor estéreo, paneo, envíos, activador (apaga el canal) y S (solo). El
 // volumen es el mismo de la perilla de cada bloque.
 //
 //   const mixer = createMixer({ strips, mix, buses, isPlaying, onChange })
@@ -103,7 +103,6 @@ export function createMixer({ strips, mix, buses, isPlaying, onChange }) {
     strip.setAttribute("role", "group");
     strip.innerHTML = `
       <span class="mixer__name"></span>
-      ${across ? "" : `<div class="mixer__sends"></div>`}
       <button class="mixer__peak" type="button" title="Pico. Tocalo para volver a medir"></button>
       <span class="mixer__value"></span>
       <div class="mixer__fader" tabindex="0" role="slider" aria-orientation="${across ? "horizontal" : "vertical"}" aria-valuemin="${DB_FLOOR}" aria-valuemax="0">
@@ -128,9 +127,11 @@ export function createMixer({ strips, mix, buses, isPlaying, onChange }) {
       travel: () => (across ? fader.clientWidth : fader.clientHeight),
     });
 
-    // Los envíos y el paneo (el Master no tiene)
+    // El paneo y los envíos (el Master no tiene)
     const settings = () => (kind === "return" ? mix.returns[id] : mix.channels[id] ?? newChannel());
     const writable = () => (kind === "return" ? mix.returns[id] : channelOf(mix, id));
+    const sendsEl = document.createElement("div");
+    sendsEl.className = "mixer__sends";
     const sends = kind === "channel" ? mix.returns.map((_, i) => {
       const box = document.createElement("div");
       box.className = "mixer__send";
@@ -143,7 +144,7 @@ export function createMixer({ strips, mix, buses, isPlaying, onChange }) {
       });
       box.innerHTML = `<span class="mixer__send-letter" aria-hidden="true">${SEND_LETTERS[i]}</span>`;
       box.prepend(dial.el);
-      $("sends").append(box);
+      sendsEl.append(box);
       return dial;
     }) : [];
 
@@ -162,7 +163,7 @@ export function createMixer({ strips, mix, buses, isPlaying, onChange }) {
       activator.type = "button";
       activator.className = "mixer__activator";
       activator.addEventListener("click", () => { channel.setMuted(!channel.muted); paint(); onChange(); });
-      $("foot").append(pan.el, activator);
+      $("foot").append(pan.el, ...(sends.length ? [sendsEl] : []), activator);
     }
     if (kind === "channel") {
       soloBtn = document.createElement("button");
@@ -251,7 +252,6 @@ export function createMixer({ strips, mix, buses, isPlaying, onChange }) {
     if (next !== signature) {
       signature = next;
       el.replaceChildren();
-      el.style.setProperty("--send-rows", Math.ceil(mix.returns.length / 2));
       const columns = document.createElement("div");
       columns.className = "mixer__columns";
       const rows = document.createElement("div");
