@@ -421,6 +421,10 @@
     flex-direction: column;
     gap: var(--spacing-sm);
     padding-bottom: calc(env(safe-area-inset-bottom) + var(--spacing-xl));
+    /* En el navegador del iPhone lo que sigue a la primera pantalla se veía
+       asomar, cortado, detrás de la barra de Safari: se empuja lo que miden
+       esas barras (lvh − dvh). En la app instalada y en la compu es 0 */
+    margin-top: calc(100lvh - 100dvh);
 }
 
 /* Cada bloque, con el borde fino y el redondeo de la barra de navegación */

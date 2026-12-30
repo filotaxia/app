@@ -42,15 +42,22 @@ export function mountBottomNavTips() {
   }
 
   function hide() {
+    clearTimeout(hideTimer);
     hideTimer = setTimeout(() => tip.classList.remove("is-on"), 80);
   }
+
+  // Con el dedo no hay "salir" del ícono (en el iPhone la píldora quedaba
+  // puesta, tapando el texto): se va sola al rato
+  const TOUCH_MS = 1000;
 
   // pointerover / pointerout burbujean (a diferencia de enter/leave), así que
   // un solo par de listeners en la barra alcanza para cualquier ícono; en el
   // celular el toque también los dispara, antes de la navegación
   nav.addEventListener("pointerover", (event) => {
     const link = event.target.closest(".bottom-nav__link");
-    if (link) show(link);
+    if (!link) return;
+    show(link);
+    if (event.pointerType !== "mouse") hideTimer = setTimeout(() => tip.classList.remove("is-on"), TOUCH_MS);
   });
 
   nav.addEventListener("pointerout", (event) => {

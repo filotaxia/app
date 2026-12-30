@@ -14,6 +14,7 @@
 // instalación (la flecha o Escape).
 
 import { icon } from "../../utils/icons.js";
+import { loader, bindLoader } from "../../components/loader/loader.js";
 
 const SALIDA = "#/ajustes";
 
@@ -33,7 +34,10 @@ export function abrirIntro(total, { alEntrar } = {}) {
       </header>
       <p class="instalacion__intro-texto">Un recorrido por una sala con una escultura por terrario. Con el scroll se avanza de una a otra, para vivir la experiencia de conectar con cada terrario: al tocarlo se abre su código QR.</p>
       <div class="instalacion__carga">
-        <p class="instalacion__ficha-texto" role="status" data-estado>Cargando terrarios…</p>
+        <div class="instalacion__carga-estado">
+          ${loader({ size: 18, label: null })}
+          <p class="instalacion__ficha-texto" role="status" data-estado>Cargando terrarios…</p>
+        </div>
         <div class="instalacion__carga-linea" aria-hidden="true"><span data-linea></span></div>
       </div>
       <button class="btn btn--primary btn--block" type="button" data-entrar disabled>Empezar</button>
@@ -49,9 +53,16 @@ export function abrirIntro(total, { alEntrar } = {}) {
   // Un paso de más en la línea: así no arranca vacía (primero llega la sala)
   const pintar = () => { linea.style.transform = `scaleX(${(cargados + 1) / (total + 1)})`; };
 
+  const carga = bindLoader(dialogo);
+  const sacarLoader = () => {
+    carga.stop();
+    dialogo.querySelector(".loader")?.remove();
+  };
+
   const cerrar = () => {
     if (cerrada) return;
     cerrada = true;
+    carga.stop();
     dialogo.close();
     dialogo.remove();
   };
@@ -84,6 +95,7 @@ export function abrirIntro(total, { alEntrar } = {}) {
         return;
       }
       listo = true;
+      sacarLoader();
       estado.textContent = "Terrarios listos";
       boton.disabled = false;
       if (!cerrada) boton.focus();

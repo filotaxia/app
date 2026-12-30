@@ -270,6 +270,13 @@ html:has(.instalacion__qr[open]) {
     position: relative;
 }
 
+/* Mientras se arma el QR: el loader, en el medio de la caja */
+.instalacion__qr-caja > .loader {
+    position: absolute;
+    inset: 0;
+    margin: auto;
+}
+
 .instalacion__qr-canvas {
     display: block;
     width: 100%;
@@ -313,6 +320,12 @@ html:has(.instalacion__qr[open]) {
     display: grid;
     gap: var(--spacing-xs);
     font-variant-numeric: tabular-nums;
+}
+
+.instalacion__carga-estado {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-sm);
 }
 
 .instalacion__carga-linea {

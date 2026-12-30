@@ -39,7 +39,7 @@ export function render(root) {
       <ul class="features__track">
         ${HOW_IT_WORKS.map(({ image, alt, text }, i) => `
           <li class="features__card">
-            <img class="features__image" src="${image}" alt="${escapeHTML(alt)}" loading="lazy" decoding="async">
+            <img class="features__image" src="${image}" alt="${escapeHTML(alt)}" loading="${i ? "lazy" : "eager"}" decoding="async">
             <h3 class="features__title">${escapeHTML(HOW_TITLES[i])}</h3>
             <p class="lead">${escapeHTML(text)}</p>
           </li>`).join("")}

@@ -21,7 +21,7 @@ export function terrariumArt({ photo = "", size = "lg", live = false } = {}) {
         <path d="M32 40c10 1 18-4 21-12-9-2-18 1-21 12Z" />
       </svg>
       ${photo
-        ? `<img class="terrarium-art__photo" src="${photo}" alt="" loading="lazy" decoding="async"
+        ? `<img class="terrarium-art__photo" src="${photo}" alt="" loading="${size === "sm" ? "lazy" : "eager"}" decoding="async"
              onerror="this.remove()" />`
         : ""}
     </div>

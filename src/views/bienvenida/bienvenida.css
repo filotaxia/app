@@ -543,6 +543,8 @@ body:has(.boot:not(.boot--out)) .onb-hint::after {
 .onb-welcome {
     position: absolute;
     inset: 0;
+    display: flex;
+    flex-direction: column;
     overflow: hidden;
     background: var(--color-onb-surface);
 }
@@ -551,16 +553,25 @@ body:has(.boot:not(.boot--out)) .onb-hint::after {
     display: none;
 }
 
-/* El terrario: donde estaba el disco de la referencia (que llegaba hasta
-   363px de alto y casi al borde izquierdo), grande y cortado arriba y a la
-   derecha. La posición es la misma para todos los terrarios */
+/* El terrario: donde estaba el disco de la referencia, grande y cortado a la
+   derecha. Ocupa el alto que deja libre el texto (.onb-welcome__art es lo
+   que se estira), así nunca queda debajo del título: en pantallas bajas se
+   achica. La posición es la misma para todos los terrarios */
+.onb-welcome__art {
+    position: relative;
+    flex: 1;
+    min-height: 0;
+}
+
 .onb-terrario {
     position: absolute;
-    top: -35px;
-    right: -125px;
-    width: 480px;
-    height: auto;
+    top: 0;
+    right: -64px;
+    width: calc(100% + 96px);
+    height: 100%;
     max-width: none;
+    object-fit: contain;
+    object-position: right top;
     pointer-events: none;
     /* Los bordes de la imagen (abajo y a la izquierda) se funden con el fondo */
     mask-image:
@@ -605,13 +616,11 @@ body:has(.boot:not(.boot--out)) .onb-hint::after {
 }
 
 .onb-welcome__body {
-    position: absolute;
-    left: 0;
-    right: 0;
-    bottom: max(67px, calc(env(safe-area-inset-bottom) + 33px));
+    position: relative;
+    width: 100%;
     max-width: 375px;
     margin-inline: auto;
-    padding-inline: 40px;
+    padding: var(--spacing-sm) 40px max(67px, calc(env(safe-area-inset-bottom) + 33px));
     text-align: center;
 }
 
@@ -686,4 +695,58 @@ body:has(.boot:not(.boot--out)) .onb-hint::after {
     letter-spacing: var(--font-xs-tracking);
     color: var(--color-onb-faint);
     text-wrap: balance;
+}
+
+/* ============================================
+RESPONSIVE
+============================================ */
+
+/* Pantallas bajas (un teléfono chico dentro de Safari o Chrome, que con sus
+   barras deja unos 610px; un iPhone SE). El texto y el botón se juntan
+   abajo y el teléfono dibujado se achica entero, así se ve mucho más de él. */
+@media (max-height: 720px) {
+    .onb__close,
+    .onb__theme {
+        top: max(18px, calc(env(safe-area-inset-top) + 10px));
+    }
+
+    .onb-slide__media {
+        top: max(64px, calc(env(safe-area-inset-top) + 24px));
+        bottom: 214px;
+        mask-image: linear-gradient(to bottom, var(--color-onb-bg) calc(100% - 56px), transparent);
+        -webkit-mask-image: linear-gradient(to bottom, var(--color-onb-bg) calc(100% - 56px), transparent);
+    }
+
+    .onb-phone {
+        zoom: 0.78;
+    }
+
+    .onb-slide__text {
+        bottom: 78px;
+    }
+
+    .onb-slide__title {
+        font-size: var(--font-lg-size);
+        line-height: var(--font-lg-line);
+    }
+
+    .onb-slide__title--snug {
+        font-size: calc(var(--font-lg-size) - 1px);
+    }
+
+    .onb__next {
+        bottom: max(20px, calc(env(safe-area-inset-bottom) + 8px));
+    }
+
+    .onb-welcome__logo {
+        margin-bottom: var(--spacing-md);
+    }
+
+    .onb-welcome__actions {
+        margin-top: var(--spacing-xl);
+    }
+
+    .onb-welcome__body {
+        padding-bottom: max(var(--spacing-xl), calc(env(safe-area-inset-bottom) + 8px));
+    }
 }
