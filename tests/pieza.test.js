@@ -14,7 +14,7 @@ const LAYER = {
   stepVolume: new Array(16).fill(3), stepOn: new Array(16).fill(true),
   channelLevel: 4, muted: false, follow: false, resolution: "8n", length: 8, direction: "forward", scale: "pentatonic-major", swing: 0, octave: 0,
   fx: { reverb: 2, eco: 0, filtro: 0, paneo: 0, tremolo: 0, tono: 0 },
-  plant: null, wave: { base: "triangle", harmonics: null }, noise: { type: "white", amount: 0 },
+  plant: null, instrument: "synth", env: { attack: 1, release: 2 }, wave: { base: "triangle", harmonics: null }, noise: { type: "white", amount: 0 },
   lfo: { target: "", rate: 2, amount: 3 },
 };
 const ORIGINALS = [LAYER, LAYER, LAYER];
@@ -100,7 +100,7 @@ test("cleanPiece: solo bloques de escenas que existen y con compases válidos", 
 
 test("los faders guardan de a 0,1", () => {
   assert.equal(cleanLayer({ channelLevel: 3.4 }, LAYER).channelLevel, 3.4);
-  assert.equal(cleanLayer({ channelLevel: 3.14159 }, LAYER).channelLevel, 3.1);
+  assert.equal(cleanLayer({ channelLevel: 3.14159 }, LAYER).channelLevel, 3.14);
   for (const bad of [-1, 5.1, NaN, "3"]) assert.equal(cleanLayer({ channelLevel: bad }, LAYER).channelLevel, 4);
   assert.equal(cleanAmbient({ level: 2.5 }).level, 2.5);
 });

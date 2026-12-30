@@ -59,3 +59,30 @@ test("listenMidi: close apaga todo y deja de escuchar", () => {
   send(0x90, 69, 90);
   assert.deepEqual(log, ["on 67", "off 67"]);
 });
+
+test("listenMidi: cada aparato tiene su lugar y no se mueve mientras sigue enchufado", () => {
+  const input = (id) => ({ id, name: `Biodata ${id}`, state: "connected", onmidimessage: null });
+  const [a, b, c] = ["a", "b", "c"].map(input);
+  const access = { inputs: new Map([["a", a]]), onstatechange: null };
+  const notes = [];
+  let places = [];
+  listenMidi(access, {
+    onNote: (midi, velocity, slot) => { notes.push(`${midi}→${slot}`); return () => {}; },
+    onDevices: (names, slots) => { places = slots; },
+  });
+  const send = (from, midi) => from.onmidimessage({ data: [0x90, midi, 90] });
+  assert.deepEqual(places, ["Biodata a", null]);
+  access.inputs.set("b", b);
+  access.onstatechange();
+  assert.deepEqual(places, ["Biodata a", "Biodata b"]);
+  send(a, 60);
+  send(b, 62);
+  a.state = "disconnected";
+  access.onstatechange();
+  assert.deepEqual(places, [null, "Biodata b"]);
+  send(b, 64);
+  access.inputs.set("c", c);
+  access.onstatechange();
+  assert.deepEqual(places, ["Biodata c", "Biodata b"]);
+  assert.deepEqual(notes, ["60→0", "62→1", "64→1"]);
+});

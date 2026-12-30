@@ -5,12 +5,14 @@
 // El bloque "recipiente Ambient": graba con el micrófono un sonido del lugar
 // (agua, lluvia, hojas; hasta 30 s) y lo deja de fondo, en loop, como una
 // capa más del terrario. Se guarda en el teléfono (store/secuenciador.js).
+// Se le puede cambiar la textura: velocidad, tono y grano (como los ejemplos
+// "Playback Rate" y "Granular Synthesis" de Tone.js).
 //
 //   const ambient = createAmbient(host, estadoGuardado)
 //   contenedor.append(ambient.el); ambient.restore();
 //
 // host es lo que le presta el Secuenciador:
-//   Tone, levelToDb(nivel, max), master() → el volumen general
+//   Tone, levelToDb(nivel, max), master() → el volumen general · padSounding()
 //   isPlaying()        si está sonando el play general
 //   hasActiveLayers()  si hay alguna capa prendida (sonando o en pausa)
 //   hush()             pausa todo, antes de grabar
@@ -21,7 +23,7 @@
 //   onChannel()        cambió el volumen, el mute o la grabación (para el mixer)
 
 import { saveRecording, recordingBlob, deleteRecording } from "../../store/secuenciador.js";
-import { LEVEL_MAX, roundLevel } from "../../utils/sequencer.js";
+import { LEVEL_MAX, roundLevel, AMBIENT_SPEEDS, AMBIENT_PITCH, AMBIENT_GRAINS, AMBIENT_TEXTURE } from "../../utils/sequencer.js";
 import { makeLoop, BARS } from "../../utils/loop.js";
 import { PLAY_PAUSE_SVG, TRASH_SVG, MUTE_SVG, createIconButton, createKnob } from "./secuenciador-controles.js";
 
@@ -43,6 +45,7 @@ export function createAmbient(host, saved) {
     <div class="secuenciador__seq-body secuenciador__ambient-body">
       <div class="secuenciador__ambient-wave" aria-hidden="true">${"<span></span>".repeat(BARS)}</div>
       <p class="secuenciador__ambient-hint" role="status"></p>
+      <div class="secuenciador__knob-row" data-texture></div>
       <div class="secuenciador__ambient-actions">
         <span class="secuenciador__ambient-time"></span>
         <button class="secuenciador__ambient-rec" type="button"></button>
@@ -55,15 +58,16 @@ export function createAmbient(host, saved) {
   const recBtn = el.querySelector(".secuenciador__ambient-rec");
 
   let { level, muted, recording_id: savedId } = saved;
+  const texture = { speed: saved.speed, pitch: saved.pitch, grain: saved.grain };
   let recording = null;   // { blob, id, buffer, peaks }
   let mode = "idle";      // idle · loading · asking · recording · saving
   let message = "";
   let capture = null;     // lo que hay abierto mientras graba
   let player = null;
   let volumeNode = null;
-  let meter = null;       // el nivel que suena, para el mixer
   let startedAt = null;   // null = no está sonando
   let offset = 0;         // por dónde iba al pausar
+  let rate = 1;           // a qué velocidad va lo que suena
   const db = () => (muted ? -Infinity : host.levelToDb(level, LEVEL_MAX));
 
   const playLayerBtn = createIconButton(PLAY_PAUSE_SVG, "Reproducir — Ambient");
@@ -76,7 +80,7 @@ export function createAmbient(host, saved) {
   const volumeKnob = createKnob({
     min: 0, max: LEVEL_MAX, defaultValue: level, ariaLabel: "Volumen — Ambient",
     extraClass: "secuenciador__volume-knob--lg",
-    formatTitle: (value) => `Volumen — Ambient: ${value}/5`,
+    formatTitle: (value) => `Volumen — Ambient: ${Math.round(value * 10) / 10}/5`,
     onChange: (value) => { level = value; applyChannel(); },
   });
   volumeGroup.append(volumeKnob.el);
@@ -96,7 +100,59 @@ export function createAmbient(host, saved) {
   }
   toolbar.append(playLayerBtn, clearBtn, muteBtn, volumeGroup);
 
-  const position = () => (startedAt === null ? offset : (offset + Tone.now() - startedAt) % recording.buffer.duration);
+  const position = (time = Tone.now()) => (startedAt === null ? offset
+    : Math.max(0, offset + (time - startedAt) * rate) % recording.buffer.duration);
+
+  // Sin tocar nada, el loop entero de siempre; con cualquier cambio, en granos
+  // (así la velocidad no cambia el tono)
+  const isGrainy = () => Object.entries(AMBIENT_TEXTURE).some(([key, value]) => texture[key] !== value);
+  function applyTexture() {
+    if (!player) return;
+    rate = AMBIENT_SPEEDS[texture.speed];
+    if (!isGrainy()) return;
+    const grain = AMBIENT_GRAINS[texture.grain];
+    player.playbackRate = rate;
+    player.detune = texture.pitch * 100;
+    player.grainSize = grain;
+    player.overlap = grain / 2;
+  }
+  function changeTexture(key, value) {
+    if (texture[key] === value) return;
+    const wasGrainy = isGrainy();
+    if (startedAt !== null) {   // la posición se cuenta con la velocidad de antes
+      offset = position();
+      startedAt = Tone.now();
+    }
+    texture[key] = value;
+    if (isGrainy() === wasGrainy) { applyTexture(); return; }
+    // Cambia de reproductor: sigue por donde iba
+    const at = position();
+    silence();
+    offset = at;
+    player?.dispose();
+    player = null;
+    self.sync();
+  }
+
+  const textureEl = el.querySelector("[data-texture]");
+  [
+    { key: "speed", label: "velocidad", min: 0, max: AMBIENT_SPEEDS.length - 1, format: (v) => `×${String(AMBIENT_SPEEDS[v]).replace(".", ",")}` },
+    { key: "pitch", label: "tono", min: -AMBIENT_PITCH, max: AMBIENT_PITCH, format: (v) => (v > 0 ? `+${v}` : String(v)) },
+    { key: "grain", label: "grano", min: 0, max: AMBIENT_GRAINS.length - 1, format: String },
+  ].forEach(({ key, label, min, max, format }) => {
+    const field = document.createElement("div");
+    field.className = "secuenciador__panel-field secuenciador__fx-field";
+    field.innerHTML = `<span class="secuenciador__panel-label">${label}</span>`;
+    const knob = createKnob({
+      min, max, defaultValue: texture[key], ariaLabel: `${label} — Ambient`,
+      extraClass: "secuenciador__volume-knob--lg",
+      formatValue: format,
+      formatTitle: (value) => `${label}: ${format(value)}`,
+      onChange: (value) => changeTexture(key, value),
+    });
+    field.append(knob.el);
+    textureEl.append(field);
+  });
 
   function paint() {
     const busy = mode !== "idle";
@@ -112,6 +168,7 @@ export function createAmbient(host, saved) {
     recBtn.textContent = { loading: "Cargando", asking: "Esperando permiso", recording: "Detener", saving: "Guardando" }[mode] ?? (recording ? "Grabar de nuevo" : "Grabar");
     hint.textContent = message || (recording || busy ? "" : "Grabá el sonido de tu lugar: agua, lluvia, hojas. Queda de fondo, en loop.");
     hint.hidden = !hint.textContent;
+    textureEl.hidden = !recording || mode === "recording";
     if (mode !== "recording") {
       time.textContent = recording ? clock(recording.buffer.duration) : `Hasta ${REC_MAX} segundos`;
       bars.forEach((bar, i) => { bar.style.height = `${Math.max(4, (recording?.peaks[i] ?? 0) * 100)}%`; bar.classList.remove("is-past"); });
@@ -130,7 +187,7 @@ export function createAmbient(host, saved) {
   // time: cuándo, en el reloj del audio (el cambio de escena lo avisa antes)
   function silence(time = Tone.now()) {
     if (startedAt === null) return;
-    offset = Math.max(0, offset + time - startedAt) % recording.buffer.duration;
+    offset = position(time);
     startedAt = null;
     player.stop(time);
   }
@@ -298,7 +355,7 @@ export function createAmbient(host, saved) {
     el,
     playing: false,
     get recording() { return recording; },
-    getState: () => ({ level, muted, recording_id: savedId }),
+    getState: () => ({ level, muted, recording_id: savedId, ...texture }),
     restore,
     play() { this.playing = true; this.sync(); },
     pause() { this.playing = false; this.sync(); },
@@ -312,13 +369,15 @@ export function createAmbient(host, saved) {
     // El final de la pieza: baja de a poco
     fade(seconds, time) { if (startedAt !== null) volumeNode.volume.rampTo(-60, seconds, time); },
     channel: {
+      kind: "channel",
+      id: "ambient",
       name: "Ambient",
       get level() { return level; },
       get muted() { return muted; },
-      get empty() { return !recording; },
+      // Sin grabación, la tira igual sirve mientras suena el loop de su pad
+      get empty() { return !recording && !host.padSounding(); },
       setLevel(value) { level = roundLevel(value); volumeKnob.show(level); applyChannel(); },
       setMuted,
-      meter: () => (meter ? meter.getValue() : -Infinity),
     },
     // Suena solo si está prendida la capa y el play general
     sync(time = Tone.now()) {
@@ -326,12 +385,16 @@ export function createAmbient(host, saved) {
       if (!should) { silence(time); return; }
       if (startedAt !== null) return;
       if (!volumeNode) {
-        volumeNode = new Tone.Volume(db()).connect(host.master());
-        meter = new Tone.Meter({ smoothing: 0.75 });
-        volumeNode.connect(meter);
+        volumeNode = new Tone.Volume(db()).connect(host.output());
       }
       restoreVolume(time);
-      player ??= new Tone.Player({ url: recording.buffer, loop: true, fadeIn: 0.2, fadeOut: 0.2 }).connect(volumeNode);
+      if (!player) {
+        player = isGrainy()
+          ? new Tone.GrainPlayer({ url: recording.buffer, loop: true })
+          : new Tone.Player({ url: recording.buffer, loop: true, fadeIn: 0.2, fadeOut: 0.2 });
+        player.connect(volumeNode);
+      }
+      applyTexture();
       startedAt = time;
       player.start(startedAt, offset);
       requestAnimationFrame(moveHead);
@@ -342,8 +405,6 @@ export function createAmbient(host, saved) {
       dropPlayer();
       volumeNode?.dispose();
       volumeNode = null;
-      meter?.dispose();
-      meter = null;
     },
   };
   return self;

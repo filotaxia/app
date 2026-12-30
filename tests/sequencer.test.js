@@ -4,7 +4,7 @@
 
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { WAVES, ROWS, SCALES, DIRECTIONS, sharedValue, harmonicsOf, partialsOf, wavePoints, randomPattern, stepOrder, stepAt, lfoWave, lfoOctave, lfoLevel, cleanLayer, cleanAmbient, cleanGlobals } from "../src/utils/sequencer.js";
+import { WAVES, ROWS, SCALES, DIRECTIONS, sharedValue, harmonicsOf, partialsOf, wavePoints, randomPattern, stepOrder, stepAt, lfoWave, lfoOctave, lfoLevel, cleanLayer, cleanAmbient, cleanGlobals, cleanVoices, chooseVoice, envTimes } from "../src/utils/sequencer.js";
 
 const ORIGINAL = {
   pattern: Array.from({ length: 5 }, (_, r) => Array.from({ length: 16 }, (_, c) => r === 4 && c === 0)),
@@ -12,7 +12,7 @@ const ORIGINAL = {
   stepOn: new Array(16).fill(true),
   channelLevel: 4, muted: false, follow: false, resolution: "8n", length: 8, direction: "forward", scale: "pentatonic-major", swing: 0, octave: 0,
   fx: { reverb: 2, eco: 0, filtro: 0, paneo: 0, tremolo: 0, tono: 0 },
-  plant: null, wave: { base: "triangle", harmonics: null }, noise: { type: "white", amount: 0 },
+  plant: null, instrument: "synth", env: { attack: 1, release: 2 }, wave: { base: "triangle", harmonics: null }, noise: { type: "white", amount: 0 },
   lfo: { target: "", rate: 2, amount: 3 },
 };
 
@@ -107,6 +107,12 @@ test("cleanLayer: lo que no sirve vuelve al original, campo por campo", () => {
   assert.deepEqual(cleanLayer(broken, ORIGINAL), { ...ORIGINAL, fx: { ...ORIGINAL.fx, eco: 4 } });
 });
 
+test("cleanLayer: el instrumento guardado se conserva, y lo de antes queda en Synth", () => {
+  assert.equal(cleanLayer({ instrument: "piano" }, ORIGINAL).instrument, "piano");
+  assert.equal(cleanLayer({}, ORIGINAL).instrument, "synth");
+  assert.equal(cleanLayer({ instrument: "banjo" }, ORIGINAL).instrument, "synth");
+});
+
 test("cleanLayer: el ruido guardado se conserva, y lo de antes arranca sin ruido", () => {
   assert.deepEqual(cleanLayer({ noise: { type: "brown", amount: 3 } }, ORIGINAL).noise, { type: "brown", amount: 3 });
   assert.deepEqual(cleanLayer({ length: 4 }, ORIGINAL).noise, { type: "white", amount: 0 });
@@ -149,7 +155,26 @@ test("wavePoints: nunca pasa de -1 a 1, y sin armónicos queda plana", () => {
 });
 
 test("cleanAmbient y cleanGlobals", () => {
-  assert.deepEqual(cleanAmbient(null), { level: 4, muted: false, recording_id: null });
-  assert.deepEqual(cleanAmbient({ level: 2, muted: true, recording_id: "abc" }), { level: 2, muted: true, recording_id: "abc" });
+  const texture = { speed: 3, pitch: 0, grain: 0 };
+  assert.deepEqual(cleanAmbient(null), { level: 4, muted: false, recording_id: null, ...texture });
+  assert.deepEqual(cleanAmbient({ level: 2, muted: true, recording_id: "abc", speed: 1, pitch: -7, grain: 5 }), { level: 2, muted: true, recording_id: "abc", speed: 1, pitch: -7, grain: 5 });
+  assert.deepEqual(cleanAmbient({ speed: 9, pitch: 30, grain: -1 }), { level: 4, muted: false, recording_id: null, ...texture });
   assert.deepEqual(cleanGlobals({ tempo: 999, master: 0 }), { tempo: 150, master: 0 });
+  assert.equal(cleanGlobals({ room: "enorme" }).room, "enorme");
+  assert.equal("room" in cleanGlobals({ room: "catedral" }), false);
+});
+
+test("voces de los dos Biodata: distintas siempre, y al repetir se intercambian", () => {
+  assert.deepEqual(cleanVoices(undefined), [0, 2]);
+  assert.deepEqual(cleanVoices({ voice: 2 }), [2, 0]);
+  assert.deepEqual(cleanVoices({ voice: 1, voice2: 1 }), [1, 2]);
+  assert.deepEqual(cleanVoices({ voice: 1, voice2: 0 }), [1, 0]);
+  assert.deepEqual(chooseVoice([0, 2], 0, 2), [2, 0]);
+  assert.deepEqual(chooseVoice([0, 2], 1, 1), [0, 1]);
+});
+
+test("envolvente: se guarda, y lo de antes queda con la de siempre", () => {
+  assert.deepEqual(cleanLayer({ env: { attack: 5, release: 0 } }, ORIGINAL).env, { attack: 5, release: 0 });
+  assert.deepEqual(cleanLayer({ env: { attack: 9 } }, ORIGINAL).env, ORIGINAL.env);
+  assert.deepEqual(envTimes(ORIGINAL.env), { attack: 0.02, release: 0.8 });
 });
