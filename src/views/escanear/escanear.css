@@ -2,29 +2,72 @@
    Views — Escanear
    ============================================ */
 
-/* Ajustes arriba a la derecha, título arriba al centro, visor en el medio,
-   link al pie. */
+/* El diseño "Visor", hoy oculto (SHOW_VIEWFINDER en escanear.js): la cámara de
+   fondo a pantalla completa, negra en los dos temas, con la barra encima.
+   Ojo: .scan__corner y .scan__retry los usa también escanear-historial.js. */
 
 .scan {
+    --scan-window: 232px;   /* lado de la ventana del QR y ancho del botón */
+    position: fixed;
+    inset: 0;
+    z-index: 1;
+    overflow: hidden;
+    background: var(--color-camera-bg);
+    color: var(--color-camera-text);
+    text-align: center;
+}
+
+/* El video aparece recién cuando la cámara está andando */
+.scan__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity var(--transition-normal);
+}
+
+.scan[data-state="active"] .scan__video {
+    opacity: 1;
+}
+
+/* Todo lo que va encima del video */
+.scan__layer {
+    position: relative;
+    height: 100%;
+    max-width: 480px;
+    margin-inline: auto;
     display: flex;
     flex-direction: column;
     align-items: center;
-    text-align: center;
+    padding: calc(env(safe-area-inset-top) + var(--spacing-md)) var(--gutter) var(--view-pad-bottom);
+}
+
+/* La sombra de la ventana cubre toda la pantalla: esto va por encima */
+.scan__top,
+.scan__title,
+.scan__hint,
+.scan__retry,
+.scan__connect {
+    position: relative;
+    z-index: 1;
 }
 
 .scan__top {
     align-self: stretch;
     display: flex;
     justify-content: flex-end;
-    margin-top: calc(var(--spacing-md) * -1);
+}
+
+.scan__top .settings-link__dot {
+    background: var(--color-camera-text);
 }
 
 .scan__title {
-    margin-top: var(--spacing-sm);
-    font-size: var(--font-lg-size);
-    line-height: var(--font-lg-line);
-    letter-spacing: var(--font-lg-tracking);
-    font-weight: var(--font-weight-medium);
+    font-size: var(--font-xl-size);
+    line-height: var(--font-xl-line);
+    letter-spacing: var(--font-xl-tracking);
 }
 
 .scan__title:focus {
@@ -33,56 +76,53 @@
 
 .scan__middle {
     flex: 1;
+    min-height: 0;
     display: flex;
     flex-direction: column;
     align-items: center;
     justify-content: center;
     gap: var(--gap-xl);
-    padding-block: var(--spacing-2xl);
 }
 
-/* Visor: cuadro gris claro con cuatro esquinas negras que lo exceden un poco */
-.scan__frame {
+/* La ventana: su sombra enorme es el velo que oscurece todo lo demás */
+.scan__window {
     position: relative;
-    width: 200px;
+    width: var(--scan-window);
     aspect-ratio: 1;
-    background: var(--color-block-bg);
+    box-shadow: 0 0 0 2000px var(--color-media-scrim-strong);
 }
 
-/* El loader ("Morph"), centrado, mientras la cámara arranca; se apaga en
-   cuanto hay video o hace falta otra cosa (permiso, reintentar) */
-.scan__frame .loader {
+/* Sin video todavía, el velo no hace falta: el fondo ya es negro */
+.scan:not([data-state="active"]) .scan__window {
+    box-shadow: none;
+    background: var(--color-camera-glass);
+}
+
+/* Sin cámara no hay nada que encuadrar: queda el texto y "Reintentar" */
+.scan:is([data-state="denied"], [data-state="insecure"], [data-state="unavailable"]) .scan__window {
+    display: none;
+}
+
+/* El loader ("Morph") mientras la cámara arranca */
+.scan__window .loader {
     position: absolute;
     top: 50%;
     left: 50%;
     transform: translate(-50%, -50%);
-    color: var(--color-text-muted);
     opacity: 0;
     transition: opacity var(--transition-normal);
 }
 
-.scan__frame[data-state="starting"] .loader {
-    opacity: 1;
+.scan[data-state="starting"] .loader {
+    opacity: 0.6;
 }
 
-/* El video aparece recién cuando la cámara está andando */
-.scan__video {
-    width: 100%;
-    height: 100%;
-    object-fit: cover;
-    opacity: 0;
-    transition: opacity var(--transition-normal);
-}
-
-.scan__frame[data-state="active"] .scan__video {
-    opacity: 1;
-}
-
+/* Las cuatro esquinas de la ventana */
 .scan__corner {
     position: absolute;
     width: 24px;
     height: 24px;
-    border: 0 solid var(--color-line-strong);
+    border: 0 solid var(--color-camera-text);
 }
 
 .scan__corner--tl { top: -1px; left: -1px; border-top-width: 1.5px; border-left-width: 1.5px; }
@@ -90,40 +130,46 @@
 .scan__corner--bl { bottom: -1px; left: -1px; border-bottom-width: 1.5px; border-left-width: 1.5px; }
 .scan__corner--br { bottom: -1px; right: -1px; border-bottom-width: 1.5px; border-right-width: 1.5px; }
 
-/* Línea que barre el visor: "estoy buscando" */
-@keyframes scan-sweep {
-    0%, 100% { transform: translateY(0); opacity: 0; }
-    10%, 90% { opacity: 1; }
-    50% { transform: translateY(176px); }
-}
-
-.scan__frame[data-state="active"]::after {
-    content: "";
-    position: absolute;
-    top: 12px;
-    left: 12px;
-    right: 12px;
-    height: 1px;
-    background: rgba(255, 255, 255, 0.8);
-    animation: scan-sweep 3.2s ease-in-out infinite;
-}
-
 .scan__hint {
     max-width: 280px;
+    color: var(--color-on-media-muted);
+}
+
+.scan__retry {
+    min-height: var(--size-tap);
+    padding: 0 var(--spacing-xl);
+    border: 1px solid var(--color-camera-text);
+}
+
+.scan__retry[hidden] {
+    display: none;
+}
+
+.scan__connect {
+    width: var(--scan-window);
+    min-height: var(--size-btn);
+    background: var(--color-camera-text);
+    color: var(--color-camera-bg);
+}
+
+/* Celular bajo (iPhone 13 mini dentro de Safari) */
+@media (max-height: 720px) {
+    .scan {
+        --scan-window: 180px;
+    }
+
+    .scan__middle {
+        gap: var(--gap-lg);
+    }
 }
 
 /* ============================================
 RESPONSIVE
 ============================================ */
 
-@media (min-width: 768px) {
-    .scan__frame {
-        width: 240px;
-    }
-
-    @keyframes scan-sweep {
-        0%, 100% { transform: translateY(0); opacity: 0; }
-        10%, 90% { opacity: 1; }
-        50% { transform: translateY(216px); }
+@media (min-width: 1024px) {
+    /* A pantalla completa, sin pisar el riel */
+    .scan {
+        left: var(--size-rail);
     }
 }

@@ -27,7 +27,9 @@
 
     /* --- Fondo --- */
     --color-bg: light-dark(var(--color-white), var(--color-gray-900));
-    --color-block-bg: light-dark(var(--color-gray-100), var(--color-gray-800));   /* cuadro del QR */
+    --color-block-bg: light-dark(var(--color-gray-100), var(--color-gray-800));
+
+    --color-page-soft: light-dark(var(--color-gray-100), var(--color-gray-800));   /* fondo gris claro (Conectar) */
 
     /* --- Texto --- */
     --color-text: light-dark(var(--color-gray-900), var(--color-gray-50));
@@ -37,7 +39,7 @@
 
     /* --- Líneas --- */
     --color-line: light-dark(var(--color-gray-200), var(--color-gray-700));         /* entre filas, bordes suaves */
-    --color-line-strong: var(--color-text);                                         /* esquinas del visor QR, foco */
+    --color-line-strong: var(--color-text);                                         /* bordes marcados, foco */
     --color-track: light-dark(var(--color-gray-300), var(--color-gray-600));      /* barra vacía, switch apagado */
     --color-toggle-track: light-dark(color-mix(in srgb, var(--color-gray-400) 65%, var(--color-gray-300)), var(--color-gray-600)); /* interruptor de Colección */
     --color-toggle-thumb: var(--color-white);
@@ -76,6 +78,12 @@
     --color-media-scrim: rgba(0, 0, 0, 0.3);
     --color-media-scrim-soft: rgba(0, 0, 0, 0.1);
     --color-media-scrim-strong: rgba(0, 0, 0, 0.82);   /* detrás de los controles del reproductor */
+
+    /* --- La cámara (Conectar): negra en los dos temas. El vidrio marca la
+       ventana del QR mientras todavía no hay video --- */
+    --color-camera-bg: var(--color-black);
+    --color-camera-text: var(--color-white);
+    --color-camera-glass: rgba(255, 255, 255, 0.14);
 
     /* Sin color de acento: como la web, todo es blanco, negro y grises */
 
