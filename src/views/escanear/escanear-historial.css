@@ -1,0 +1,206 @@
+/* ============================================
+   Views — Escanear (Historial)
+   ============================================ */
+
+/* La pantalla de Conectar. La tarjeta de arriba es oscura en los dos temas
+   (color-scheme: dark: adentro los alias toman su valor oscuro). La tarjeta
+   es redondeada como la referencia; los botones, cuadrados como siempre. */
+
+/* El gris de fondo de toda la pantalla */
+.scanlog::before {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    background: var(--color-page-soft);
+}
+
+.scanlog {
+    width: 100%;
+    max-width: 480px;
+    margin-inline: auto;
+    padding-top: calc(env(safe-area-inset-top) + var(--spacing-sm));
+}
+
+.scanlog__card {
+    --scan-window: 260px;   /* lado del visor y ancho del botón */
+    min-height: 68dvh;      /* la protagonista: abajo asoma el historial */
+    justify-content: space-between;
+    color-scheme: dark;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--gap-xl);
+    padding: var(--spacing-2xl) var(--spacing-lg);
+    border-radius: 32px;
+    background: var(--color-bg);
+    color: var(--color-text);
+    text-align: center;
+}
+
+.scanlog__title {
+    font-size: var(--font-xl-size);
+    line-height: var(--font-xl-line);
+    letter-spacing: var(--font-xl-tracking);
+}
+
+.scanlog__title:focus {
+    outline: none;
+}
+
+.scanlog__window {
+    position: relative;
+    width: var(--scan-window);
+    aspect-ratio: 1;
+    display: grid;
+    place-items: center;
+    background: var(--color-block-bg);
+}
+
+.scanlog__video {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+    opacity: 0;
+    transition: opacity var(--transition-normal);
+}
+
+.scanlog__window[data-state="active"] .scanlog__video {
+    opacity: 1;
+}
+
+.scanlog__window .loader {
+    position: absolute;
+    opacity: 0;
+}
+
+.scanlog__window[data-state="starting"] .loader {
+    opacity: 0.6;
+}
+
+/* Los avisos, dentro del visor */
+.scanlog__message {
+    position: relative;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: var(--gap-md);
+    padding: var(--spacing-md);
+}
+
+.scanlog__hint {
+    font-size: var(--font-sm-size);
+    line-height: var(--font-sm-line);
+    color: var(--color-text-muted);
+    text-wrap: balance;
+}
+
+/* El visor es angosto: los cortes de línea de la B acá quedan mal */
+.scanlog__hint br {
+    display: none;
+}
+
+/* Con la cámara andando no hace falta texto: queda solo para lectores de
+   pantalla, salvo que sea un aviso (data-alert, un QR que no es nuestro) */
+.scanlog__window:is([data-state="starting"], [data-state="active"]) .scanlog__hint:not([data-alert]) {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+}
+
+.scanlog__hint[data-alert] {
+    padding: var(--spacing-sm);
+    background: var(--color-media-scrim-strong);
+    color: var(--color-on-media);
+}
+
+.scanlog__connect {
+    width: var(--scan-window);
+    min-height: var(--size-btn);
+    background: var(--color-text);
+    color: var(--color-bg);
+}
+
+/* --- Abajo, sobre el gris claro: la lista --- */
+
+.scanlog__history {
+    padding: var(--spacing-lg) var(--spacing-xs) 0;
+}
+
+.scanlog__history-head {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: var(--size-tap);
+}
+
+.scanlog__history-head h2 {
+    font-size: var(--font-base-size);
+    font-weight: var(--font-weight-medium);
+}
+
+.scanlog__history-head a {
+    display: flex;
+    align-items: center;
+    min-height: var(--size-tap);
+    font-size: var(--font-sm-size);
+    color: var(--color-text-muted);
+}
+
+.scanlog__row {
+    display: flex;
+    align-items: center;
+    gap: var(--gap-md);
+    padding-block: var(--spacing-sm);
+}
+
+.scanlog__thumb {
+    width: var(--size-tap);
+    height: var(--size-tap);
+    flex-shrink: 0;
+    overflow: hidden;
+    background: var(--color-line);
+}
+
+.scanlog__thumb img {
+    width: 100%;
+    height: 100%;
+    object-fit: cover;
+}
+
+.scanlog__name {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    font-size: var(--font-base-size);
+    line-height: var(--font-base-line);
+}
+
+.scanlog__row small {
+    font-size: var(--font-sm-size);
+    line-height: var(--font-sm-line);
+    color: var(--color-text-muted);
+}
+
+/* La flecha a la derecha de todo: sin fondo, del color del texto */
+.scanlog__go {
+    width: var(--size-tap);
+    height: var(--size-tap);
+    flex-shrink: 0;
+    display: grid;
+    place-items: center;
+    color: var(--color-text);
+}
+
+/* Celular bajo (iPhone 13 mini dentro de Safari) */
+@media (max-height: 720px) {
+    .scanlog__card {
+        --scan-window: 200px;
+        gap: var(--gap-lg);
+        padding-block: var(--spacing-lg);
+    }
+}

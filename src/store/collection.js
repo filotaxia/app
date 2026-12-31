@@ -24,6 +24,16 @@ export async function linkedIds() {
     .map((row) => row.terrario_id);
 }
 
+// El historial de Conectar: cada terrario con el momento de su último escaneo,
+// el más reciente primero → [{ id: "04", at: "2026-12-31T17:20:00.000Z" }]
+export async function recentScans() {
+  const links = await get("links");
+  const last = (row) => row.scanned_at ?? row.linked_at;
+  return links
+    .sort((a, b) => last(b).localeCompare(last(a)))
+    .map((row) => ({ id: row.terrario_id, at: last(row) }));
+}
+
 export async function isLinked(terrarioId) {
   return (await linkedIds()).includes(terrarioId);
 }

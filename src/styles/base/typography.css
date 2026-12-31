@@ -34,7 +34,7 @@ h3 {
 
 /* Link de texto como el botón terciario de filotaxia.com ("Ver Manifiesto →"):
    texto regular, flecha separada a la derecha y una línea fina debajo de
-   todo el ancho (no un subrayado del texto). "Simular escaneo →", "Saltar" */
+   todo el ancho (no un subrayado del texto). "Ver Manifiesto →", "Saltar" */
 .text-link {
     display: inline-flex;
     align-items: center;

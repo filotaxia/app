@@ -14,6 +14,9 @@
 //                       QR chico arriba a la derecha, que abre el escaneo
 //   Plantas.            (si el terrario las tiene cargadas; el botón "Ondas" muestra sus ondas)
 //   Cuidados.           (lleva a la subpágina: riego, guía y preguntas frecuentes)
+//
+// Sin terrario conectado se ve la misma pantalla que Conectar (views/escanear),
+// con la barra marcando Mi terrario.
 
 import { getTerrario, codeOf } from "../../content/terrarios.js";
 import { CARE_FAQ } from "../../content/ayuda.js";
@@ -22,20 +25,18 @@ import { terrariumArt } from "../../components/terrarium-art/terrarium-art.js";
 import { block, digits } from "../../components/block/block.js";
 import { plantsBlock, bindPlants } from "../../components/plants-block/plants-block.js";
 import { settingsLink } from "../../components/settings-link/settings-link.js";
-import { connectLoop } from "../../components/connect-loop/connect-loop.js";
 import { formatTime } from "../../utils/format.js";
 import { escapeHTML } from "../../utils/html.js";
 import { icon, arrow } from "../../utils/icons.js";
+import { render as renderScan } from "../escanear/escanear.js";
 
 export const title = "Terrario";
 
 export async function render(root) {
   const terrario = getTerrario(await myTerrarioId());
 
-  if (!terrario) {
-    root.innerHTML = empty();
-    return;
-  }
+  // Devuelve lo que devuelve Conectar: su limpieza apaga la cámara al salir
+  if (!terrario) return renderScan(root);
 
   root.innerHTML = `
     <section class="screen mine">
@@ -112,18 +113,5 @@ function pieceBlock(terrario) {
       <span class="block__badge">(Duración)</span>
       <p class="block__value">${digits(duration)}</p>
     </article>
-  `;
-}
-
-function empty() {
-  return `
-    <section class="screen mine mine--empty">
-      ${head("Filotaxia.", "Conectá tu terrario.")}
-      <div class="mine__connect reveal">${connectLoop({ inverse: true })}</div>
-      <div class="screen__actions">
-        <p class="lead">Conectalo con el QR de su base para ver sus cuidados.</p>
-        <a class="btn btn--primary" href="#/escanear">${icon("scan-line")} Conectar mi terrario</a>
-      </div>
-    </section>
   `;
 }
